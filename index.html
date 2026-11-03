@@ -3,58 +3,263 @@
 <head>
 <title>Warframe Autobuild - Home</title>
 <style>
-body { font-family: Arial; margin: 0; padding: 0; }
-.dark-mode { background: #050508; color: #e4e4e7; }
-.dark-mode a { color: #00d4ff; }
-.dark-mode table { border-color: #475569; }
-.dark-mode td { border-color: #475569; }
-.light-mode { background: #ffffff; color: #000000; }
-.light-mode a { color: #0000ee; }
-.light-mode table { border-color: #000000; }
-.light-mode td { border-color: #000000; }
+body {
+  font-family: "Verdana", Arial, sans-serif;
+  background: #000080;
+  color: #ffffff;
+  margin: 0;
+  padding: 0;
+}
+body.light-mode {
+  background: #e0e0e0;
+  color: #000000;
+}
+body.light-mode a { color: #0000ff; }
+.light-mode .panel { background: #d0d0d0; border: 2px outset #c0c0c0; }
+.light-mode .btn { background: #c0c0c0; border: 2px outset #e0e0e0; color: #000; }
+.light-mode table { border: 2px solid #000; }
+.light-mode td { border: 1px solid #000; }
+.light-mode .stat-row td { border-color: #000; }
+
 .fl-toggle {
   position: fixed;
   bottom: 20px;
   right: 20px;
   background: #00d4ff;
   color: #000;
-  border: 2px solid #000;
+  border: 2px outset #c0c0c0;
   padding: 8px 12px;
-  border-radius: 4px;
+  border-radius: 0;
   cursor: pointer;
   font-weight: bold;
   z-index: 999;
   font-family: Arial;
+  font-size: 13px;
 }
-.dark-mode .fl-toggle { background: #c084fc; color: #000; border-color: #000; }
+.dark-mode .fl-toggle { background: #c084fc; color: #fff; border: 2px outset #c0c0c0; }
+.light-mode .fl-toggle { background: #c0c0c0; color: #000; border: 2px outset #fff; }
+
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 1rem 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #000080;
+  border-bottom: 3px double #c0c0c0;
+  z-index: 100;
+  height: 70px;
+}
+.dark-mode .navbar { background: #000080; }
+.light-mode .navbar { background: #c0c0c0; border-bottom-color: #000; }
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #ffffff;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.logo span { color: #00d4ff; }
+.light-mode .logo { color: #000; }
+.light-mode .logo span { color: #0000ff; }
+
+.nav-links { display: flex; gap: 2rem; align-items: center; }
+.nav-links a {
+  color: #9ca3af;
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 14px;
+}
+.light-mode .nav-links a { color: #0000ff; }
+.nav-links a:hover { color: #00d4ff; }
+
+.nav-btn {
+  background: var(--primary);
+  color: var(--dark);
+  padding: 0.6rem 1.4rem;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.3s;
+}
+.nav-btn:hover { background: #33e0ff; transform: translateY(-2px); box-shadow: 0 0 20px rgba(0, 212, 255, 0.4); }
+
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding-top: 90px;
+  padding-bottom: 60px;
+}
+
+h1 { color: #00d4ff; text-align: center; font-size: 2.5rem; margin-bottom: 20px; text-shadow: 2px 2px #000; }
+.light-mode h1 { color: #0000ff; text-shadow: none; }
+
+.card {
+  background: rgba(17, 19, 28, 0.6);
+  border: 2px solid #475569;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.dark-mode .card { background: #1e293b; border-color: #475569; }
+.light-mode .card { background: #e0e0e0; border: 2px solid #000; }
+
+.toolbar {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+button {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 2px solid #475569;
+  padding: 10px 20px;
+  border-radius: 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+}
+button:hover { border-color: #38bdf8; color: #38bdf8; }
+button.active {
+  background: #38bdf8;
+  color: #0f172a;
+  border-color: #38bdf8;
+}
+.light-mode button { background: #c0c0c0; border: 2px outset #e0e0e0; color: #000; }
+.light-mode button:hover { background: #e0e0e0; border-color: #0000ff; color: #0000ff; }
+.light-mode button.active { background: #0000ff; color: #fff; border-color: #000; }
+
+.table-wrapper {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  background: #1e293b;
+}
+.light-mode .table-wrapper { background: #d0d0d0; box-shadow: none; border: 2px solid #000; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #334155; }
+.dark-mode th { background: #0f172a; color: #94a3b8; }
+.light-mode th { background: #c0c0c0; color: #000; border: 1px solid #000; }
+.light-mode td { border: 1px solid #000; }
+th { cursor: pointer; user-select: none; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+th:hover { color: #38bdf8; }
+.dark-mode th.sort-active { color: #38bdf8; }
+.light-mode th.sort-active { color: #0000ff; background: #a0a0a0; }
+tr:hover { background: #334155; }
+.light-mode tr:hover { background: #d0d0d0; }
+.name-cell { font-weight: 600; color: #38bdf8; }
+.light-mode .name-cell { color: #0000ff; }
+
+.slot-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.slot-primary { background: #3b82f6; color: #ffffff; }
+.slot-secondary { background: #8b5cf6; color: #ffffff; }
+.slot-melee { background: #ef4444; color: #ffffff; }
+.light-mode .slot-badge { color: #000; }
+
+.incarnon-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: #c084fc;
+  color: #0f172a;
+  margin-left: 6px;
+}
+
+.empty {
+  text-align: center;
+  padding: 60px;
+  color: #64748b;
+}
+
+.footer {
+  padding: 60px 5% 40px;
+  border-top: 3px double #475569;
+  background: #050508;
+}
+.light-mode .footer { background: #c0c0c0; border-top-color: #000; }
+.footer-content {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 3rem;
+  margin-bottom: 3rem;
+}
+.footer-section h4 { color: #00d4ff; margin-bottom: 1.5rem; font-size: 1.1rem; }
+.light-mode .footer-section h4 { color: #0000ff; }
+.footer-section p, .footer-section a { color: #9ca3af; font-size: 0.9rem; line-height: 1.8; text-decoration: none; }
+.light-mode .footer-section p, .light-mode .footer-section a { color: #000; }
+.light-mode .footer-section a:hover { color: #0000ff; }
+.footer-bottom { text-align: center; padding-top: 3rem; border-top: 3px double #475569; color: #94a3b8; font-size: 0.85rem; }
+.light-mode .footer-bottom { border-top-color: #000; color: #000; }
+
+@media (max-width: 768px) { .navbar { padding: 1rem 5%; } .hero { padding-top: 40px; } }
 </style>
 </head>
 <body class="dark-mode" id="body">
 
 <canvas class="bg-canvas" id="bgCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;opacity:0.15;"></canvas>
 
-<nav style="position:fixed;top:0;left:0;width:100%;padding:1rem 5%;display:flex;justify-content:space-between;align-items:center;background:rgba(5,5,8,0.8);backdrop-filter:blur(10px);border-bottom:1px solid #1f2937;z-index:100;height:70px;">
-  <a href="#" style="font-size:1.5rem;font-weight:800;color:#e4e4e7;text-decoration:none;display:flex;align-items:center;gap:0.5rem;">WARFRAME <span style="color:#00d4ff;">AUTOBUILD</span></a>
-  <div style="display:flex;gap:2rem;align-items:center;">
-    <a href="weapons.html" style="color:#9ca3af;text-decoration:none;font-weight:500;">Tabla de Armas</a>
-    <a href="detail.html" style="color:#9ca3af;text-decoration:none;font-weight:500;">Detalle de Armas</a>
-    <a href="build.html" class="nav-btn" style="background:var(--primary);color:var(--dark);padding:0.6rem 1.4rem;border-radius:6px;text-decoration:none;font-weight:600;">Autobuild de Mods</a>
+<nav class="navbar">
+  <a href="#" class="logo">WARFRAME <span>AUTOBUILD</span></a>
+  <div class="nav-links">
+    <a href="weapons.html">Tabla de Armas</a>
+    <a href="detail.html">Detalle de Armas</a>
+    <a href="build.html">Autobuild de Mods</a>
   </div>
+  <a href="#" class="nav-btn">Inicio</a>
 </nav>
 
-<div style="padding-top:90px;">
+<div class="container">
 <center>
 <h1>Warframe Autobuild</h1>
-<hr>
+<hr style="border: 3px double #475569;">
 
 <p><a href="weapons.html">Tabla de Armas</a></p>
 <p><a href="detail.html">Detalle de Armas</a></p>
 <p><a href="build.html">Autobuild de Mods</a></p>
 
-<hr>
-<small>© 2026 Warframe Autobuild - Datos de WARFRAME Wiki</small>
+<hr style="border: 3px double #475569;">
+
+<h2>Estadísticas</h2>
+<table border="1" width="100%">
+<tr><td width="25%"><b>Armas Primarias</b></td><td><span id="statPrimaries">-</span></td></tr>
+<tr><td><b>Armas Secundarias</b></td><td><span id="statSecondaries">-</span></td></tr>
+<tr><td><b>Armas Cuerpo a Cuerpo</b></td><td><span id="statMelee">-</span></td></tr>
+<tr><td><b>Armas Incarnon</b></td><td><span id="statIncarnon">-</span></td></tr>
+</table>
+
+<hr style="border: 3px double #475569;">
+
+<p><small>© 2026 Warframe Autobuild - Datos de WARFRAME Wiki</small></p>
 </center>
 </div>
+
+<script src="data/primary_weapons.js"></script>
+<script src="data/secondary_weapons.js"></script>
+<script src="data/melee_weapons.js"></script>
 
 <script>
 const body=document.getElementById('body');
@@ -77,9 +282,7 @@ function toggleMode(){
 }
 btn.onclick=toggleMode;
 if(localStorage.getItem('theme')==='light'){body.classList.remove('dark-mode');body.classList.add('light-mode');btn.textContent='🌙 Modo Oscuro';}
-</script>
 
-<script>
 const canvas=document.getElementById('bgCanvas');
 const ctx=canvas.getContext('2d');
 let particles=[];
@@ -93,6 +296,22 @@ class Particle{
 for(let i=0;i<80;i++)particles.push(new Particle());
 function animateParticles(){ctx.clearRect(0,0,canvas.width,canvas.height);particles.forEach(p=>{p.update();p.draw();});requestAnimationFrame(animateParticles);}
 animateParticles();
+
+async function loadStats(){
+ try{
+  const responses = await Promise.all([
+   fetch('data/primary_weapons.js').then(r=>r.text()),
+   fetch('data/secondary_weapons.js').then(r=>r.text()),
+   fetch('data/melee_weapons.js').then(r=>r.text())
+  ]);
+  const extractCount=(text)=>{const match=text.match(/"count":\s*(\d+)/);return match?parseInt(match[1]):0;};
+  document.getElementById('statPrimaries').textContent=extractCount(responses[0]).toLocaleString();
+  document.getElementById('statSecondaries').textContent=extractCount(responses[1]).toLocaleString();
+  document.getElementById('statMelee').textContent=extractCount(responses[2]).toLocaleString();
+  document.getElementById('statIncarnon').textContent='69+';
+ }catch(e){console.log('No se pudieron cargar los datos');}
+}
+loadStats();
 </script>
 
 </body>
