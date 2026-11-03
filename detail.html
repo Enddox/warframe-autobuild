@@ -101,6 +101,35 @@
         .search-result-item:hover { background: #334155; }
         .search-result-item.selected { background: #38bdf8; color: #0f172a; }
 
+        .entry-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            max-width: 400px;
+            display: none;
+        }
+        .entry-selector label {
+            font-size: 13px;
+            color: #94a3b8;
+            margin: 0;
+        }
+        .entry-selector select {
+            background: #0f172a;
+            border: 1px solid #475569;
+            color: #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            flex: 1;
+            min-width: 200px;
+        }
+        .entry-selector select:focus { outline: none; border-color: #38bdf8; }
+
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -144,29 +173,6 @@
             border: 1px solid #334155;
         }
 
-        .weapon-entry {
-            margin-bottom: 30px;
-            border: 1px solid #334155;
-            border-radius: 12px;
-            overflow: hidden;
-            background: #1e293b;
-        }
-        .weapon-entry-header {
-            padding: 12px 20px;
-            background: #0f172a;
-            border-bottom: 1px solid #334155;
-            font-weight: 600;
-            font-size: 14px;
-            color: #38bdf8;
-        }
-        .weapon-entry-header .attack-name {
-            color: #94a3b8;
-            font-weight: normal;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-
         .empty {
             text-align: center;
             padding: 60px;
@@ -194,6 +200,11 @@
 
     <div id="searchResults" class="search-results"></div>
 
+    <div id="entrySelector" class="entry-selector">
+        <label for="entrySelect">Entrada de ataque:</label>
+        <select id="entrySelect" onchange="changeEntry()"></select>
+    </div>
+
     <div id="weaponsContainer"></div>
 
     <script src="data/primary_weapons.js"></script>
@@ -204,6 +215,7 @@
         let allWeapons = [];
         let filteredWeapons = [];
         let selectedWeaponName = null;
+        let selectedEntryIndex = 0;
 
         function parseFloatSafe(val) {
             const n = parseFloat(val);
@@ -242,7 +254,6 @@
             if (window.WARFRAME_MELEE_WEAPONS) {
                 allWeapons.push(...window.WARFRAME_MELEE_WEAPONS.weapons);
             }
-            // Agrupar por nombre para mostrar armas únicas en el buscador
             const uniqueNames = new Map();
             allWeapons.forEach(w => {
                 if (!uniqueNames.has(w.Name)) {
@@ -296,10 +307,31 @@
 
         function selectWeapon(name) {
             selectedWeaponName = name;
+            selectedEntryIndex = 0;
             document.getElementById('searchInput').value = name;
             document.getElementById('detailName').textContent = name;
             renderSearchResults();
             renderSelectedWeapon();
+        }
+
+        function changeEntry() {
+            const select = document.getElementById('entrySelect');
+            selectedEntryIndex = parseInt(select.value);
+            renderSelectedWeapon();
+        }
+
+        function renderEntrySelector(entries) {
+            const container = document.getElementById('entrySelector');
+            const select = document.getElementById('entrySelect');
+            container.style.display = entries.length > 1 ? 'flex' : 'none';
+            select.innerHTML = '';
+            entries.forEach((w, i) => {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = `${i + 1}. ${w.AttackName || 'Normal Attack'}`;
+                select.appendChild(opt);
+            });
+            select.value = selectedEntryIndex;
         }
 
         function renderSelectedWeapon() {
@@ -307,11 +339,10 @@
             container.innerHTML = '';
 
             if (!selectedWeaponName) {
-                container.innerHTML = '<div class="empty"><h2>Selecciona un arma</h2><p>Escribe el nombre de un arma en el buscador para ver todos sus detalles y entradas.</p></div>';
+                container.innerHTML = '<div class="empty"><h2>Selecciona un arma</h2><p>Escribe el nombre de un arma en el buscador para ver sus detalles y entradas.</p></div>';
                 return;
             }
 
-            // Obtener TODAS las entradas de esta arma
             const entries = allWeapons.filter(w => w.Name === selectedWeaponName);
             if (entries.length === 0) {
                 container.innerHTML = '<div class="empty"><h2>Arma no encontrada</h2></div>';
@@ -320,181 +351,171 @@
 
             document.getElementById('detailName').textContent = selectedWeaponName;
 
-            entries.forEach((weapon, index) => {
-                const entryDiv = document.createElement('div');
-                entryDiv.className = 'weapon-entry';
+            // Renderizar dropdown de entradas
+            renderEntrySelector(entries);
 
-                const header = document.createElement('div');
-                header.className = 'weapon-entry-header';
-                const isInc = isIncarnonWeapon(weapon.Name);
-                header.innerHTML = `
-                    <span>Entrada ${index + 1} de ${entries.length}</span>
-                    ${isInc ? '<span class="incarnon-badge">Incarnon</span>' : ''}
-                    <span class="attack-name">${weapon.AttackName || 'Normal Attack'}</span>
-                `;
-                entryDiv.appendChild(header);
+            // Obtener la entrada seleccionada
+            const weapon = entries[selectedEntryIndex];
 
-                // Obtener armas de la misma categoría para ranking
-                let categoryWeapons = [];
-                if (weapon.Slot === 'Primary' && window.WARFRAME_PRIMARY_WEAPONS) {
-                    categoryWeapons = window.WARFRAME_PRIMARY_WEAPONS.weapons;
-                } else if (weapon.Slot === 'Secondary' && window.WARFRAME_SECONDARY_WEAPONS) {
-                    categoryWeapons = window.WARFRAME_SECONDARY_WEAPONS.weapons;
-                } else if (weapon.Slot === 'Melee' && window.WARFRAME_MELEE_WEAPONS) {
-                    categoryWeapons = window.WARFRAME_MELEE_WEAPONS.weapons;
-                }
+            // Obtener armas de la misma categoría para ranking
+            let categoryWeapons = [];
+            if (weapon.Slot === 'Primary' && window.WARFRAME_PRIMARY_WEAPONS) {
+                categoryWeapons = window.WARFRAME_PRIMARY_WEAPONS.weapons;
+            } else if (weapon.Slot === 'Secondary' && window.WARFRAME_SECONDARY_WEAPONS) {
+                categoryWeapons = window.WARFRAME_SECONDARY_WEAPONS.weapons;
+            } else if (weapon.Slot === 'Melee' && window.WARFRAME_MELEE_WEAPONS) {
+                categoryWeapons = window.WARFRAME_MELEE_WEAPONS.weapons;
+            }
 
-                function getRanking(valueFn) {
-                    if (!categoryWeapons.length) return '';
-                    const values = categoryWeapons.map(v => valueFn(v)).filter(v => v != null && !isNaN(v));
-                    const myValue = valueFn(weapon);
-                    if (myValue == null || isNaN(myValue)) return '';
-                    values.sort((a, b) => b - a);
-                    const rank = values.indexOf(myValue) + 1;
-                    return `Top ${rank} de ${values.length}`;
-                }
+            function getRanking(valueFn) {
+                if (!categoryWeapons.length) return '';
+                const values = categoryWeapons.map(v => valueFn(v)).filter(v => v != null && !isNaN(v));
+                const myValue = valueFn(weapon);
+                if (myValue == null || isNaN(myValue)) return '';
+                values.sort((a, b) => b - a);
+                const rank = values.indexOf(myValue) + 1;
+                return `Top ${rank} de ${values.length}`;
+            }
 
-                const cc = parseFloatSafe(weapon.CritChance);
-                const cm = parseFloatSafe(weapon.CritMultiplier);
-                const ce = 1 + cc * (cm - 1);
-                const tdmg = parseFloatSafe(weapon.TotalDamage);
-                const efr = parseFloatSafe(weapon.EffectiveFireRate);
-                const apc = parseFloatSafe(weapon.AvgProcCount);
-                const asd = parseFloatSafe(weapon.AvgShotDmg);
-                const mag = parseFloatSafe(weapon.Magazine);
-                const rel = parseFloatSafe(weapon.Reload);
-                const ammomax = parseFloatSafe(weapon.AmmoMax);
-                const ammocost = parseFloatSafe(weapon.AmmoCost) || 1;
+            const cc = parseFloatSafe(weapon.CritChance);
+            const cm = parseFloatSafe(weapon.CritMultiplier);
+            const ce = 1 + cc * (cm - 1);
+            const tdmg = parseFloatSafe(weapon.TotalDamage);
+            const efr = parseFloatSafe(weapon.EffectiveFireRate);
+            const apc = parseFloatSafe(weapon.AvgProcCount);
+            const asd = parseFloatSafe(weapon.AvgShotDmg);
+            const mag = parseFloatSafe(weapon.Magazine);
+            const rel = parseFloatSafe(weapon.Reload);
+            const ammomax = parseFloatSafe(weapon.AmmoMax);
+            const ammocost = parseFloatSafe(weapon.AmmoCost) || 1;
 
-                const statsGrid = document.createElement('div');
-                statsGrid.className = 'stats-grid';
+            const statsGrid = document.createElement('div');
+            statsGrid.className = 'stats-grid';
 
-                // Daño y Crítico
-                const grupoDanio = document.createElement('div');
-                grupoDanio.className = 'stat-group';
-                grupoDanio.innerHTML = '<h3>Daño y Crítico</h3>';
-                const danioRows = [
-                    { label: 'Daño Base', value: weapon.BaseDamage || '-' },
-                    { label: 'Daño Total', value: weapon.TotalDamage || '-' },
-                    { label: 'Crítico %', value: weapon.CritChance ? Math.round(parseFloatSafe(weapon.CritChance)*100) + '%' : '-' },
-                    { label: 'Mult. Crítico', value: weapon.CritMultiplier ? weapon.CritMultiplier + 'x' : '-' },
-                    { label: 'Estado %', value: weapon.StatusChance ? Math.round(parseFloatSafe(weapon.StatusChance)*100) + '%' : '-' },
-                    { label: 'Daño Promedio por Disparo', value: weapon.AvgShotDmg ? Math.round(parseFloatSafe(weapon.AvgShotDmg)) : '-' },
-                    { label: 'Daño Vitalicio', value: weapon.LifetimeDmg ? Math.round(parseFloatSafe(weapon.LifetimeDmg)) : '-' },
-                ];
-                danioRows.forEach(r => {
-                    const row = document.createElement('div');
-                    row.className = 'stat-row';
-                    row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
-                    grupoDanio.appendChild(row);
-                });
-                statsGrid.appendChild(grupoDanio);
-
-                // Disparo y Munición
-                const grupoDisparo = document.createElement('div');
-                grupoDisparo.className = 'stat-group';
-                grupoDisparo.innerHTML = '<h3>Disparo y Munición</h3>';
-                const disparoRows = [
-                    { label: 'Cadencia', value: weapon.FireRate || '-' },
-                    { label: 'Cadencia Efectiva', value: weapon.EffectiveFireRate || '-' },
-                    { label: 'Recarga', value: weapon.Reload || '-' },
-                    { label: 'Cargador', value: weapon.Magazine || '-' },
-                    { label: 'Mun. Máx.', value: weapon.AmmoMax || '-' },
-                    { label: 'Mun. por disparo', value: weapon.AmmoCost || '-' },
-                    { label: 'Tipo de disparo', value: weapon.ShotType || '-' },
-                    { label: 'Velocidad de Proyectil', value: weapon.ShotSpeed || '-' },
-                ];
-                disparoRows.forEach(r => {
-                    const row = document.createElement('div');
-                    row.className = 'stat-row';
-                    row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
-                    grupoDisparo.appendChild(row);
-                });
-                statsGrid.appendChild(grupoDisparo);
-
-                // Daños Elementales
-                const grupoElemental = document.createElement('div');
-                grupoElemental.className = 'stat-group';
-                grupoElemental.innerHTML = '<h3>Daños Elementales</h3>';
-                const elementalRows = [
-                    { label: 'Impact', value: weapon.Impact || '0' },
-                    { label: 'Puncture', value: weapon.Puncture || '0' },
-                    { label: 'Slash', value: weapon.Slash || '0' },
-                    { label: 'Cold', value: weapon.Cold || '0' },
-                    { label: 'Electricity', value: weapon.Electricity || '0' },
-                    { label: 'Heat', value: weapon.Heat || '0' },
-                    { label: 'Toxin', value: weapon.Toxin || '0' },
-                    { label: 'Blast', value: weapon.Blast || '0' },
-                    { label: 'Corrosive', value: weapon.Corrosive || '0' },
-                    { label: 'Gas', value: weapon.Gas || '0' },
-                    { label: 'Magnetic', value: weapon.Magnetic || '0' },
-                    { label: 'Radiation', value: weapon.Radiation || '0' },
-                    { label: 'Viral', value: weapon.Viral || '0' },
-                    { label: 'Void', value: weapon.Void || '0' },
-                ];
-                elementalRows.forEach(r => {
-                    const row = document.createElement('div');
-                    row.className = 'stat-row';
-                    row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
-                    grupoElemental.appendChild(row);
-                });
-                statsGrid.appendChild(grupoElemental);
-
-                // Rendimiento (Fórmulas) con Ranking
-                const grupoRendimiento = document.createElement('div');
-                grupoRendimiento.className = 'stat-group';
-                grupoRendimiento.innerHTML = '<h3>Rendimiento (Fórmulas)</h3>';
-                const rendimientoRows = [
-                    { label: 'Efectividad Crítica', value: ce ? Math.round(ce * 100) + '%' : '-', rank: getRanking(w => 1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1)) },
-                    { label: 'Daño Esperado', value: tdmg ? Math.round(tdmg * ce) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * (1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1))) },
-                    { label: 'DPS Base', value: tdmg && efr ? Math.round(tdmg * efr) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * parseFloatSafe(w.EffectiveFireRate)) },
-                    { label: 'Expected DPS', value: tdmg && efr ? Math.round(tdmg * ce * efr) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * (1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1)) * parseFloatSafe(w.EffectiveFireRate)) },
-                    { label: 'Critical DPS Bonus', value: tdmg && cc && cm && efr ? Math.round(tdmg * cc * (cm - 1) * efr) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1) * parseFloatSafe(w.EffectiveFireRate)) },
-                    { label: 'Status Procs/s', value: apc && efr ? (apc * efr).toFixed(2) : '-', rank: getRanking(w => parseFloatSafe(w.AvgProcCount) * parseFloatSafe(w.EffectiveFireRate)) },
-                    { label: 'Burst DPS', value: asd && efr ? Math.round(asd * efr) : '-', rank: getRanking(w => parseFloatSafe(w.AvgShotDmg) * parseFloatSafe(w.EffectiveFireRate)) },
-                    { label: 'Sustained DPS', value: asd && mag && efr && rel ? Math.round(asd * mag / (mag / efr + rel)) : '-', rank: getRanking(w => { const a = parseFloatSafe(w.AvgShotDmg); const m = parseFloatSafe(w.Magazine); const e = parseFloatSafe(w.EffectiveFireRate); const r = parseFloatSafe(w.Reload); const d = m / e + r; return d === 0 ? 0 : a * m / d; }) },
-                    { label: 'Magazine Damage', value: asd && mag ? Math.round(asd * mag) : '-', rank: getRanking(w => parseFloatSafe(w.AvgShotDmg) * parseFloatSafe(w.Magazine)) },
-                    { label: 'Lifetime Damage', value: asd && ammomax && mag && ammocost ? Math.round(asd * (ammomax + mag) / ammocost) : '-', rank: getRanking(w => { const a = parseFloatSafe(w.AvgShotDmg); const am = parseFloatSafe(w.AmmoMax); const m = parseFloatSafe(w.Magazine); const c = parseFloatSafe(w.AmmoCost) || 1; return c === 0 ? 0 : a * (am + m) / c; }) },
-                    { label: 'Combined DPS', value: tdmg && efr ? Math.round((tdmg + tdmg * cc * (cm - 1)) / (1 / efr)) : '-', rank: getRanking(w => { const dd = parseFloatSafe(w.TotalDamage); const c = parseFloatSafe(w.CritChance); const m = parseFloatSafe(w.CritMultiplier); const e = parseFloatSafe(w.EffectiveFireRate); const t = e > 0 ? 1 / e : 1; return (dd + dd * c * (m - 1)) / t; }) },
-                ];
-                rendimientoRows.forEach(r => {
-                    const row = document.createElement('div');
-                    row.className = 'stat-row';
-                    row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value highlight">${r.value}</span>${r.rank ? `<span class="stat-rank">${r.rank}</span>` : ''}`;
-                    grupoRendimiento.appendChild(row);
-                });
-                statsGrid.appendChild(grupoRendimiento);
-
-                // Información General
-                const grupoGeneral = document.createElement('div');
-                grupoGeneral.className = 'stat-group';
-                grupoGeneral.innerHTML = '<h3>Información General</h3>';
-                const generalRows = [
-                    { label: 'Ranura', value: weapon.Slot || '-' },
-                    { label: 'Clase', value: weapon.Class || '-' },
-                    { label: 'Familia', value: weapon.Family || '-' },
-                    { label: 'Disposición', value: weapon.Disposition || '-' },
-                    { label: 'Dominio Req.', value: weapon.Mastery || '-' },
-                    { label: 'Rango', value: weapon.Range || '-' },
-                    { label: 'Precisión', value: weapon.Accuracy || '-' },
-                    { label: 'Silencioso', value: weapon.IsSilent === 'true' ? 'Sí' : 'No' },
-                    { label: 'Secreto del Codex', value: weapon.CodexSecret || '-' },
-                    { label: 'Introducida', value: weapon.Introduced || '-' },
-                    { label: 'Fecha', value: weapon.IntroducedDate || '-' },
-                    { label: 'Nombre Interno', value: weapon.InternalName || '-' },
-                    { label: 'Ataque', value: weapon.AttackName || '-' },
-                ];
-                generalRows.forEach(r => {
-                    const row = document.createElement('div');
-                    row.className = 'stat-row';
-                    row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
-                    grupoGeneral.appendChild(row);
-                });
-                statsGrid.appendChild(grupoGeneral);
-
-                entryDiv.appendChild(statsGrid);
-                container.appendChild(entryDiv);
+            // Daño y Crítico
+            const grupoDanio = document.createElement('div');
+            grupoDanio.className = 'stat-group';
+            grupoDanio.innerHTML = '<h3>Daño y Crítico</h3>';
+            const danioRows = [
+                { label: 'Daño Base', value: weapon.BaseDamage || '-' },
+                { label: 'Daño Total', value: weapon.TotalDamage || '-' },
+                { label: 'Crítico %', value: weapon.CritChance ? Math.round(parseFloatSafe(weapon.CritChance)*100) + '%' : '-' },
+                { label: 'Mult. Crítico', value: weapon.CritMultiplier ? weapon.CritMultiplier + 'x' : '-' },
+                { label: 'Estado %', value: weapon.StatusChance ? Math.round(parseFloatSafe(weapon.StatusChance)*100) + '%' : '-' },
+                { label: 'Daño Promedio por Disparo', value: weapon.AvgShotDmg ? Math.round(parseFloatSafe(weapon.AvgShotDmg)) : '-' },
+                { label: 'Daño Vitalicio', value: weapon.LifetimeDmg ? Math.round(parseFloatSafe(weapon.LifetimeDmg)) : '-' },
+            ];
+            danioRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
+                grupoDanio.appendChild(row);
             });
+            statsGrid.appendChild(grupoDanio);
+
+            // Disparo y Munición
+            const grupoDisparo = document.createElement('div');
+            grupoDisparo.className = 'stat-group';
+            grupoDisparo.innerHTML = '<h3>Disparo y Munición</h3>';
+            const disparoRows = [
+                { label: 'Cadencia', value: weapon.FireRate || '-' },
+                { label: 'Cadencia Efectiva', value: weapon.EffectiveFireRate || '-' },
+                { label: 'Recarga', value: weapon.Reload || '-' },
+                { label: 'Cargador', value: weapon.Magazine || '-' },
+                { label: 'Mun. Máx.', value: weapon.AmmoMax || '-' },
+                { label: 'Mun. por disparo', value: weapon.AmmoCost || '-' },
+                { label: 'Tipo de disparo', value: weapon.ShotType || '-' },
+                { label: 'Velocidad de Proyectil', value: weapon.ShotSpeed || '-' },
+            ];
+            disparoRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
+                grupoDisparo.appendChild(row);
+            });
+            statsGrid.appendChild(grupoDisparo);
+
+            // Daños Elementales
+            const grupoElemental = document.createElement('div');
+            grupoElemental.className = 'stat-group';
+            grupoElemental.innerHTML = '<h3>Daños Elementales</h3>';
+            const elementalRows = [
+                { label: 'Impact', value: weapon.Impact || '0' },
+                { label: 'Puncture', value: weapon.Puncture || '0' },
+                { label: 'Slash', value: weapon.Slash || '0' },
+                { label: 'Cold', value: weapon.Cold || '0' },
+                { label: 'Electricity', value: weapon.Electricity || '0' },
+                { label: 'Heat', value: weapon.Heat || '0' },
+                { label: 'Toxin', value: weapon.Toxin || '0' },
+                { label: 'Blast', value: weapon.Blast || '0' },
+                { label: 'Corrosive', value: weapon.Corrosive || '0' },
+                { label: 'Gas', value: weapon.Gas || '0' },
+                { label: 'Magnetic', value: weapon.Magnetic || '0' },
+                { label: 'Radiation', value: weapon.Radiation || '0' },
+                { label: 'Viral', value: weapon.Viral || '0' },
+                { label: 'Void', value: weapon.Void || '0' },
+            ];
+            elementalRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
+                grupoElemental.appendChild(row);
+            });
+            statsGrid.appendChild(grupoElemental);
+
+            // Rendimiento (Fórmulas) con Ranking
+            const grupoRendimiento = document.createElement('div');
+            grupoRendimiento.className = 'stat-group';
+            grupoRendimiento.innerHTML = '<h3>Rendimiento (Fórmulas)</h3>';
+            const rendimientoRows = [
+                { label: 'Efectividad Crítica', value: ce ? Math.round(ce * 100) + '%' : '-', rank: getRanking(w => 1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1)) },
+                { label: 'Daño Esperado', value: tdmg ? Math.round(tdmg * ce) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * (1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1))) },
+                { label: 'DPS Base', value: tdmg && efr ? Math.round(tdmg * efr) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Expected DPS', value: tdmg && efr ? Math.round(tdmg * ce * efr) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * (1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1)) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Critical DPS Bonus', value: tdmg && cc && cm && efr ? Math.round(tdmg * cc * (cm - 1) * efr) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Status Procs/s', value: apc && efr ? (apc * efr).toFixed(2) : '-', rank: getRanking(w => parseFloatSafe(w.AvgProcCount) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Burst DPS', value: asd && efr ? Math.round(asd * efr) : '-', rank: getRanking(w => parseFloatSafe(w.AvgShotDmg) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Sustained DPS', value: asd && mag && efr && rel ? Math.round(asd * mag / (mag / efr + rel)) : '-', rank: getRanking(w => { const a = parseFloatSafe(w.AvgShotDmg); const m = parseFloatSafe(w.Magazine); const e = parseFloatSafe(w.EffectiveFireRate); const r = parseFloatSafe(w.Reload); const d = m / e + r; return d === 0 ? 0 : a * m / d; }) },
+                { label: 'Magazine Damage', value: asd && mag ? Math.round(asd * mag) : '-', rank: getRanking(w => parseFloatSafe(w.AvgShotDmg) * parseFloatSafe(w.Magazine)) },
+                { label: 'Lifetime Damage', value: asd && ammomax && mag && ammocost ? Math.round(asd * (ammomax + mag) / ammocost) : '-', rank: getRanking(w => { const a = parseFloatSafe(w.AvgShotDmg); const am = parseFloatSafe(w.AmmoMax); const m = parseFloatSafe(w.Magazine); const c = parseFloatSafe(w.AmmoCost) || 1; return c === 0 ? 0 : a * (am + m) / c; }) },
+                { label: 'Combined DPS', value: tdmg && efr ? Math.round((tdmg + tdmg * cc * (cm - 1)) / (1 / efr)) : '-', rank: getRanking(w => { const dd = parseFloatSafe(w.TotalDamage); const c = parseFloatSafe(w.CritChance); const m = parseFloatSafe(w.CritMultiplier); const e = parseFloatSafe(w.EffectiveFireRate); const t = e > 0 ? 1 / e : 1; return (dd + dd * c * (m - 1)) / t; }) },
+            ];
+            rendimientoRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value highlight">${r.value}</span>${r.rank ? `<span class="stat-rank">${r.rank}</span>` : ''}`;
+                grupoRendimiento.appendChild(row);
+            });
+            statsGrid.appendChild(grupoRendimiento);
+
+            // Información General
+            const grupoGeneral = document.createElement('div');
+            grupoGeneral.className = 'stat-group';
+            grupoGeneral.innerHTML = '<h3>Información General</h3>';
+            const generalRows = [
+                { label: 'Ranura', value: weapon.Slot || '-' },
+                { label: 'Clase', value: weapon.Class || '-' },
+                { label: 'Familia', value: weapon.Family || '-' },
+                { label: 'Disposición', value: weapon.Disposition || '-' },
+                { label: 'Dominio Req.', value: weapon.Mastery || '-' },
+                { label: 'Rango', value: weapon.Range || '-' },
+                { label: 'Precisión', value: weapon.Accuracy || '-' },
+                { label: 'Silencioso', value: weapon.IsSilent === 'true' ? 'Sí' : 'No' },
+                { label: 'Secreto del Codex', value: weapon.CodexSecret || '-' },
+                { label: 'Introducida', value: weapon.Introduced || '-' },
+                { label: 'Fecha', value: weapon.IntroducedDate || '-' },
+                { label: 'Nombre Interno', value: weapon.InternalName || '-' },
+                { label: 'Ataque', value: weapon.AttackName || '-' },
+            ];
+            generalRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
+                grupoGeneral.appendChild(row);
+            });
+            statsGrid.appendChild(grupoGeneral);
+
+            container.appendChild(statsGrid);
         }
 
         // Cargar todas las armas al iniciar
