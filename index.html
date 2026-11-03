@@ -279,7 +279,8 @@
             renderTable(filtered);
 
             const label = currentMode === 'primary' ? 'primarias' : currentMode === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
-            const count = filtered.length;
+            const uniqueNames = new Set(filtered.map(w => w.Name));
+            const count = uniqueNames.size;
             document.getElementById('info').textContent =
                 `${count} armas ${label} ${showOnlyIncarnon ? '(solo Incarnon)' : ''}.`;
         }
@@ -289,7 +290,8 @@
             renderTable(currentData);
 
             const label = currentMode === 'primary' ? 'primarias' : currentMode === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
-            const count = currentData.length;
+            const uniqueNames = new Set(currentData.map(w => w.Name));
+            const count = uniqueNames.size;
             document.getElementById('info').textContent =
                 `${count} armas ${label} ${advancedMode ? '(Modo Avanzado Teorico)' : ''}.`;
         }
