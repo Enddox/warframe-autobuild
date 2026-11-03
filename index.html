@@ -152,6 +152,11 @@
             <input type="checkbox" id="toggleIncarnon" onchange="toggleIncarnon()">
             <label for="toggleIncarnon">Mostrar solo armas Incarnon</label>
         </div>
+
+        <div class="toggle-group">
+            <input type="checkbox" id="toggleAdvanced" onchange="toggleAdvanced()">
+            <label for="toggleAdvanced">Modo Avanzado Teorico</label>
+        </div>
     </div>
 
     <div class="info" id="info">450 armas primarias cargadas.</div>
@@ -165,26 +170,27 @@
 
     <script>
         const COLUMNS = [
-            { key: 'Name', label: 'Nombre', width: '200px', type: 'text' },
-            { key: 'Slot', label: 'Ranura', width: '80px', type: 'text' },
-            { key: 'Class', label: 'Clase', width: '100px', type: 'text' },
-            { key: 'Trigger', label: 'Disparo', width: '80px', type: 'text' },
-            { key: 'BaseDamage', label: 'Daño Base', width: '80px', type: 'number' },
-            { key: 'CritChance', label: 'Crítico %', width: '70px', type: 'number' },
-            { key: 'CritMultiplier', label: 'Mult. Crítico', width: '80px', type: 'number' },
-            { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number' },
-            { key: 'ExpectedDamage', label: 'Daño Esperado', width: '110px', type: 'number' },
-            { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number' },
-            { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number' },
-            { key: 'Reload', label: 'Recarga', width: '70px', type: 'number' },
-            { key: 'Magazine', label: 'Cargador', width: '70px', type: 'number' },
-            { key: 'AmmoMax', label: 'Mun. Máx.', width: '70px', type: 'number' },
-            { key: 'Introduced', label: 'Introducida', width: '100px', type: 'text' },
+            { key: 'Name', label: 'Nombre', width: '200px', type: 'text', group: 'normal' },
+            { key: 'Slot', label: 'Ranura', width: '80px', type: 'text', group: 'normal' },
+            { key: 'Class', label: 'Clase', width: '100px', type: 'text', group: 'normal' },
+            { key: 'Trigger', label: 'Disparo', width: '80px', type: 'text', group: 'normal' },
+            { key: 'BaseDamage', label: 'Daño Base', width: '80px', type: 'number', group: 'normal' },
+            { key: 'CritChance', label: 'Crítico %', width: '70px', type: 'number', group: 'normal' },
+            { key: 'CritMultiplier', label: 'Mult. Crítico', width: '80px', type: 'number', group: 'normal' },
+            { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number', group: 'normal' },
+            { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number', group: 'normal' },
+            { key: 'Reload', label: 'Recarga', width: '70px', type: 'number', group: 'normal' },
+            { key: 'Magazine', label: 'Cargador', width: '70px', type: 'number', group: 'normal' },
+            { key: 'AmmoMax', label: 'Mun. Máx.', width: '70px', type: 'number', group: 'normal' },
+            { key: 'Introduced', label: 'Introducida', width: '100px', type: 'text', group: 'normal' },
+            { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number', group: 'formula' },
+            { key: 'ExpectedDamage', label: 'Daño Esperado', width: '110px', type: 'number', group: 'formula' },
         ];
 
         let currentData = null;
         let currentMode = null; // 'primary', 'secondary', 'melee'
         let showOnlyIncarnon = false;
+        let advancedMode = false;
         let sortState = { key: null, dir: 'asc' };
 
         // Lista definitiva de armas con forma Incarnon
@@ -261,6 +267,16 @@
                 `${count} armas ${label} ${showOnlyIncarnon ? '(solo Incarnon)' : ''}.`;
         }
 
+        function toggleAdvanced() {
+            advancedMode = document.getElementById('toggleAdvanced').checked;
+            renderTable(currentData);
+
+            const label = currentMode === 'primary' ? 'primarias' : currentMode === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
+            const count = currentData.length;
+            document.getElementById('info').textContent =
+                `${count} armas ${label} ${advancedMode ? '(Modo Avanzado Teorico)' : ''}.`;
+        }
+
         function parseValue(value, type) {
             if (value === null || value === undefined || value === '' || value === '-') {
                 return type === 'number' ? -Infinity : '';
@@ -311,12 +327,27 @@
             }
         }
 
+        function getVisibleColumns() {
+            return COLUMNS.filter(col => {
+                if (advancedMode) return col.group === 'formula';
+                return col.group === 'normal';
+            });
+        }
+
         function renderTable(weapons) {
             const container = document.getElementById('tableContainer');
 
             if (!weapons || weapons.length === 0) {
                 container.innerHTML = '<div class="empty">No se encontraron armas.</div>';
                 return;
+            }
+
+            // Obtener columnas visibles según el modo
+            const visibleCols = getVisibleColumns();
+
+            // Si la columna de ordenamiento ya no es visible, resetear
+            if (sortState.key && !visibleCols.find(c => c.key === sortState.key)) {
+                sortState = { key: null, dir: 'asc' };
             }
 
             // Aplicar ordenamiento si hay una columna activa
@@ -331,7 +362,7 @@
             // Encabezado
             const thead = document.createElement('thead');
             const headerRow = document.createElement('tr');
-            COLUMNS.forEach(col => {
+            visibleCols.forEach(col => {
                 const th = document.createElement('th');
                 th.textContent = col.label;
                 if (col.width) th.style.width = col.width;
@@ -350,7 +381,7 @@
             const tbody = document.createElement('tbody');
             dataToRender.forEach(weapon => {
                 const tr = document.createElement('tr');
-                COLUMNS.forEach(col => {
+                visibleCols.forEach(col => {
                     const td = document.createElement('td');
                     let rawValue = weapon[col.key] || '-';
                     let displayValue = rawValue;
