@@ -19,8 +19,9 @@
             display: flex;
             gap: 12px;
             justify-content: center;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
             flex-wrap: wrap;
+            align-items: center;
         }
         button {
             background: #1e293b;
@@ -38,14 +39,27 @@
             color: #0f172a;
             border-color: #38bdf8;
         }
-        button.incarnon {
-            border-color: #c084fc;
+
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            padding: 6px 12px;
+            border-radius: 6px;
+            margin-left: 20px;
         }
-        button.incarnon:hover { border-color: #c084fc; color: #c084fc; }
-        button.incarnon.active {
-            background: #c084fc;
-            color: #0f172a;
-            border-color: #c084fc;
+        .toggle-group label {
+            font-size: 13px;
+            color: #94a3b8;
+            cursor: pointer;
+            user-select: none;
+        }
+        .toggle-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #c084fc;
         }
 
         .info {
@@ -105,9 +119,24 @@
             color: #64748b;
         }
 
+        .incarnon-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: #c084fc;
+            color: #0f172a;
+            margin-left: 6px;
+        }
+
         @media (max-width: 768px) {
             table { font-size: 12px; }
             th, td { padding: 6px 8px; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .toggle-group { margin-left: 0; margin-top: 10px; justify-content: center; }
         }
     </style>
 </head>
@@ -115,17 +144,19 @@
     <h1>Autobuild de Warframe</h1>
 
     <div class="toolbar">
-        <button type="button" id="btnPrimary" class="" onclick="loadWeapons('primary')">Armas Primarias</button>
-        <button type="button" id="btnSecondary" class="" onclick="loadWeapons('secondary')">Armas Secundarias</button>
-        <button type="button" id="btnMelee" class="" onclick="loadWeapons('melee')">Armas Melee</button>
-        <button type="button" id="btnIncarnon" class="incarnon" onclick="loadIncarnon()">Armas Incarnon</button>
+        <button type="button" id="btnPrimary" class="active" onclick="loadWeapons('primary')">Armas Primarias</button>
+        <button type="button" id="btnSecondary" onclick="loadWeapons('secondary')">Armas Secundarias</button>
+        <button type="button" id="btnMelee" onclick="loadWeapons('melee')">Armas Melee</button>
+
+        <div class="toggle-group">
+            <input type="checkbox" id="toggleIncarnon" onchange="toggleIncarnon()">
+            <label for="toggleIncarnon">Mostrar solo armas Incarnon</label>
+        </div>
     </div>
 
-    <div class="info" id="info">Selecciona un tipo de arma para ver la tabla.</div>
+    <div class="info" id="info">450 armas primarias cargadas.</div>
 
-    <div id="tableContainer">
-        <div class="empty">Haz clic en un tipo de arma para cargar los datos.</div>
-    </div>
+    <div id="tableContainer"></div>
 
     <!-- Datos de armas descargados de la WARFRAME Wiki -->
     <script src="../WarframeWeapons/data/primary_weapons.js"></script>
@@ -150,10 +181,11 @@
         ];
 
         let currentData = null;
-        let currentMode = null; // 'primary', 'secondary', 'melee', 'incarnon'
-        let sortState = { key: null, dir: 'asc' }; // null, 'asc', 'desc'
+        let currentMode = null; // 'primary', 'secondary', 'melee'
+        let showOnlyIncarnon = false;
+        let sortState = { key: null, dir: 'asc' };
 
-        // Lista definitiva de armas con forma Incarnon (según tu lista)
+        // Lista definitiva de armas con forma Incarnon
         const INCARNON_WEAPONS = [
             // Primarias (Incarnon Genesis)
             'Felarx', 'Innodem', 'Laetum', 'Phenmor', 'Praedos', 'Sanctum Anatomica', 'Onos', 'Ruvox', 'Isleweaver', 'Thalys',
@@ -170,49 +202,18 @@
             return INCARNON_WEAPONS.some(base => {
                 const b = base.toUpperCase().trim();
                 if (upper === b) return true;
-                if (upper.startsWith(b + ' ')) return true;   // "Okina Prime", "Boltor Prime"
-                if (upper.startsWith(b + '-')) return true;   // "Mk1-Kunai", "Mk1-Bo"
-                if (upper.startsWith(b + '/')) return true;   // "Boar/Prime"
-                if (upper.endsWith(' ' + b)) return true;     // "Prime Okina"
-                if (upper.endsWith('-' + b)) return true;     // "Mk1-Kunai" (alternativa)
+                if (upper.startsWith(b + ' ')) return true;
+                if (upper.startsWith(b + '-')) return true;
+                if (upper.startsWith(b + '/')) return true;
+                if (upper.endsWith(' ' + b)) return true;
+                if (upper.endsWith('-' + b)) return true;
                 return false;
             });
         }
 
-        function isIncarnonRow(weapon) {
-            const attack = (weapon.AttackName || '').toLowerCase();
-            const internal = (weapon.InternalName || '').toLowerCase();
-            const nameMatch = isIncarnonWeapon(weapon.Name);
-            // Armas de fuego: AttackName dice "Incarnon Form"
-            // Armas melee: coinciden con la whitelist o InternalName contiene "incarnon"
-            return nameMatch || attack.includes('incarnon') || internal.includes('incarnon');
-        }
-
-        function filterNonIncarnon(weapons) {
-            return weapons.filter(w => !isIncarnonRow(w));
-        }
-
-        function buildIncarnonList() {
-            const primaries = window.WARFRAME_PRIMARY_WEAPONS ? window.WARFRAME_PRIMARY_WEAPONS.weapons : [];
-            const secondaries = window.WARFRAME_SECONDARY_WEAPONS ? window.WARFRAME_SECONDARY_WEAPONS.weapons : [];
-            const melees = window.WARFRAME_MELEE_WEAPONS ? window.WARFRAME_MELEE_WEAPONS.weapons : [];
-
-            // Solo filas de forma Incarnon
-            const incarnonRows = [
-                ...primaries.filter(isIncarnonRow).map(w => ({ ...w, _sourceSlot: 'Primary' })),
-                ...secondaries.filter(isIncarnonRow).map(w => ({ ...w, _sourceSlot: 'Secondary' })),
-                ...melees.filter(isIncarnonRow).map(w => ({ ...w, _sourceSlot: 'Melee' }))
-            ];
-
-            // Agrupar por nombre de arma (una entrada por arma Incarnon)
-            const seen = new Map();
-            incarnonRows.forEach(w => {
-                if (!seen.has(w.Name)) {
-                    seen.set(w.Name, w);
-                }
-            });
-
-            return Array.from(seen.values());
+        function filterByIncarnon(weapons, onlyIncarnon) {
+            if (!onlyIncarnon) return weapons;
+            return weapons.filter(w => isIncarnonWeapon(w.Name));
         }
 
         function loadWeapons(type) {
@@ -220,9 +221,8 @@
             document.getElementById('btnPrimary').classList.toggle('active', type === 'primary');
             document.getElementById('btnSecondary').classList.toggle('active', type === 'secondary');
             document.getElementById('btnMelee').classList.toggle('active', type === 'melee');
-            document.getElementById('btnIncarnon').classList.remove('active');
 
-            // Seleccionar la variable global correcta y filtrar Incarnon
+            // Seleccionar la variable global correcta
             let raw = [];
             if (type === 'primary') {
                 raw = window.WARFRAME_PRIMARY_WEAPONS ? window.WARFRAME_PRIMARY_WEAPONS.weapons : [];
@@ -232,34 +232,31 @@
                 raw = window.WARFRAME_MELEE_WEAPONS ? window.WARFRAME_MELEE_WEAPONS.weapons : [];
             }
 
-            currentData = filterNonIncarnon(raw);
+            currentData = raw;
+            currentMode = type;
 
             // Resetear orden al cambiar de tabla
-            currentMode = type;
             sortState = { key: null, dir: 'asc' };
 
             const label = type === 'primary' ? 'primarias' : type === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
+            const total = currentData.length;
+            const incarnonCount = currentData.filter(w => isIncarnonWeapon(w.Name)).length;
+
             document.getElementById('info').textContent =
-                `${currentData.length} armas ${label} cargadas.`;
+                `${total} armas ${label} cargadas ${incarnonCount > 0 ? `(${incarnonCount} Incarnon)` : ''}.`;
 
             renderTable(currentData);
         }
 
-        function loadIncarnon() {
-            // Actualizar botones activos
-            document.getElementById('btnPrimary').classList.remove('active');
-            document.getElementById('btnSecondary').classList.remove('active');
-            document.getElementById('btnMelee').classList.remove('active');
-            document.getElementById('btnIncarnon').classList.add('active');
+        function toggleIncarnon() {
+            showOnlyIncarnon = document.getElementById('toggleIncarnon').checked;
+            const filtered = filterByIncarnon(currentData, showOnlyIncarnon);
+            renderTable(filtered);
 
-            currentData = buildIncarnonList();
-            currentMode = 'incarnon';
-            sortState = { key: null, dir: 'asc' };
-
+            const label = currentMode === 'primary' ? 'primarias' : currentMode === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
+            const count = filtered.length;
             document.getElementById('info').textContent =
-                `${currentData.length} armas con forma Incarnon disponibles.`;
-
-            renderTable(currentData);
+                `${count} armas ${label} ${showOnlyIncarnon ? '(solo Incarnon)' : ''}.`;
         }
 
         function parseValue(value, type) {
@@ -339,9 +336,8 @@
                     let rawValue = weapon[col.key] || '-';
                     let displayValue = rawValue;
 
-                    // Para la columna Slot en modo Incarnon, mostrar badge con el origen
-                    if (col.key === 'Slot' && currentMode === 'incarnon') {
-                        const sourceSlot = weapon._sourceSlot || weapon.Slot;
+                    if (col.key === 'Slot') {
+                        const sourceSlot = weapon.Slot || '';
                         td.innerHTML = `<span class="slot-badge ${getSlotBadgeClass(sourceSlot)}">${sourceSlot}</span>`;
                     } else {
                         // Formateo visual: CritChance -> 50%, CritMultiplier -> 3x
@@ -354,7 +350,17 @@
                         td.textContent = displayValue;
                     }
 
-                    if (col.key === 'Name') td.className = 'name-cell';
+                    if (col.key === 'Name') {
+                        td.className = 'name-cell';
+                        // Badge Incarnon si aplica
+                        if (isIncarnonWeapon(weapon.Name)) {
+                            const badge = document.createElement('span');
+                            badge.className = 'incarnon-badge';
+                            badge.textContent = 'Incarnon';
+                            td.appendChild(document.createTextNode(' '));
+                            td.appendChild(badge);
+                        }
+                    }
                     tr.appendChild(td);
                 });
                 tbody.appendChild(tr);
@@ -367,17 +373,17 @@
 
         function onSortClick(key) {
             if (sortState.key === key) {
-                // Alternar dirección
                 sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
             } else {
                 sortState.key = key;
                 sortState.dir = 'asc';
             }
-            renderTable(currentData);
+            const filtered = filterByIncarnon(currentData, showOnlyIncarnon);
+            renderTable(filtered);
         }
 
         // Cargar secundarias por defecto
-        loadWeapons('secondary');
+        loadWeapons('primary');
     </script>
 </body>
 </html>
