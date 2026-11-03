@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warframe Autobuild | Mod Builder</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            --primary: #00d4ff;
+            --primary-dark: #0099cc;
+            --secondary: #7c3aed;
+            --dark: #0a0a0f;
+            --darker: #050508;
+            --card: #11131c;
+            --card-hover: #161926;
+            --text: #e4e4e7;
+            --text-muted: #9ca3af;
+            --border: #1f2937;
+            --nav-height: 70px;
+            --mod-color: #c084fc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--darker);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            padding-top: var(--nav-height);
+        }
+
+        .bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.15;
+        }
+
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(5, 5, 8, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+            height: var(--nav-height);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span { color: var(--primary); }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover { color: var(--primary); }
+
+        .nav-btn {
+            background: var(--primary);
+            color: var(--dark);
+            padding: 0.6rem 1.4rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #33e0ff;
+            transform: translateY(-2px);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 20px 5% 0;
+        }
+
+        .back-btn {
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+        h1 { color: #38bdf8; margin: 0; font-size: 28px; }
+        .sub-title { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            padding: 8px 14px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            max-width: 400px;
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: #e2e8f0;
+            font-size: 14px;
+            outline: none;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .search-box input::placeholder { color: #64748b; }
+        .search-box .clear-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 4px;
+            font-size: 16px;
+        }
+        .search-box .clear-btn:hover { color: #ef4444; }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 0 5% 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .mod-panel, .stats-panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .mod-panel h2, .stats-panel h2 {
+            font-size: 1.3rem;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .mod-panel h2 { color: var(--mod-color); }
+
+        .weapon-selector {
+            margin-bottom: 16px;
+        }
+
+        .weapon-selector label {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .mod-selector {
+            background: #1e293b;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .mod-selector h3 {
+            font-size: 1.1rem;
+            color: var(--mod-color);
+            margin-bottom: 12px;
+        }
+
+        .mod-info {
+            margin-bottom: 16px;
+        }
+
+        .mod-info p {
+            color: #9ca3af;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .rank-selector {
+            margin-bottom: 16px;
+        }
+
+        .rank-selector label {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .rank-selector select {
+            background: #0f172a;
+            border: 1px solid #475569;
+            color: #e2e8f0;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            width: 100%;
+        }
+
+        .rank-selector select:focus { outline: none; border-color: #38bdf8; }
+
+        .mod-cost {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .mod-cost .label { color: #64748b; }
+        .mod-cost .value { color: var(--text); font-weight: 600; }
+
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .stats-header h3 {
+            color: var(--primary);
+        }
+
+        .weapon-stats-group {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .stats-row .label {
+            color: #9ca3af;
+        }
+
+        .stats-row .value {
+            color: #e2e8f0;
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+        }
+
+        .stats-row .change {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .stats-row .change.positive { color: #10b981; }
+        .stats-row .change.neutral { color: #94a3b8; }
+
+        .mod-summary {
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(192, 132, 252, 0.1);
+            border: 1px solid rgba(192, 132, 252, 0.3);
+            border-radius: 6px;
+        }
+
+        .mod-summary h4 {
+            font-size: 13px;
+            color: var(--mod-color);
+            margin-bottom: 8px;
+        }
+
+        .mod-summary .mod-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .mod-summary .mod-row .name { color: #e2e8f0; }
+        .mod-summary .mod-row .value { color: var(--mod-color); font-weight: 600; }
+
+        .empty {
+            text-align: center;
+            padding: 60px;
+            color: #64748b;
+        }
+
+        .empty h2 { color: #94a3b8; margin-bottom: 8px; }
+
+        .footer {
+            padding: 60px 5% 40px;
+            border-top: 1px solid var(--border);
+            background: var(--darker);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-section h4 {
+            color: var(--text);
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        .footer-section p, .footer-section a {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.8;
+            text-decoration: none;
+        }
+
+        .footer-section a:hover { color: var(--primary); }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 3rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 12px; }
+            .main-content { grid-template-columns: 1fr; }
+            .navbar { padding: 1rem 5%; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas class="bg-canvas" id="bgCanvas"></canvas>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">WARFRAME <span>AUTOBUILD</span></a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="weapons.html">Tabla de Armas</a>
+            <a href="detail.html">Detalle</a>
+        </div>
+        <a href="index.html" class="nav-btn">Volver al Inicio</a>
+    </nav>
+
+    <div class="header">
+        <a href="index.html" class="back-btn">← Volver al Inicio</a>
+        <div>
+            <h1 id="pageTitle">Autobuild de Mods</h1>
+            <p class="sub-title" id="pageSubtitle">Selecciona un arma y configura sus mods</p>
+        </div>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Buscar arma por nombre..." oninput="filterWeapons()">
+        <button type="button" class="clear-btn" onclick="clearSearch()" title="Limpiar búsqueda">×</button>
+    </div>
+
+    <div class="main-content">
+        <!-- Panel de Mods -->
+        <div class="mod-panel">
+            <h2>⚙️ Mods</h2>
+            
+            <div class="weapon-selector">
+                <label for="weaponSelect">Seleccionar Arma:</label>
+                <select id="weaponSelect" onchange="selectWeaponFromDropdown()"></select>
+            </div>
+
+            <div class="mod-selector">
+                <h3>Pistol Gambit</h3>
+                <p class="mod-info">Aumenta el daño crítico de armas secundarias. Cada rango añade +20% de probabilidad crítica.</p>
+                
+                <div class="rank-selector">
+                    <label for="rankSelect">Rango del Mod:</label>
+                    <select id="rankSelect" onchange="updateBuild()">
+                        <option value="0">Rango 0 - Sin equipar</option>
+                        <option value="1">Rango 1 - +40% Crítico (Costo: 5)</option>
+                        <option value="2">Rango 2 - +60% Crítico (Costo: 6)</option>
+                        <option value="3">Rango 3 - +80% Crítico (Costo: 7)</option>
+                        <option value="4">Rango 4 - +100% Crítico (Costo: 8)</option>
+                        <option value="5">Rango 5 - +120% Crítico (Costo: 9)</option>
+                    </select>
+                </div>
+
+                <div class="mod-cost">
+                    <span class="label">Costo de Mod:</span>
+                    <span class="value" id="modCost">0</span>
+                </div>
+
+                <div class="mod-summary" id="modSummary" style="display:none;">
+                    <h4>Mod Equipado</h4>
+                    <div class="mod-row">
+                        <span class="name">Pistol Gambit</span>
+                        <span class="value" id="modRank">Rango 0</span>
+                    </div>
+                    <div class="mod-row">
+                        <span class="name">Efecto</span>
+                        <span class="value" id="modEffect">+0% Crítico</span>
+                    </div>
+                    <div class="mod-row">
+                        <span class="name">Costo total</span>
+                        <span class="value" id="modTotalCost">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de Stats -->
+        <div class="stats-panel">
+            <h2>📊 Stats del Arma</h2>
+            
+            <div class="stats-header">
+                <h3 id="weaponNameDisplay">Selecciona un arma</h3>
+                <span id="weaponSlot" style="font-size:12px; color:#94a3b8;"></span>
+            </div>
+
+            <div class="weapon-stats-group" id="weaponStats">
+                <div class="stats-row">
+                    <span class="label">Daño Base</span>
+                    <span class="value" id="statBaseDamage">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Daño Total</span>
+                    <span class="value" id="statTotalDamage">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Crítico %</span>
+                    <span class="value" id="statCritChance">-</span>
+                    <span class="change positive" id="critChange"></span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Mult. Crítico</span>
+                    <span class="value" id="statCritMult">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Estado %</span>
+                    <span class="value" id="statStatusChance">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Cadencia</span>
+                    <span class="value" id="statFireRate">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Recarga</span>
+                    <span class="value" id="statReload">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Cargador</span>
+                    <span class="value" id="statMagazine">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Mun. Máx.</span>
+                    <span class="value" id="statAmmoMax">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Efectividad Crítica</span>
+                    <span class="value highlight" id="statCE">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Daño Esperado</span>
+                    <span class="value highlight" id="statED">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">DPS Base</span>
+                    <span class="value" id="statBaseDPS">-</span>
+                </div>
+                <div class="stats-row">
+                    <span class="label">Expected DPS</span>
+                    <span class="value" id="statExpectedDPS">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Warframe Autobuild</h4>
+                <p>Herramienta de autobuild de mods para WARFRAME.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Mod Actual</h4>
+                <p><strong>Pistol Gambit</strong><br>+20% Crítico por rango<br>Máx: 120% en R5</p>
+            </div>
+            <div class="footer-section">
+                <h4>Navegación</h4>
+                <p><a href="index.html">Home</a><br><a href="weapons.html">Tabla de Armas</a><br><a href="detail.html">Detalle</a></p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Warframe Autobuild. Hecho para la comunidad de Warframe.
+        </div>
+    </footer>
+
+    <script src="data/primary_weapons.js"></script>
+    <script src="data/secondary_weapons.js"></script>
+    <script src="data/melee_weapons.js"></script>
+
+    <script>
+        let allWeapons = [];
+        let filteredWeapons = [];
+        let selectedWeapon = null;
+        let currentRank = 0;
+
+        function parseFloatSafe(val) {
+            const n = parseFloat(val);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function isSecondaryWeapon(weapon) {
+            return weapon.Slot === 'Secondary';
+        }
+
+        function loadAllWeapons() {
+            allWeapons = [];
+            if (window.WARFRAME_PRIMARY_WEAPONS) {
+                allWeapons.push(...window.WARFRAME_PRIMARY_WEAPONS.weapons);
+            }
+            if (window.WARFRAME_SECONDARY_WEAPONS) {
+                allWeapons.push(...window.WARFRAME_SECONDARY_WEAPONS.weapons);
+            }
+            if (window.WARFRAME_MELEE_WEAPONS) {
+                allWeapons.push(...window.WARFRAME_MELEE_WEAPONS.weapons);
+            }
+            const uniqueNames = new Map();
+            allWeapons.forEach(w => {
+                if (!uniqueNames.has(w.Name)) {
+                    uniqueNames.set(w.Name, w);
+                }
+            });
+            filteredWeapons = Array.from(uniqueNames.values());
+            renderWeaponSelect();
+        }
+
+        function renderWeaponSelect() {
+            const select = document.getElementById('weaponSelect');
+            select.innerHTML = '<option value="">Seleccionar un arma...</option>';
+            filteredWeapons.forEach(w => {
+                const opt = document.createElement('option');
+                opt.value = w.Name;
+                opt.textContent = `${w.Name} (${w.Slot})`;
+                select.appendChild(opt);
+            });
+        }
+
+        function filterWeapons() {
+            const term = document.getElementById('searchInput').value.toLowerCase().trim();
+            if (!term) {
+                filteredWeapons = Array.from(new Map(allWeapons.map(w => [w.Name, w])).values());
+            } else {
+                filteredWeapons = allWeapons
+                    .filter(w => w.Name.toLowerCase().includes(term))
+                    .filter((w, i, arr) => arr.findIndex(w2 => w2.Name === w.Name) === i);
+            }
+            renderWeaponSelect();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            filterWeapons();
+        }
+
+        function selectWeaponFromDropdown() {
+            const select = document.getElementById('weaponSelect');
+            const name = select.value;
+            if (!name) {
+                selectedWeapon = null;
+                renderBuild();
+                return;
+            }
+            const weapon = allWeapons.find(w => w.Name === name);
+            selectedWeapon = weapon;
+            currentRank = 0;
+            document.getElementById('rankSelect').value = '0';
+            renderBuild();
+        }
+
+        function updateBuild() {
+            const select = document.getElementById('rankSelect');
+            currentRank = parseInt(select.value);
+            renderBuild();
+        }
+
+        function renderBuild() {
+            const container = document.getElementById('weaponsContainer');
+            const modPanel = document.getElementById('modSummary');
+            
+            if (!selectedWeapon) {
+                container.innerHTML = '<div class="empty"><h2>Selecciona un arma</h2><p>Usa el buscador o el desplegable para elegir un arma y ver sus stats.</p></div>';
+                modPanel.style.display = 'none';
+                return;
+            }
+
+            modPanel.style.display = 'block';
+
+            // Actualizar info del arma
+            document.getElementById('weaponNameDisplay').textContent = selectedWeapon.Name;
+            document.getElementById('weaponSlot').textContent = selectedWeapon.Slot || '-';
+
+            // Calcular stats con mod
+            const baseCC = parseFloatSafe(selectedWeapon.CritChance);
+            const baseCM = parseFloatSafe(selectedWeapon.CritMultiplier);
+            const baseTD = parseFloatSafe(selectedWeapon.TotalDamage);
+            const baseDPS = parseFloatSafe(selectedWeapon.TotalDamage) * parseFloatSafe(selectedWeapon.EffectiveFireRate);
+
+            // Calcular efecto del mod
+            const modBonus = currentRank * 0.20; // 20% por rango
+            const newCC = baseCC + modBonus;
+            const newCE = 1 + newCC * (cm - 1);
+            const newED = baseTD * newCE;
+            const newBaseDPS = baseTD * parseFloatSafe(selectedWeapon.EffectiveFireRate);
+            const newExpectedDPS = newED * parseFloatSafe(selectedWeapon.EffectiveFireRate);
+
+            // Render stats
+            document.getElementById('statBaseDamage').textContent = baseTD || '-';
+            document.getElementById('statTotalDamage').textContent = baseTD || '-';
+            document.getElementById('statCritChance').textContent = Math.round(baseCC * 100) + '%';
+            document.getElementById('statCritMult').textContent = baseCM || '-';
+            document.getElementById('statStatusChance').textContent = selectedWeapon.StatusChance ? Math.round(parseFloatSafe(selectedWeapon.StatusChance)*100) + '%' : '-';
+            document.getElementById('statFireRate').textContent = selectedWeapon.FireRate || '-';
+            document.getElementById('statReload').textContent = selectedWeapon.Reload || '-';
+            document.getElementById('statMagazine').textContent = selectedWeapon.Magazine || '-';
+            document.getElementById('statAmmoMax').textContent = selectedWeapon.AmmoMax || '-';
+            document.getElementById('statCE').textContent = Math.round(newCE * 100) + '%';
+            document.getElementById('statED').textContent = Math.round(newED) || '-';
+            document.getElementById('statBaseDPS').textContent = Math.round(newBaseDPS) || '-';
+            document.getElementById('statExpectedDPS').textContent = Math.round(newExpectedDPS) || '-';
+
+            // Cambio de crítico
+            const ccChange = newCC - baseCC;
+            const critChangeEl = document.getElementById('critChange');
+            critChangeEl.textContent = ccChange > 0 ? `+${Math.round(ccChange * 100)}%` : '±0%';
+            critChangeEl.className = ccChange > 0 ? 'change positive' : 'change neutral';
+
+            // Actualizar mod summary
+            document.getElementById('modCost').textContent = currentRank === 0 ? '0' : (3 + currentRank) ; // Costo: rango 1=5, rango 2=6... rango 5=9
+            document.getElementById('modRank').textContent = currentRank === 0 ? 'Sin equipar' : `Rango ${currentRank}`;
+            document.getElementById('modEffect').textContent = currentRank === 0 ? '+0% Crítico' : `+${Math.round(modBonus * 100)}% Crítico`;
+            document.getElementById('modTotalCost').textContent = currentRank === 0 ? '0' : (3 + currentRank);
+        }
+
+        loadAllWeapons();
+    </script>
+
+    <script>
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2 + 1;
+                this.alpha = Math.random() * 0.5 + 0.1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+
+            draw() {
+                ctx.fillStyle = `rgba(0, 212, 255, ${this.alpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+    </script>
+</body>
+</html>
