@@ -176,30 +176,30 @@
 
     <script>
         const COLUMNS = [
-            { key: 'Name', label: 'Nombre', width: '200px', type: 'text', group: 'normal' },
-            { key: 'Slot', label: 'Ranura', width: '80px', type: 'text', group: 'normal' },
-            { key: 'Class', label: 'Clase', width: '100px', type: 'text', group: 'normal' },
-            { key: 'Trigger', label: 'Disparo', width: '80px', type: 'text', group: 'normal' },
-            { key: 'BaseDamage', label: 'Daño Base', width: '80px', type: 'number', group: 'normal' },
-            { key: 'CritChance', label: 'Crítico %', width: '70px', type: 'number', group: 'normal' },
-            { key: 'CritMultiplier', label: 'Mult. Crítico', width: '80px', type: 'number', group: 'normal' },
-            { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number', group: 'normal' },
-            { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number', group: 'normal' },
-            { key: 'Reload', label: 'Recarga', width: '70px', type: 'number', group: 'normal' },
-            { key: 'Magazine', label: 'Cargador', width: '70px', type: 'number', group: 'normal' },
-            { key: 'AmmoMax', label: 'Mun. Máx.', width: '70px', type: 'number', group: 'normal' },
-            { key: 'Introduced', label: 'Introducida', width: '100px', type: 'text', group: 'normal' },
-            { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number', group: 'formula' },
-            { key: 'ExpectedDamage', label: 'Daño Esperado', width: '110px', type: 'number', group: 'formula' },
-            { key: 'ExpectedDPS', label: 'Expected DPS', width: '100px', type: 'number', group: 'formula' },
-            { key: 'BaseDPS', label: 'Base DPS', width: '100px', type: 'number', group: 'formula' },
-            { key: 'CritDPSBonus', label: 'Critical DPS Bonus', width: '110px', type: 'number', group: 'formula' },
-            { key: 'StatusProcsPS', label: 'Status Procs/s', width: '100px', type: 'number', group: 'formula' },
-            { key: 'BurstDPS', label: 'Burst DPS', width: '100px', type: 'number', group: 'formula' },
-            { key: 'SustainedDPS', label: 'Sustained DPS', width: '110px', type: 'number', group: 'formula' },
-            { key: 'MagazineDmg', label: 'Magazine Damage', width: '110px', type: 'number', group: 'formula' },
-            { key: 'LifetimeDmg', label: 'Lifetime Damage', width: '110px', type: 'number', group: 'formula' },
-            { key: 'CombinedDPS', label: 'Combined DPS', width: '100px', type: 'number', group: 'formula' },
+            { key: 'Name', label: 'Nombre', width: '200px', type: 'text', group: 'normal', tooltip: 'Nombre del arma en Warframe.' },
+            { key: 'Slot', label: 'Ranura', width: '80px', type: 'text', group: 'normal', tooltip: 'Ranura del arma: Primary (primaria), Secondary (secundaria) o Melee (cuerpo a cuerpo).' },
+            { key: 'Class', label: 'Clase', width: '100px', type: 'text', group: 'normal', tooltip: 'Clase del arma: Rifle, Shotgun, Bow, Pistol, Melee, etc.' },
+            { key: 'Trigger', label: 'Disparo', width: '80px', type: 'text', group: 'normal', tooltip: 'Tipo de disparo: Auto, Semi-Auto, Charge, Held, Burst, etc.' },
+            { key: 'BaseDamage', label: 'Daño Base', width: '80px', type: 'number', group: 'normal', tooltip: 'Daño base del arma antes de modificadores.' },
+            { key: 'CritChance', label: 'Crítico %', width: '70px', type: 'number', group: 'normal', tooltip: 'Probabilidad de golpe crítico (0.08 = 8%).' },
+            { key: 'CritMultiplier', label: 'Mult. Crítico', width: '80px', type: 'number', group: 'normal', tooltip: 'Multiplicador de daño cuando ocurre un crítico (2.0 = 2x).' },
+            { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number', group: 'normal', tooltip: 'Probabilidad de aplicar efecto de estado (0.20 = 20%).' },
+            { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number', group: 'normal', tooltip: 'Disparos por segundo del arma.' },
+            { key: 'Reload', label: 'Recarga', width: '70px', type: 'number', group: 'normal', tooltip: 'Tiempo en segundos para recargar el cargador.' },
+            { key: 'Magazine', label: 'Cargador', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad de balas en el cargador antes de recargar.' },
+            { key: 'AmmoMax', label: 'Mun. Máx.', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad máxima de munición que puedes llevar.' },
+            { key: 'Introduced', label: 'Introducida', width: '100px', type: 'text', group: 'normal', tooltip: 'Actualización en la que se introdujo el arma.' },
+            { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number', group: 'formula', tooltip: '1 + CC × (CM − 1). Representa el multiplicador promedio de daño considerando la probabilidad y multiplicador de crítico.' },
+            { key: 'ExpectedDamage', label: 'Daño Esperado', width: '110px', type: 'number', group: 'formula', tooltip: 'TotalDamage × CE (Efectividad Crítica). Daño promedio por disparo incluyendo críticos.' },
+            { key: 'ExpectedDPS', label: 'Expected DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'Daño Esperado × EffectiveFireRate. Daño promedio por segundo considerando críticos y cadencia efectiva.' },
+            { key: 'BaseDPS', label: 'Base DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'TotalDamage × EffectiveFireRate. Daño base por segundo sin considerar críticos.' },
+            { key: 'CritDPSBonus', label: 'Critical DPS Bonus', width: '110px', type: 'number', group: 'formula', tooltip: 'TotalDamage × CC × (CM − 1) × EffectiveFireRate. Daño adicional por segundo gracias a los críticos.' },
+            { key: 'StatusProcsPS', label: 'Status Procs/s', width: '100px', type: 'number', group: 'formula', tooltip: 'AvgProcCount × EffectiveFireRate. Número de efectos de estado aplicados por segundo.' },
+            { key: 'BurstDPS', label: 'Burst DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × EffectiveFireRate. Daño por segundo en ráfaga considerando daño promedio por disparo.' },
+            { key: 'SustainedDPS', label: 'Sustained DPS', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × Magazine / (Magazine / EffectiveFireRate + Reload). Daño promedio por segundo considerando recargas.' },
+            { key: 'MagazineDmg', label: 'Magazine Damage', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × Magazine. Daño total que puedes infligir con un cargador lleno.' },
+            { key: 'LifetimeDmg', label: 'Lifetime Damage', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × (AmmoMax + Magazine) / AmmoCost. Daño total posible con toda tu munición disponible.' },
+            { key: 'CombinedDPS', label: 'Combined DPS', width: '100px', type: 'number', group: 'formula', tooltip: '(Direct Damage + Critical Damage + Status Damage + Additional Damage) / totalTime. Daño combinado total por segundo usando la función calculateCombinedDPS.' },
         ];
 
         let currentData = null;
@@ -444,6 +444,7 @@
             visibleCols.forEach(col => {
                 const th = document.createElement('th');
                 th.textContent = col.label;
+                if (col.tooltip) th.title = col.tooltip;
                 if (col.width) th.style.width = col.width;
                 th.classList.add('sortable');
                 if (sortState.key === col.key) {
