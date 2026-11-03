@@ -103,7 +103,6 @@
             box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
         }
 
-        /* Toolbar - sticky debajo del navbar */
         .toolbar {
             display: flex;
             gap: 12px;
@@ -200,13 +199,20 @@
             font-size: 14px;
         }
 
-        table {
+        /* Tabla con contenedor scrollable */
+        .table-wrapper {
             width: 100%;
-            border-collapse: collapse;
-            background: #1e293b;
             border-radius: 8px;
             overflow: hidden;
             box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            background: #1e293b;
+            max-height: calc(100vh - var(--nav-height) - 220px);
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
         }
         th, td {
             padding: 10px 12px;
@@ -220,7 +226,7 @@
             text-transform: uppercase;
             letter-spacing: 0.05em;
             position: sticky;
-            top: calc(var(--nav-height) + 80px);
+            top: 0;
             z-index: 10;
             cursor: pointer;
             user-select: none;
@@ -308,7 +314,7 @@
         @media (max-width: 768px) {
             .navbar { padding: 1rem 5%; }
             .toolbar { top: var(--nav-height); }
-            th { top: calc(var(--nav-height) + 70px); }
+            .table-wrapper { max-height: calc(100vh - var(--nav-height) - 200px); }
         }
     </style>
 </head>
@@ -348,7 +354,9 @@
 
     <div class="info" id="info">450 armas primarias cargadas (38 Incarnon).</div>
 
-    <div id="tableContainer"></div>
+    <div class="table-wrapper">
+        <div id="tableContainer"></div>
+    </div>
 
     <footer class="footer">
         <div class="footer-content">
