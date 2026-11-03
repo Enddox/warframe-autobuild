@@ -2,7 +2,6 @@
 <html>
 <head>
 <title>Warframe Autobuild - Tabla de Armas</title>
-<font face="Arial">
 </head>
 <body>
 
@@ -14,25 +13,109 @@
 
 <hr>
 
-<table border="1" width="100%">
-<tr><td colspan="13"><b>Armas Primarias</b></td></tr>
-<tr><td>Nombre</td><td>Clase</td><td>Daño Base</td><td>Crítico %</td><td>Mult. Crítico</td><td>Estado %</td><td>Cadencia</td><td>Recarga</td><td>Cargador</td><td>Mun Máx</td><td>Introducida</td><td>Slot</td><td>Slot Type</td></tr>
-</table>
+<form>
+Armas: 
+<select id="slotSelect" onchange="loadWeapons()">
+<option value="primary">Primarias</option>
+<option value="secondary">Secundarias</option>
+<option value="melee">Cuerpo a Cuerpo</option>
+</select>
+&nbsp;&nbsp;
+<input type="checkbox" id="incarnonOnly" onchange="toggleIncarnon()"> Solo Incarnon
+&nbsp;&nbsp;
+<input type="checkbox" id="advMode" onchange="toggleAdvanced()"> Modo Avanzado Teorico
+</form>
+
+<hr>
 
 <table border="1" width="100%">
-<tr><td colspan="13"><b>Armas Secundarias</b></td></tr>
-<tr><td>Nombre</td><td>Clase</td><td>Daño Base</td><td>Crítico %</td><td>Mult. Crítico</td><td>Estado %</td><td>Cadencia</td><td>Recarga</td><td>Cargador</td><td>Mun Máx</td><td>Introducida</td><td>Slot</td><td>Slot Type</td></tr>
+<thead>
+<tr>
+<th onclick="sortTable('Name')">Nombre <span id="sortName"></span></th>
+<th onclick="sortTable('Slot')">Ranura</th>
+<th onclick="sortTable('Class')">Clase</th>
+<th onclick="sortTable('Trigger')">Disparo</th>
+<th onclick="sortTable('BaseDamage')">Daño Base</th>
+<th onclick="sortTable('CritChance')">Crítico %</th>
+<th onclick="sortTable('CritMultiplier')">Mult Crítico</th>
+<th onclick="sortTable('CritEffectiveness')">Efec Crítico</th>
+<th onclick="sortTable('ExpectedDamage')">Daño Esperado</th>
+<th onclick="sortTable('StatusChance')">Estado %</th>
+<th onclick="sortTable('FireRate')">Cadencia</th>
+<th onclick="sortTable('Reload')">Recarga</th>
+</tr>
+</thead>
+<tbody id="tableBody">
+</tbody>
 </table>
 
-<table border="1" width="100%">
-<tr><td colspan="13"><b>Armas Melee</b></td></tr>
-<tr><td>Nombre</td><td>Clase</td><td>Daño Base</td><td>Crítico %</td><td>Mult. Crítico</td><td>Estado %</td><td>Cadencia</td><td>Recarga</td><td>Cargador</td><td>Mun Máx</td><td>Introducida</td><td>Slot</td><td>Slot Type</td></tr>
-</table>
-
+<p id="info"></p>
 <hr>
 <p><a href="index.html">Volver al Inicio</a></p>
 </center>
 
-</font>
+<script src="data/primary_weapons.js"></script>
+<script src="data/secondary_weapons.js"></script>
+<script src="data/melee_weapons.js"></script>
+
+<script>
+let allData = [];
+let currentType = 'primary';
+let onlyIncarnon = false;
+let advMode = false;
+let sortCol = 'Name';
+let sortAsc = true;
+let searchText = '';
+
+const INCARNON = ['Felarx','Innodem','Laetum','Phenmor','Praedos','Sanctum Anatomica','Onos','Ruvox','Isleweaver','Thalys','Boar','Boltor','Braton','Burston','Dera','Dread','Gorgon','Latron','Miter','Paris','Soma','Strun','Sybaris','Torid','Vectis','Angstrum','Atomos','Ballistica','Bronco','Cestra','Despair','Dual Toxocyst','Furis','Gammacor','Kunai','Lato','Lex','Sicarus','Stug','Vasto','Zylok','Ack & Brunt','Anku','Bo','Ceramic Dagger','Destreza','Dual Ichor','Furax','Hate','Magistar','Nami Solo','Obex','Okina','Sibear','Skana'];
+function isIncarnon(name){ if(!name)return false;const u=name.toUpperCase().trim();return INCARNON.some(b=>{const bb=b.toUpperCase().trim();return u===bb||u.startsWith(b+' ')||u.startsWith(b+'-')||u.startsWith(b+'/')||u.endsWith(' '+b)||u.endsWith('-'+b);});}
+function parseNum(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+
+function loadWeapons(){
+ currentType = document.getElementById('slotSelect').value;
+ let raw = [];
+ if(currentType==='primary') raw = window.WARFRAME_PRIMARY_WEAPONS ? window.WARFRAME_PRIMARY_WEAPONS.weapons : [];
+ else if(currentType==='secondary') raw = window.WARFRAME_SECONDARY_WEAPONS ? window.WARFRAME_SECONDARY_WEAPONS.weapons : [];
+ else if(currentType==='melee') raw = window.WARFRAME_MELEE_WEAPONS ? window.WARFRAME_MELEE_WEAPONS.weapons : [];
+ allData = renderWeapons(raw);
+}
+function renderWeapons(list){
+ let filtered = onlyIncarnon? list.filter(w=>isIncarnon(w.Name)) : list;
+ if(searchText) filtered = filtered.filter(w=>w.Name.toLowerCase().includes(searchText));
+ const tbody = document.getElementById('tableBody');
+ tbody.innerHTML='';
+ filtered.forEach(w=>{
+  const tr = document.createElement('tr');
+  tr.onclick=()=>{window.location='detail.html?name='+encodeURIComponent(w.Name)+'&slot='+encodeURIComponent(w.Slot||'');};
+  const cols = getCols();
+  cols.forEach(c=>{
+   const td=document.createElement('td');
+   let v=w[c]||'-';
+   if(c==='Slot') td.innerHTML='<span style="font-weight:bold">'+v+'</span>';
+   else if(c==='CritChance'){td.textContent=Math.round(parseFloat(v||0)*100)+'%';}
+   else if(c==='CritMultiplier'){td.textContent=(v||'')+'x';}
+   else if(c==='CritEffectiveness'){const cc=parseFloatSafe(w.CritChance),cm=parseFloatSafe(w.CritMultiplier);td.textContent=Math.round((1+cc*(cm-1))*100)+'%';}
+   else if(c==='ExpectedDamage'){const tdmg=parseFloatSafe(w.TotalDamage),cc=parseFloatSafe(w.CritChance),cm=parseFloatSafe(w.CritMultiplier);td.textContent=Math.round(tdmg*(1+cc*(cm-1))); }
+   else td.textContent=v;
+   tr.appendChild(td);
+  });
+  tbody.appendChild(tr);
+ });
+ document.getElementById('info').textContent=filtered.length+' armas';
+ return filtered;
+}
+function getCols(){
+ const base=['Name','Slot','Class','Trigger','BaseDamage','CritChance','CritMultiplier','StatusChance','FireRate','Reload'];
+ const adv=['CritEffectiveness','ExpectedDamage','StatusChance','FireRate','Reload'];
+ return advMode? [...base,...adv]: base;
+}
+function toggleIncarnon(){onlyIncarnon=document.getElementById('incarnonOnly').checked;renderWeapons(allData);}
+function toggleAdvanced(){advMode=document.getElementById('advMode').checked;renderWeapons(allData);}
+function sortTable(c){if(sortCol===c){sortAsc=!sortAsc;}else{sortCol=c;sortAsc=true;}renderWeapons(allData);}
+function parseFloatSafe(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+
+loadWeapons();
+</script>
+
 </body>
 </html>

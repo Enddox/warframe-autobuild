@@ -2,7 +2,6 @@
 <html>
 <head>
 <title>Warframe Autobuild - Detalle de Arma</title>
-<font face="Arial">
 </head>
 <body>
 
@@ -15,25 +14,201 @@
 <hr>
 
 <form>
-Buscar arma: <input type="text" name="arma">
+Buscar: <input type="text" id="searchInput" oninput="filterWeapons()">
 </form>
+
+<div id="results" style="border:1px solid #000;max-height:200px;overflow:auto;"></div>
 
 <hr>
 
-<table border="1">
-<tr><td>Nombre</td><td></td></tr>
-<tr><td>Ranura</td><td></td></tr>
-<tr><td>Clase</td><td></td></tr>
-<tr><td>Daño Base</td><td></td></tr>
-<tr><td>Crítico %</td><td></td></tr>
-<tr><td>Mult Crítico</td><td></td></tr>
-<tr><td>Estado %</td><td></td></tr>
+<div id="weaponView" style="display:none;">
+<h2 id="weaponName">Arma</h2>
+<p><a href="build.html?name=<span id="wName"></span>&slot=<span id="wSlot"></span>">Ir al Autobuild de Mods para este arma</a></p>
+
+<div id="entrySelector" style="border:1px solid #000;padding:8px;margin-bottom:10px;">
+<strong>Entrada de ataque:</strong> <select id="entrySelect" onchange="renderWeapon()"></select>
+</div>
+
+<table border="1" width="100%">
+<tr><td colspan="2"><b>Daño y Crítico</b></td></tr>
+<tr><td>Daño Base</td><td id="sBaseDamage">-</span></td></tr>
+<tr><td>Daño Total</td><td id="sTotalDamage">-</td></tr>
+<tr><td>Crítico %</td><td id="sCritChance">-</td></tr>
+<tr><td>Mult Crítico</td><td id="sCritMult">-</td></tr>
+<tr><td>Estado %</td><td id="sStatusChance">-</td></tr>
+<tr><td>Avg Shot Dmg</td><td id="sAvgShotDmg">-</td></tr>
 </table>
+
+<table border="1" width="100%">
+<tr><td colspan="2"><b>Disparo y Munición</b></td></tr>
+<tr><td>Cadencia</td><td id="sFireRate">-</td></tr>
+<tr><td>Cadencia Efectiva</td><td id="sEffectiveFireRate">-</td></tr>
+<tr><td>Recarga</td><td id="sReload">-</td></tr>
+<tr><td>Cargador</td><td id="sMagazine">-</td></tr>
+<tr><td>Mun Máx</td><td id="sAmmoMax">-</td></tr>
+<tr><td>Shot Type</td><td id="sShotType">-</td></tr>
+</table>
+
+<table border="1" width="100%">
+<tr><td colspan="2"><b>Elementales</b></td></tr>
+<tr><td>Impact</td><td id="sImpact">-</td></tr>
+<tr><td>Puncture</td><td id="sPuncture">-</td></tr>
+<tr><td>Slash</td><td id="sSlash">-</td></tr>
+<tr><td>Cold</td><td id="sCold">-</td></tr>
+<tr><td>Electricity</td><td id="sElectricity">-</td></tr>
+<tr><td>Heat</td><td id="sHeat">-</td></tr>
+<tr><td>Toxin</td><td id="sToxin">-</td></tr>
+<tr><td>Blast</td><td id="sBlast">-</td></tr>
+<tr><td>Corrosive</td><td id="sCorrosive">-</td></tr>
+<tr><td>Gas</td><td id="sGas">-</td></tr>
+<tr><td>Magnetic</td><td id="sMagnetic">-</td></tr>
+<tr><td>Radiation</td><td id="sRadiation">-</td></tr>
+<tr><td>Viral</td><td id="sViral">-</td></tr>
+<tr><td>Void</td><td id="sVoid">-</td></tr>
+</table>
+
+<table border="1" width="100%">
+<tr><td colspan="2"><b>Rendimiento (con Ranking)</b></td></tr>
+<tr><td>Efectividad Crítica</td><td id="sCE">-</td></tr>
+<tr><td>Daño Esperado</td><td id="sED">-</td></tr>
+<tr><td>DPS Base</td><td id="sBaseDPS">-</td></tr>
+<tr><td>Expected DPS</td><td id="sExpectedDPS">-</td></tr>
+<tr><td>Crit DPS Bonus</td><td id="sCritDPSBonus">-</td></tr>
+<tr><td>Status Procs/s</td><td id="sStatusProcsPS">-</td></tr>
+<tr><td>Burst DPS</td><td id="sBurstDPS">-</td></tr>
+<tr><td>Sustained DPS</td><td id="sSustainedDPS">-</td></tr>
+<tr><td>Magazine Damage</td><td id="sMagazineDmg">-</td></tr>
+<tr><td>Lifetime Damage</td><td id="sLifetimeDmg">-</td></tr>
+<tr><td>Combined DPS</td><td id="sCombinedDPS">-</td></tr>
+</table>
+
+<table border="1" width="100%">
+<tr><td colspan="2"><b>General</b></td></tr>
+<tr><td>Ranura</td><td id="sSlot">-</td></tr>
+<tr><td>Clase</td><td id="sClass">-</td></tr>
+<tr><td>Familia</td><td id="sFamily">-</td></tr>
+<tr><td>Disposición</td><td id="sDisposition">-</td></tr>
+<tr><td>Dominio Req.</td><td id="sMastery">-</td></tr>
+<tr><td>Introducida</td><td id="sIntroduced">-</td></tr>
+<tr><td>Nombre Interno</td><td id="sInternalName">-</td></tr>
+<tr><td>Ataque</td><td id="sAttackName">-</td></tr>
+</table>
+
+</div>
 
 <hr>
 <p><a href="index.html">Volver al Inicio</a></p>
 </center>
 
-</font>
+<script src="data/primary_weapons.js"></script>
+<script src="data/secondary_weapons.js"></script>
+<script src="data/melee_weapons.js"></script>
+
+<script>
+let allData=[];
+let allNames=[];
+let selName='';
+let selSlot='';
+let selEntry=0;
+
+const INC=['Felarx','Innodem','Laetum','Phenmor','Praedos','Sanctum Anatomica','Onos','Ruvox','Isleweaver','Thalys','Boar','Boltor','Braton','Burston','Dera','Dread','Gorgon','Latron','Miter','Paris','Soma','Strun','Sybaris','Torid','Vectis','Angstrum','Atomos','Ballistica','Bronco','Cestra','Despair','Dual Toxocyst','Furis','Gammacor','Kunai','Lato','Lex','Sicarus','Stug','Vasto','Zylok','Ack & Brunt','Anku','Bo','Ceramic Dagger','Destreza','Dual Ichor','Furax','Hate','Magistar','Nami Solo','Obex','Okina','Sibear','Skana'];
+function isInc(n){if(!n)return false;const u=n.toUpperCase().trim();return INC.some(b=>{const bb=b.toUpperCase().trim();return u===bb||u.startsWith(b+' ')||u.startsWith(b+'-')||u.startsWith(b+'/')||u.endsWith(' '+b)||u.endsWith('-'+b);});}
+function pfs(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+
+function loadAll(){
+ allData=[];
+ if(window.WARFRAME_PRIMARY_WEAPONS) allData.push(...window.WARFRAME_PRIMARY_WEAPONS.weapons);
+ if(window.WARFRAME_SECONDARY_WEAPONS) allData.push(...window.WARFRAME_SECONDARY_WEAPONS.weapons);
+ if(window.WARFRAME_MELEE_WEAPONS) allData.push(...window.WARFRAME_MELEE_WEAPONS.weapons);
+ const names=[...new Set(allData.map(w=>w.Name))].sort();
+ allNames=names;
+ const d=document.getElementById('searchInput');
+ d.oninput=function(){filterW(d.value);}
+ filterW('');
+ const p=new URLSearchParams(location.search);
+ const nm=p.get('name');const sl=p.get('slot');
+ if(nm){document.getElementById('searchInput').value=nm;selName=nm;selSlot=sl;showWeapon(nm);}
+}
+function filterW(t){
+ const r=allNames.filter(n=>n.toLowerCase().includes(t.toLowerCase()));
+ const c=document.getElementById('results');
+ c.innerHTML='';
+ r.slice(0,50).forEach(n=>{const d=document.createElement('div');d.style.padding='4px';d.style.cursor='pointer';d.innerHTML=n;d.onclick=()=>{document.getElementById('searchInput').value=n;selName=n;showWeapon(n);};c.appendChild(d);});
+}
+function showWeapon(name){
+ selName=name;
+ const ent=allData.filter(w=>w.Name===name);
+ if(ent.length===0){document.getElementById('weaponView').style.display='none';return;}
+ document.getElementById('weaponView').style.display='block';
+ renderEntrySelector(entries=ent);
+ renderWeapon(ent[selEntry]);
+}
+function renderEntrySelector(ents){
+ const sel=document.getElementById('entrySelect');
+ const box=document.getElementById('entrySelector');
+ if(ents.length>1){box.style.display='block';sel.innerHTML='';ents.forEach((w,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(i+1)+'. '+(w.AttackName||'Normal Attack');sel.appendChild(o);});sel.value=selEntry;}
+ else box.style.display='none';
+}
+function renderWeapon(){
+ const ent=allData.filter(w=>w.Name===selName);
+ const w=ent[selEntry];
+ document.getElementById('weaponName').textContent=selName+' - '+w.AttackName;
+ const s=(id,v)=>document.getElementById(id).textContent=v||'-';
+ s('sBaseDamage',w.BaseDamage||'-');
+ s('sTotalDamage',w.TotalDamage||'-');
+ s('sCritChance',w.CritChance?Math.round(parseFloatSafe(w.CritChance)*100)+'%':'-');
+ s('sCritMult',w.CritMultiplier||'-');
+ s('sStatusChance',w.StatusChance?Math.round(parseFloatSafe(w.StatusChance)*100)+'%':'-');
+ s('sAvgShotDmg',w.AvgShotDmg||'-');
+ s('sFireRate',w.FireRate||'-');
+ s('sEffectiveFireRate',w.EffectiveFireRate||'-');
+ s('sReload',w.Reload||'-');
+ s('sMagazine',w.Magazine||'-');
+ s('sAmmoMax',w.AmmoMax||'-');
+ s('sShotType',w.ShotType||'-');
+ s('sImpact',w.Impact||'-');
+ s('sPuncture',w.Puncture||'-');
+ s('sSlash',w.Slash||'-');
+ s('sCold',w.Cold||'-');
+ s('sElectricity',w.Electricity||'-');
+ s('sHeat',w.Heat||'-');
+ s('sToxin',w.Toxin||'-');
+ s('sBlast',w.Blast||'-');
+ s('sCorrosive',w.Corrosive||'-');
+ s('sGas',w.Gas||'-');
+ s('sMagnetic',w.Magnetic||'-');
+ s('sRadiation',w.Radiation||'-');
+ s('sViral',w.Viral||'-');
+ s('sVoid',w.Void||'-');
+ s('sSlot',w.Slot||'-');
+ s('sClass',w.Class||'-');
+ s('sFamily',w.Family||'-');
+ s('sDisposition',w.Disposition||'-');
+ s('sMastery',w.Mastery||'-');
+ s('sIntroduced',w.Introduced||'-');
+ s('sInternalName',w.InternalName||'-');
+ s('sAttackName',w.AttackName||'-');
+
+ const cc=pfs(w.CritChance),cm=pfs(w.CritMultiplier),td=pfs(w.TotalDamage),efr=pfs(w.EffectiveFireRate),apc=pfs(w.AvgProcCount),asd=pfs(w.AvgShotDmg),mag=pfs(w.Magazine),rel=pfs(w.Reload),amx=pfs(w.AmmoMax),amc=pfs(w.AmmoCost)||1;
+ const ce=1+cc*(cm-1);
+ const cat=[...new Set(allData.filter(x=>x.Slot===w.Slot).map(x=>x))];
+ function rank(fn){const vals=cat.map(fn).filter(v=>!isNaN(v));const mv=fn(w);if(isNaN(mv))return '';vals.sort((a,b)=>b-a);return 'Top '+(vals.indexOf(mv)+1)+' de '+vals.length;}
+ s('sCE',Math.round(ce*100)+'%');
+ s('sED',Math.round(td*ce));
+ s('sBaseDPS',Math.round(td*efr));
+ s('sExpectedDPS',Math.round(td*ce*efr));
+ s('sCritDPSBonus',Math.round(td*cc*(cm-1)*efr));
+ s('sStatusProcsPS',(apc*efr).toFixed(2));
+ s('sBurstDPS',Math.round(asd*efr));
+ s('sSustainedDPS',Math.round(asd*mag/(mag/efr+rel)));
+ s('sMagazineDmg',Math.round(asd*mag));
+ s('sLifetimeDmg',Math.round(asd*(amx+mag)/amc));
+ s('sCombinedDPS',Math.round((td+td*cc*(cm-1))/(1/efr)));
+}
+function pfs(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+
+loadAll();
+</script>
+
 </body>
 </html>

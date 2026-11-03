@@ -2,7 +2,6 @@
 <html>
 <head>
 <title>Warframe Autobuild - Mods</title>
-<font face="Arial">
 </head>
 <body>
 
@@ -15,35 +14,135 @@
 <hr>
 
 <form>
-Seleccionar arma: <input type="text" name="arma"><br>
-<p>
-Rango del Mod Pistol Gambit:
-<select name="rank">
+Seleccionar arma:
+<select id="weaponSelect" onchange="selectWeapon()"></select>
+&nbsp;&nbsp;&nbsp;
+Mod Pistol Gambit:
+<select id="rankSelect" onchange="updateBuild()">
 <option value="0">0 - Sin equipar</option>
-<option value="1">1 - +40% (Costo 5)</option>
-<option value="2">2 - +60% (Costo 6)</option>
-<option value="3">3 - +80% (Costo 7)</option>
-<option value="4">4 - +100% (Costo 8)</option>
-<option value="5">5 - +120% (Costo 9)</option>
+<option value="1">1 - +40% Crítico (Costo 5)</option>
+<option value="2">2 - +60% Crítico (Costo 6)</option>
+<option value="3">3 - +80% Crítico (Costo 7)</option>
+<option value="4">4 - +100% Crítico (Costo 8)</option>
+<option value="5">5 - +120% Crítico (Costo 9)</option>
 </select>
-</p>
 </form>
 
 <hr>
 
-<table border="1">
+<table border="1" width="600">
 <tr><td colspan="2"><b>Stats del Arma</b></td></tr>
-<tr><td>Nombre</td><td>-</td></tr>
-<tr><td>Daño Base</td><td>-</td></tr>
-<tr><td>Crítico %</td><td>-</td></tr>
-<tr><td>Daño Esperado</td><td>-</td></tr>
-<tr><td>DPS</td><td>-</td></tr>
+<tr><td>Nombre</td><td id="statName">-</td></tr>
+<tr><td>Ranura</td><td id="statSlot">-</td></tr>
+<tr><td>Daño Base</td><td id="statBaseDamage">-</td></tr>
+<tr><td>Daño Total</td><td id="statTotalDamage">-</td></tr>
+<tr><td>Crítico % Base</td><td id="statCritBase">-</td></tr>
+<tr><td>Crítico % Con Mod</td><td id="statCritChance">-</td></tr>
+<tr><td>Mult Crítico</td><td id="statCritMult">-</td></tr>
+<tr><td>Estado %</td><td id="statStatusChance">-</td></tr>
+<tr><td>Cadencia</td><td id="statFireRate">-</td></tr>
+<tr><td>Cargador</td><td id="statMagazine">-</td></tr>
+<tr><td>Mun Máx</td><td id="statAmmoMax">-</td></tr>
+</table>
+
+<hr>
+<table border="1" width="600">
+<tr><td colspan="2"><b>Daño con Mod</b></td></tr>
+<tr><td>Daño Esperado Base</td><td id="statBaseED">-</td></tr>
+<tr><td>Daño Esperado Con Mod</td><td id="statED">-</td></tr>
+<tr><td>DPS Base</td><td id="statBaseDPS">-</td></tr>
+<tr><td>Expected DPS Con Mod</td><td id="statExpectedDPS">-</td></tr>
 </table>
 
 <hr>
 <p><a href="index.html">Volver al Inicio</a></p>
 </center>
 
-</font>
+<script src="data/primary_weapons.js"></script>
+<script src="data/secondary_weapons.js"></script>
+<script src="data/melee_weapons.js"></script>
+
+<script>
+let allW=[];
+let selW=null;
+let rank=0;
+
+function pfs(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+function isInc(n){if(!n)return false;const u=n.toUpperCase().trim();return ['Felarx','Innodem','Laetum','Phenmor','Praedos','Sanctum Anatomica','Onos','Ruvox','Isleweaver','Thalys','Boar','Boltor','Braton','Burston','Dera','Dread','Gorgon','Latron','Miter','Paris','Soma','Strun','Sybaris','Torid','Vectis','Angstrum','Atomos','Ballistica','Bronco','Cestra','Despair','Dual Toxocyst','Furis','Gammacor','Kunai','Lato','Lex','Sicarus','Stug','Vasto','Zylok','Ack & Brunt','Anku','Bo','Ceramic Dagger','Destreza','Dual Ichor','Furax','Hate','Magistar','Nami Solo','Obex','Okina','Sibear','Skana'].some(b=>{const bb=b.toUpperCase().trim();return u===bb||u.startsWith(b+' ')||u.startsWith(b+'-')||u.startsWith(b+'/')||u.endsWith(' '+b)||u.endsWith('-'+b);});}
+
+function loadAll(){
+ allW=[];
+ if(window.WARFRAME_PRIMARY_WEAPONS) allW.push(...window.WARFRAME_PRIMARY_WEAPONS.weapons);
+ if(window.WARFRAME_SECONDARY_WEAPONS) allW.push(...window.WARFRAME_SECONDARY_WEAPONS.weapons);
+ if(window.WARFRAME_MELEE_WEAPONS) allW.push(...window.WARFRAME_MELEE_WEAPONS.weapons);
+ const names=[...new Set(allW.map(w=>w.Name))].sort();
+ const sel=document.getElementById('weaponSelect');
+ sel.innerHTML='<option value="">Seleccionar un arma...</option>';
+ names.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+ const p=new URLSearchParams(location.search);
+ const nm=p.get('name');if(nm){sel.value=nm;selectWeapon();}
+}
+function selectWeapon(){
+ const n=document.getElementById('weaponSelect').value;
+ if(!n){selW=null;render();return;}
+ selW=allW.find(w=>w.Name===n);
+ rank=0;document.getElementById('rankSelect').value='0';
+ render();
+}
+function updateBuild(){rank=parseInt(document.getElementById('rankSelect').value);render();}
+function render(){
+ const nameEl=document.getElementById('statName');
+ const baseDmgEl=document.getElementById('statBaseDamage');
+ const totalDmgEl=document.getElementById('statTotalDamage');
+ const ccBaseEl=document.getElementById('statCritBase');
+ const ccModEl=document.getElementById('statCritChance');
+ const cmEl=document.getElementById('statCritMult');
+ const scEl=document.getElementById('statStatusChance');
+ const frEl=document.getElementById('statFireRate');
+ const magEl=document.getElementById('statMagazine');
+ const amEl=document.getElementById('statAmmoMax');
+ const baseEDEl=document.getElementById('statBaseED');
+ const edEl=document.getElementById('statED');
+ const baseDPSEl=document.getElementById('statBaseDPS');
+ const expDPSEl=document.getElementById('statExpectedDPS');
+
+ if(!selW){document.getElementById('statName').textContent='Selecciona un arma';return;}
+
+ document.getElementById('statName').textContent=selW.Name;
+ document.getElementById('statSlot').textContent=selW.Slot||'-';
+
+ const bd=pfs(selW.BaseDamage);
+ const td=pfs(selW.TotalDamage);
+ const cc=pfs(selW.CritChance);
+ const cm=pfs(selW.CritMultiplier);
+ const sc=pfs(selW.StatusChance);
+ const fr=pfs(selW.FireRate);
+ const mag=pfs(selW.Magazine);
+ const am=pfs(selW.AmmoMax);
+
+ const newCC=cc+rank*0.20;
+ const newCE=1+newCC*(cm-1);
+ const newED=td*newCE;
+ const baseED=td*(1+cc*(cm-1));
+ const baseDPS=td*fr;
+ const newDPS=newED*fr;
+
+ document.getElementById('statBaseDamage').textContent=bd||'-';
+ document.getElementById('statTotalDamage').textContent=td||'-';
+ document.getElementById('statCritBase').textContent=Math.round(cc*100)+'%';
+ document.getElementById('statCritChance').textContent=Math.round(newCC*100)+'%';
+ document.getElementById('statCritMult').textContent=cm||'-';
+ document.getElementById('statStatusChance').textContent=sc?Math.round(sc*100)+'%':'-';
+ document.getElementById('statFireRate').textContent=fr||'-';
+ document.getElementById('statMagazine').textContent=mag||'-';
+ document.getElementById('statAmmoMax').textContent=am||'-';
+ document.getElementById('statBaseED').textContent=Math.round(baseED);
+ document.getElementById('statED').textContent=Math.round(newED);
+ document.getElementById('statBaseDPS').textContent=Math.round(baseDPS);
+ document.getElementById('statExpectedDPS').textContent=Math.round(newDPS);
+}
+loadAll();
+</script>
+
 </body>
 </html>
