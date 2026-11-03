@@ -35,7 +35,7 @@
 
   /* All additive bonuses of the same kind stack together, then multiply the base stat (as in game). */
   function stats(base, mods) {
-    var b = { dmg: 0, cc: 0, cd: 0, sc: 0, ms: 0, fr: 0 };
+    var b = { dmg: 0, crit: 0, cd: 0, sc: 0, ms: 0, fr: 0 };
     mods.forEach(function (m) {
       b.dmg += (m.dmg || 0) + (m.elem || 0); b.cc += m.cc || 0; b.cd += m.cd || 0; b.sc += m.sc || 0; b.ms += m.ms || 0; b.fr += m.fr || 0;
     });
@@ -56,6 +56,14 @@
     }
     return false;
   }
+  function scoresEqual(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      var tol = 1e-9 * Math.max(1, Math.abs(a[i]), Math.abs(b[i]));
+      if (Math.abs(a[i] - b[i]) > tol) return false;
+    }
+    return true;
+  }
   function conflicts(mod, chosen) {
     return chosen.some(function (c) {
       return (mod.excludes || []).indexOf(c.name) >= 0 || (c.excludes || []).indexOf(mod.name) >= 0;
@@ -67,12 +75,16 @@
       var best = null, bestScore = cur;
       lib.forEach(function (mod) {
         if (chosen.indexOf(mod) >= 0) return;
-        if (conflicts(mod, chosen)) return;                 // e.g. Creeping Bullseye vs Pistol Gambit
+        if (conflicts(mod, chosen)) return;
         if (mod.type === 'elem' && elems >= 2) return;    // elementals combine; keep the build to two
         var sc = scoreOf(stats(base, chosen.concat(mod)), goal);
-        if (better(sc, bestScore)) { best = mod; bestScore = sc; }
+        // First pick any mod that strictly improves score.
+        // If none improves, keep the first mod that does not make things worse (fills remaining slots).
+        if (better(sc, bestScore) || (scoresEqual(sc, bestScore) && best === null)) {
+          best = mod; bestScore = sc;
+        }
       });
-      if (!best) break;
+      if (!best) break;   // nothing improves nor maintains score; stop
       chosen.push(best); if (best.type === 'elem') elems++; cur = bestScore;
     }
     return chosen;
@@ -102,7 +114,7 @@
       out.innerHTML = '<div class="empty"><h2>Choose a weapon to generate a build</h2><p>Search above, or try one of these:</p><div class="chips" style="justify-content:center">' +
         ['Soma Prime', 'Braton', 'Lex Prime', 'Kunai', 'Skana Prime', 'Tigris Prime'].map(function (n) {
           var x = W.all.filter(function (a) { return a.name === n; })[0];
-          return x ? '<button type="button" class="chip" data-key="' + esc(x.key) + '">' + esc(n) + '</button>' : '';
+          return x ? '<button type="button" class="chip" data-key="' + esc(x.key) + '">' + esc(x.name) + '</button>' : '';
         }).join('') + '</div></div>';
       return;
     }
@@ -188,3 +200,8 @@
   if (w0) { var ai = parseInt(params.get('attack'), 10); choose(w0, isNaN(ai) ? w0.mainIdx : ai); } else render();
   window.__WF_BUILD = { stats: stats, autobuild: autobuild, LIB: LIB, baseOf: baseOf };
 })();
+
+</script>
+
+</body>
+</html>
