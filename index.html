@@ -262,8 +262,10 @@
             sortState = { key: null, dir: 'asc' };
 
             const label = type === 'primary' ? 'primarias' : type === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
-            const total = currentData.length;
-            const incarnonCount = currentData.filter(w => isIncarnonWeapon(w.Name)).length;
+            const uniqueNames = new Set(currentData.map(w => w.Name));
+            const total = uniqueNames.size;
+            const uniqueIncarnonNames = new Set(currentData.filter(w => isIncarnonWeapon(w.Name)).map(w => w.Name));
+            const incarnonCount = uniqueIncarnonNames.size;
 
             document.getElementById('info').textContent =
                 `${total} armas ${label} cargadas ${incarnonCount > 0 ? `(${incarnonCount} Incarnon)` : ''}.`;
