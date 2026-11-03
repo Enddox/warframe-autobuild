@@ -286,18 +286,6 @@
 
     <div id="tableContainer"></div>
 
-    <!-- Modal de detalle (oculto por defecto) -->
-    <div class="modal-overlay" id="detailModal" onclick="closeDetail()">
-        <div class="modal" onclick="event.stopPropagation()">
-            <button class="modal-close" onclick="closeDetail()">&times;</button>
-            <div class="modal-header">
-                <h2 class="modal-title" id="detailName">Arma</h2>
-                <p class="modal-subtitle" id="detailSubtitle"></p>
-            </div>
-            <div class="modal-body" id="detailBody"></div>
-        </div>
-    </div>
-
     <!-- Datos de armas descargados de la WARFRAME Wiki -->
     <script src="data/primary_weapons.js"></script>
     <script src="data/secondary_weapons.js"></script>
@@ -778,105 +766,12 @@
             renderTable(filtered);
         }
 
-        // Vista de detalle
+        // Redirigir a página de detalle completa
         function showDetail(weapon) {
-            document.getElementById('detailName').textContent = weapon.Name || 'Arma';
-            document.getElementById('detailSubtitle').textContent =
-                `${weapon.Slot || '-'} · ${weapon.Class || '-'} · ${weapon.Trigger || '-'}` +
-                (isIncarnonWeapon(weapon.Name) ? ' · Incarnon' : '');
-
-            const body = document.getElementById('detailBody');
-            body.innerHTML = '';
-
-            const statGroups = {
-                'Daño y Crítico': [
-                    { label: 'Daño Base', value: weapon.BaseDamage || '-' },
-                    { label: 'Daño Total', value: weapon.TotalDamage || '-' },
-                    { label: 'Crítico %', value: weapon.CritChance ? Math.round(parseFloat(weapon.CritChance)*100) + '%' : '-' },
-                    { label: 'Mult. Crítico', value: weapon.CritMultiplier ? weapon.CritMultiplier + 'x' : '-' },
-                    { label: 'Estado %', value: weapon.StatusChance ? Math.round(parseFloat(weapon.StatusChance)*100) + '%' : '-' },
-                ],
-                'Disparo y Recarga': [
-                    { label: 'Cadencia', value: weapon.FireRate || '-' },
-                    { label: 'Cadencia Efectiva', value: weapon.EffectiveFireRate || '-' },
-                    { label: 'Recarga', value: weapon.Reload || '-' },
-                    { label: 'Cargador', value: weapon.Magazine || '-' },
-                    { label: 'Mun. Máx.', value: weapon.AmmoMax || '-' },
-                    { label: 'Mun. por disparo', value: weapon.AmmoCost || '-' },
-                    { label: 'Tipo de disparo', value: weapon.ShotType || '-' },
-                ],
-                'Daños Elementales': [
-                    { label: 'Impact', value: weapon.Impact || '0' },
-                    { label: 'Puncture', value: weapon.Puncture || '0' },
-                    { label: 'Slash', value: weapon.Slash || '0' },
-                    { label: 'Cold', value: weapon.Cold || '0' },
-                    { label: 'Electricity', value: weapon.Electricity || '0' },
-                    { label: 'Heat', value: weapon.Heat || '0' },
-                    { label: 'Toxin', value: weapon.Toxin || '0' },
-                    { label: 'Blast', value: weapon.Blast || '0' },
-                    { label: 'Corrosive', value: weapon.Corrosive || '0' },
-                    { label: 'Gas', value: weapon.Gas || '0' },
-                    { label: 'Magnetic', value: weapon.Magnetic || '0' },
-                    { label: 'Radiation', value: weapon.Radiation || '0' },
-                    { label: 'Viral', value: weapon.Viral || '0' },
-                    { label: 'Void', value: weapon.Void || '0' },
-                ],
-                'Rendimiento': [
-                    { label: 'Efectividad Crítica', value: weapon.CritChance ? Math.round((1 + parseFloat(weapon.CritChance)*(parseFloat(weapon.CritMultiplier)-1))*100) + '%' : '-' },
-                    { label: 'Daño Esperado', value: weapon.TotalDamage ? Math.round(parseFloat(weapon.TotalDamage)*(1 + parseFloat(weapon.CritChance)*(parseFloat(weapon.CritMultiplier)-1))) : '-' },
-                    { label: 'DPS Base', value: weapon.TotalDamage && weapon.EffectiveFireRate ? Math.round(parseFloat(weapon.TotalDamage)*parseFloat(weapon.EffectiveFireRate)) : '-' },
-                    { label: 'DPS Expected', value: weapon.TotalDamage && weapon.EffectiveFireRate ? Math.round(parseFloat(weapon.TotalDamage)*(1 + parseFloat(weapon.CritChance)*(parseFloat(weapon.CritMultiplier)-1))*parseFloat(weapon.EffectiveFireRate)) : '-' },
-                    { label: 'DPS por Ráfaga', value: weapon.AvgShotDmg && weapon.EffectiveFireRate ? Math.round(parseFloat(weapon.AvgShotDmg)*parseFloat(weapon.EffectiveFireRate)) : '-' },
-                    { label: 'DPS Sostenido', value: weapon.AvgShotDmg && weapon.Magazine && weapon.EffectiveFireRate && weapon.Reload ? Math.round(parseFloat(weapon.AvgShotDmg)*parseFloat(weapon.Magazine)/(parseFloat(weapon.Magazine)/parseFloat(weapon.EffectiveFireRate)+parseFloat(weapon.Reload))) : '-' },
-                    { label: 'Daño por Cargador', value: weapon.AvgShotDmg && weapon.Magazine ? Math.round(parseFloat(weapon.AvgShotDmg)*parseFloat(weapon.Magazine)) : '-' },
-                    { label: 'Daño Vitalicio', value: weapon.AvgShotDmg && weapon.AmmoMax && weapon.Magazine && weapon.AmmoCost ? Math.round(parseFloat(weapon.AvgShotDmg)*(parseFloat(weapon.AmmoMax)+parseFloat(weapon.Magazine))/parseFloat(weapon.AmmoCost)) : '-' },
-                ],
-                'Otros': [
-                    { label: 'Rango', value: weapon.Range || '-' },
-                    { label: 'Precisión', value: weapon.Accuracy || '-' },
-                    { label: 'Disposición', value: weapon.Disposition || '-' },
-                    { label: 'Dominio Req.', value: weapon.Mastery || '-' },
-                    { label: 'Introducida', value: weapon.Introduced || '-' },
-                    { label: 'Fecha', value: weapon.IntroducedDate || '-' },
-                    { label: 'Clase', value: weapon.Class || '-' },
-                    { label: 'Familia', value: weapon.Family || '-' },
-                    { label: 'Nombre Interno', value: weapon.InternalName || '-' },
-                ],
-            };
-
-            for (const [groupName, stats] of Object.entries(statGroups)) {
-                const groupEl = document.createElement('div');
-                groupEl.className = 'stat-group';
-                const h3 = document.createElement('h3');
-                h3.textContent = groupName;
-                groupEl.appendChild(h3);
-                stats.forEach(s => {
-                    const row = document.createElement('div');
-                    row.className = 'stat-row';
-                    const lbl = document.createElement('span');
-                    lbl.className = 'stat-label';
-                    lbl.textContent = s.label;
-                    const val = document.createElement('span');
-                    val.className = 'stat-value';
-                    val.textContent = s.value;
-                    row.appendChild(lbl);
-                    row.appendChild(val);
-                    groupEl.appendChild(row);
-                });
-                body.appendChild(groupEl);
-            }
-
-            document.getElementById('detailModal').style.display = 'flex';
+            const slot = weapon.Slot || 'primary';
+            const name = encodeURIComponent(weapon.Name || '');
+            window.location.href = `detail.html?weapon=${name}&slot=${slot}`;
         }
-
-        function closeDetail() {
-            document.getElementById('detailModal').style.display = 'none';
-        }
-
-        // Cerrar con tecla ESC
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeDetail();
-        });
 
         // Cargar secundarias por defecto
         loadWeapons('primary');

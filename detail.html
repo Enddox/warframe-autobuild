@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warframe - Detalle de Arma</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            margin: 0;
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #334155;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .back-btn {
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #475569;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .back-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+        h1 { color: #38bdf8; margin: 0; font-size: 28px; }
+        .sub-title { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+        .incarnon-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            background: #c084fc;
+            color: #0f172a;
+            margin-left: 10px;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .stat-group {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .stat-group h3 {
+            margin: 0 0 16px 0;
+            font-size: 15px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 10px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 15px;
+            padding: 6px 0;
+            border-bottom: 1px solid #1e293b;
+        }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #64748b; }
+        .stat-value { color: #e2e8f0; font-weight: 600; text-align: right; }
+        .stat-value.highlight { color: #38bdf8; }
+        .stat-value.incarnon { color: #c084fc; }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #94a3b8;
+        }
+        .not-found {
+            text-align: center;
+            padding: 60px;
+            color: #ef4444;
+        }
+        .not-found h2 { color: #f87171; }
+
+        @media (max-width: 768px) {
+            body { padding: 12px; }
+            .stats-container { grid-template-columns: 1fr; }
+            .header { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="index.html" class="back-btn">← Volver</a>
+        <div>
+            <h1 id="detailName">Cargando arma...</h1>
+            <p class="sub-title" id="detailSubtitle"></p>
+        </div>
+    </div>
+
+    <div id="detailContainer" class="stats-container"></div>
+
+    <!-- Cargar los tres archivos de datos de armas -->
+    <script src="data/primary_weapons.js"></script>
+    <script src="data/secondary_weapons.js"></script>
+    <script src="data/melee_weapons.js"></script>
+
+    <script>
+        function isIncarnonWeapon(name) {
+            if (!name) return false;
+            const upper = name.toUpperCase().trim();
+            const INCARNON_WEAPONS = [
+                'Felarx', 'Innodem', 'Laetum', 'Phenmor', 'Praedos', 'Sanctum Anatomica', 'Onos', 'Ruvox', 'Isleweaver', 'Thalys',
+                'Boar', 'Boltor', 'Braton', 'Burston', 'Dera', 'Dread', 'Gorgon', 'Latron', 'Miter', 'Paris', 'Soma', 'Strun', 'Sybaris', 'Torid', 'Vectis',
+                'Angstrum', 'Atomos', 'Ballistica', 'Bronco', 'Cestra', 'Despair', 'Dual Toxocyst', 'Furis', 'Gammacor', 'Kunai', 'Lato', 'Lex', 'Sicarus', 'Stug', 'Vasto', 'Zylok',
+                'Ack & Brunt', 'Anku', 'Bo', 'Ceramic Dagger', 'Destreza', 'Dual Ichor', 'Furax', 'Hate', 'Magistar', 'Nami Solo', 'Obex', 'Okina', 'Sibear', 'Skana'
+            ];
+            return INCARNON_WEAPONS.some(base => {
+                const b = base.toUpperCase().trim();
+                if (upper === b) return true;
+                if (upper.startsWith(b + ' ')) return true;
+                if (upper.startsWith(b + '-')) return true;
+                if (upper.startsWith(b + '/')) return true;
+                if (upper.endsWith(' ' + b)) return true;
+                if (upper.endsWith('-' + b)) return true;
+                return false;
+            });
+        }
+
+        function parseFloatSafe(val) {
+            const n = parseFloat(val);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function showWeapon(weapon) {
+            document.getElementById('detailName').textContent = weapon.Name || 'Arma desconocida';
+
+            const slotLabel = weapon.Slot === 'Primary' ? 'Primaria' : weapon.Slot === 'Secondary' ? 'Secundaria' : 'Cuerpo a Cuerpo';
+            const subclass = weapon.incarnonForm ? '(Forma Incarnon)' : '';
+            document.getElementById('detailSubtitle').textContent =
+                `${slotLabel} · ${weapon.Class || '-'} · ${weapon.Trigger || '-'}`;
+
+            const container = document.getElementById('detailContainer');
+
+            // Daño y Crítico
+            const grupoDanio = document.createElement('div');
+            grupoDanio.className = 'stat-group';
+            grupoDanio.innerHTML = '<h3>Daño y Crítico</h3>';
+            const danioRows = [
+                { label: 'Daño Base', value: weapon.BaseDamage || '-' },
+                { label: 'Daño Total', value: weapon.TotalDamage || '-' },
+                { label: 'Crítico %', value: weapon.CritChance ? Math.round(parseFloatSafe(weapon.CritChance)*100) + '%' : '-' },
+                { label: 'Mult. Crítico', value: weapon.CritMultiplier ? weapon.CritMultiplier + 'x' : '-' },
+                { label: 'Estado %', value: weapon.StatusChance ? Math.round(parseFloatSafe(weapon.StatusChance)*100) + '%' : '-' },
+                { label: 'Daño Promedio por Disparo', value: weapon.AvgShotDmg ? Math.round(parseFloatSafe(weapon.AvgShotDmg)) : '-' },
+                { label: 'Daño Vitalicio', value: weapon.LifetimeDmg ? Math.round(parseFloatSafe(weapon.LifetimeDmg)) : '-' },
+            ];
+            danioRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
+                grupoDanio.appendChild(row);
+            });
+            container.appendChild(grupoDanio);
+
+            // Disparo y Munición
+            const grupoDisparo = document.createElement('div');
+            grupoDisparo.className = 'stat-group';
+            grupoDisparo.innerHTML = '<h3>Disparo y Munición</h3>';
+            const disparoRows = [
+                { label: 'Cadencia', value: weapon.FireRate || '-' },
+                { label: 'Cadencia Efectiva', value: weapon.EffectiveFireRate || '-' },
+                { label: 'Recarga', value: weapon.Reload || '-' },
+                { label: 'Cargador', value: weapon.Magazine || '-' },
+                { label: 'Mun. Máx.', value: weapon.AmmoMax || '-' },
+                { label: 'Mun. por disparo', value: weapon.AmmoCost || '-' },
+                { label: 'Tipo de disparo', value: weapon.ShotType || '-' },
+                { label: 'Velocidad de Proyectil', value: weapon.ShotSpeed || '-' },
+            ];
+            disparoRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
+                grupoDisparo.appendChild(row);
+            });
+            container.appendChild(grupoDisparo);
+
+            // Daños Elementales
+            const grupoElemental = document.createElement('div');
+            grupoElemental.className = 'stat-group';
+            grupoElemental.innerHTML = '<h3>Daños Elementales</h3>';
+            const elementalRows = [
+                { label: 'Impact', value: weapon.Impact || '0' },
+                { label: 'Puncture', value: weapon.Puncture || '0' },
+                { label: 'Slash', value: weapon.Slash || '0' },
+                { label: 'Cold', value: weapon.Cold || '0' },
+                { label: 'Electricity', value: weapon.Electricity || '0' },
+                { label: 'Heat', value: weapon.Heat || '0' },
+                { label: 'Toxin', value: weapon.Toxin || '0' },
+                { label: 'Blast', value: weapon.Blast || '0' },
+                { label: 'Corrosive', value: weapon.Corrosive || '0' },
+                { label: 'Gas', value: weapon.Gas || '0' },
+                { label: 'Magnetic', value: weapon.Magnetic || '0' },
+                { label: 'Radiation', value: weapon.Radiation || '0' },
+                { label: 'Viral', value: weapon.Viral || '0' },
+                { label: 'Void', value: weapon.Void || '0' },
+            ];
+            elementalRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value">${r.value}</span>`;
+                grupoElemental.appendChild(row);
+            });
+            container.appendChild(grupoElemental);
+
+            // Rendimiento (Fórmulas)
+            const grupoRendimiento = document.createElement('div');
+            grupoRendimiento.className = 'stat-group';
+            grupoRendimiento.innerHTML = '<h3>Rendimiento (Fórmulas)</h3>';
+            const cc = parseFloatSafe(weapon.CritChance);
+            const cm = parseFloatSafe(weapon.CritMultiplier);
+            const ce = 1 + cc * (cm - 1);
+            const tdmg = parseFloatSafe(weapon.TotalDamage);
+            const efr = parseFloatSafe(weapon.EffectiveFireRate);
+            const apc = parseFloatSafe(weapon.AvgProcCount);
+            const asd = parseFloatSafe(weapon.AvgShotDmg);
+            const mag = parseFloatSafe(weapon.Magazine);
+            const rel = parseFloatSafe(weapon.Reload);
+            const ammomax = parseFloatSafe(weapon.AmmoMax);
+            const ammocost = parseFloatSafe(weapon.AmmoCost) || 1;
+
+            const rendimientoRows = [
+                { label: 'Efectividad Crítica', value: ce ? Math.round(ce * 100) + '%' : '-' },
+                { label: 'Daño Esperado', value: tdmg ? Math.round(tdmg * ce) : '-' },
+                { label: 'DPS Base', value: tdmg && efr ? Math.round(tdmg * efr) : '-' },
+                { label: 'Expected DPS', value: tdmg && efr ? Math.round(tdmg * ce * efr) : '-' },
+                { label: 'Critical DPS Bonus', value: tdmg && cc && cm && efr ? Math.round(tdmg * cc * (cm - 1) * efr) : '-' },
+                { label: 'Status Procs/s', value: apc && efr ? (apc * efr).toFixed(2) : '-' },
+                { label: 'Burst DPS', value: asd && efr ? Math.round(asd * efr) : '-' },
+                { label: 'Sustained DPS', value: asd && mag && efr && rel ? Math.round(asd * mag / (mag / efr + rel)) : '-' },
+                { label: 'Magazine Damage', value: asd && mag ? Math.round(asd * mag) : '-' },
+                { label: 'Lifetime Damage', value: asd && ammomax && mag && ammocost ? Math.round(asd * (ammomax + mag) / ammocost) : '-' },
+                { label: 'Combined DPS', value: tdmg && efr ? Math.round((tdmg + tdmg * cc * (cm - 1)) / (1 / efr)) : '-' },
+            ];
+            rendimientoRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value highlight">${r.value}</span>`;
+                grupoRendimiento.appendChild(row);
+            });
+            container.appendChild(grupoRendimiento);
+
+            // Información General
+            const grupoGeneral = document.createElement('div');
+            grupoGeneral.className = 'stat-group';
+            grupoGeneral.innerHTML = '<h3>Información General</h3>';
+            const generalRows = [
+                { label: 'Ranura', value: weapon.Slot || '-' },
+                { label: 'Clase', value: weapon.Class || '-' },
+                { label: 'Familia', value: weapon.Family || '-' },
+                { label: 'Disposición', value: weapon.Disposition || '-' },
+                { label: 'Dominio Req.', value: weapon.Mastery || '-' },
+                { label: 'Rango', value: weapon.Range || '-' },
+                { label: 'Precisión', value: weapon.Accuracy || '-' },
+                { label: 'Silencioso', value: weapon.IsSilent === 'true' ? 'Sí' : 'No' },
+                { label: 'Secreto del Codex', value: weapon.CodexSecret || '-' },
+                { label: 'Introducida', value: weapon.Introduced || '-' },
+                { label: 'Fecha', value: weapon.IntroducedDate || '-' },
+                { label: 'Nombre Interno', value: weapon.InternalName || '-' },
+                { label: 'Ataque', value: weapon.AttackName || '-' },
+            ];
+            generalRows.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'stat-row';
+                const isInc = isIncarnonWeapon(weapon.Name);
+                row.innerHTML = `<span class="stat-label">${r.label}</span><span class="stat-value ${isInc ? 'incarnon' : ''}">${r.value}</span>`;
+                grupoGeneral.appendChild(row);
+            });
+            container.appendChild(grupoGeneral);
+
+            document.getElementById('detailContainer').style.display = 'grid';
+        }
+
+        function showNotFound() {
+            document.getElementById('detailName').textContent = 'Arma no encontrada';
+            document.getElementById('detailSubtitle').textContent = '';
+            const container = document.getElementById('detailContainer');
+            container.innerHTML = '<div class="not-found"><h2>Arma no encontrada</h2><p>No se pudo localizar el arma solicitada en los datos.</p></div>';
+        }
+
+        // Leer parámetros de URL
+        const params = new URLSearchParams(window.location.search);
+        const weaponName = decodeURIComponent(params.get('weapon') || '');
+        const weaponSlot = params.get('slot') || '';
+
+        if (!weaponName) {
+            showNotFound();
+        } else {
+            // Buscar en los tres archivos de datos
+            let foundWeapon = null;
+
+            // Buscar en primarias
+            if (window.WARFRAME_PRIMARY_WEAPONS) {
+                foundWeapon = window.WARFRAME_PRIMARY_WEAPONS.weapons.find(w => w.Name === weaponName);
+            }
+            // Buscar en secundarias
+            if (!foundWeapon && window.WARFRAME_SECONDARY_WEAPONS) {
+                foundWeapon = window.WARFRAME_SECONDARY_WEAPONS.weapons.find(w => w.Name === weaponName);
+            }
+            // Buscar en melee
+            if (!foundWeapon && window.WARFRAME_MELEE_WEAPONS) {
+                foundWeapon = window.WARFRAME_MELEE_WEAPONS.weapons.find(w => w.Name === weaponName);
+            }
+
+            if (foundWeapon) {
+                showWeapon(foundWeapon);
+            } else {
+                showNotFound();
+            }
+        }
+    </script>
+</body>
+</html>
