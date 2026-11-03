@@ -54,7 +54,7 @@
 
         .stats-container {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
             gap: 20px;
         }
         .stat-group {
@@ -125,12 +125,16 @@
 
     <div id="detailContainer" class="stats-container"></div>
 
-    <!-- Cargar los tres archivos de datos de armas -->
     <script src="data/primary_weapons.js"></script>
     <script src="data/secondary_weapons.js"></script>
     <script src="data/melee_weapons.js"></script>
 
     <script>
+        function parseFloatSafe(val) {
+            const n = parseFloat(val);
+            return isNaN(n) ? 0 : n;
+        }
+
         function isIncarnonWeapon(name) {
             if (!name) return false;
             const upper = name.toUpperCase().trim();
@@ -152,16 +156,10 @@
             });
         }
 
-        function parseFloatSafe(val) {
-            const n = parseFloat(val);
-            return isNaN(n) ? 0 : n;
-        }
-
         function showWeapon(weapon) {
             document.getElementById('detailName').textContent = weapon.Name || 'Arma desconocida';
 
             const slotLabel = weapon.Slot === 'Primary' ? 'Primaria' : weapon.Slot === 'Secondary' ? 'Secundaria' : 'Cuerpo a Cuerpo';
-            const subclass = weapon.incarnonForm ? '(Forma Incarnon)' : '';
             document.getElementById('detailSubtitle').textContent =
                 `${slotLabel} · ${weapon.Class || '-'} · ${weapon.Trigger || '-'}`;
 
@@ -178,7 +176,6 @@
                 { label: 'Mult. Crítico', value: weapon.CritMultiplier ? weapon.CritMultiplier + 'x' : '-' },
                 { label: 'Estado %', value: weapon.StatusChance ? Math.round(parseFloatSafe(weapon.StatusChance)*100) + '%' : '-' },
                 { label: 'Daño Promedio por Disparo', value: weapon.AvgShotDmg ? Math.round(parseFloatSafe(weapon.AvgShotDmg)) : '-' },
-                { label: 'Daño Vitalicio', value: weapon.LifetimeDmg ? Math.round(parseFloatSafe(weapon.LifetimeDmg)) : '-' },
             ];
             danioRows.forEach(r => {
                 const row = document.createElement('div');
@@ -238,6 +235,11 @@
             });
             container.appendChild(grupoElemental);
 
+            // Rendimiento (Fórmulas) con Ranking
+            const grupoRendimiento = document.createElement('div');
+            grupoRendimiento.className = 'stat-group';
+            grupoRendimiento.innerHTML = '<h3>Rendimiento (Fórmulas)</h3>';
+
             // Obtener todas las armas de la misma categoría para ranking
             let categoryWeapons = [];
             if (weapon.Slot === 'Primary' && window.WARFRAME_PRIMARY_WEAPONS) {
@@ -248,64 +250,40 @@
                 categoryWeapons = window.WARFRAME_MELEE_WEAPONS.weapons;
             }
 
-            // Función para calcular ranking (posición del arma actual entre todas de su categoría)
             function getRanking(valueFn) {
                 if (!categoryWeapons.length) return '';
                 const values = categoryWeapons.map(w => valueFn(w)).filter(v => v != null && !isNaN(v));
                 const myValue = valueFn(weapon);
                 if (myValue == null || isNaN(myValue)) return '';
-                values.sort((a, b) => b - a); // mayor a menor
+                values.sort((a, b) => b - a);
                 const rank = values.indexOf(myValue) + 1;
-                // Si hay valores duplicados, encontrar la primera posición
-                const firstRank = values.lastIndexOf(myValue) + 1;
                 return `Top ${rank} de ${values.length}`;
             }
 
-            // Valor getter functions para cada métrica
-            const getCE = w => 1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1);
-            const getExpectedDmg = w => parseFloatSafe(w.TotalDamage) * getCE(w);
-            const getBaseDPS = w => parseFloatSafe(w.TotalDamage) * parseFloatSafe(w.EffectiveFireRate);
-            const getExpectedDPS = w => getExpectedDmg(w) * parseFloatSafe(w.EffectiveFireRate);
-            const getCritDPSBonus = w => parseFloatSafe(w.TotalDamage) * parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1) * parseFloatSafe(w.EffectiveFireRate);
-            const getStatusProcsPS = w => parseFloatSafe(w.AvgProcCount) * parseFloatSafe(w.EffectiveFireRate);
-            const getBurstDPS = w => parseFloatSafe(w.AvgShotDmg) * parseFloatSafe(w.EffectiveFireRate);
-            const getSustainedDPS = w => {
-                const asd = parseFloatSafe(w.AvgShotDmg);
-                const mag = parseFloatSafe(w.Magazine);
-                const efr = parseFloatSafe(w.EffectiveFireRate);
-                const rel = parseFloatSafe(w.Reload);
-                const denom = mag / efr + rel;
-                return denom === 0 ? 0 : asd * mag / denom;
-            };
-            const getMagazineDmg = w => parseFloatSafe(w.AvgShotDmg) * parseFloatSafe(w.Magazine);
-            const getLifetimeDmg = w => {
-                const asd = parseFloatSafe(w.AvgShotDmg);
-                const ammomax = parseFloatSafe(w.AmmoMax);
-                const mag = parseFloatSafe(w.Magazine);
-                const ammocost = parseFloatSafe(w.AmmoCost) || 1;
-                return ammocost === 0 ? 0 : asd * (ammomax + mag) / ammocost;
-            };
-            const getCombinedDPS = w => {
-                const dd = parseFloatSafe(w.TotalDamage);
-                const cc = parseFloatSafe(w.CritChance);
-                const cm = parseFloatSafe(w.CritMultiplier);
-                const efr = parseFloatSafe(w.EffectiveFireRate);
-                const totalTime = efr > 0 ? 1 / efr : 1;
-                return (dd + dd * cc * (cm - 1)) / totalTime;
-            };
+            const cc = parseFloatSafe(weapon.CritChance);
+            const cm = parseFloatSafe(weapon.CritMultiplier);
+            const ce = 1 + cc * (cm - 1);
+            const tdmg = parseFloatSafe(weapon.TotalDamage);
+            const efr = parseFloatSafe(weapon.EffectiveFireRate);
+            const apc = parseFloatSafe(weapon.AvgProcCount);
+            const asd = parseFloatSafe(weapon.AvgShotDmg);
+            const mag = parseFloatSafe(weapon.Magazine);
+            const rel = parseFloatSafe(weapon.Reload);
+            const ammomax = parseFloatSafe(weapon.AmmoMax);
+            const ammocost = parseFloatSafe(weapon.AmmoCost) || 1;
 
             const rendimientoRows = [
-                { label: 'Efectividad Crítica', value: ce ? Math.round(ce * 100) + '%' : '-', rank: getRanking(getCE) },
-                { label: 'Daño Esperado', value: tdmg ? Math.round(tdmg * ce) : '-', rank: getRanking(getExpectedDmg) },
-                { label: 'DPS Base', value: tdmg && efr ? Math.round(tdmg * efr) : '-', rank: getRanking(getBaseDPS) },
-                { label: 'Expected DPS', value: tdmg && efr ? Math.round(tdmg * ce * efr) : '-', rank: getRanking(getExpectedDPS) },
-                { label: 'Critical DPS Bonus', value: tdmg && cc && cm && efr ? Math.round(tdmg * cc * (cm - 1) * efr) : '-', rank: getRanking(getCritDPSBonus) },
-                { label: 'Status Procs/s', value: apc && efr ? (apc * efr).toFixed(2) : '-', rank: getRanking(getStatusProcsPS) },
-                { label: 'Burst DPS', value: asd && efr ? Math.round(asd * efr) : '-', rank: getRanking(getBurstDPS) },
-                { label: 'Sustained DPS', value: asd && mag && efr && rel ? Math.round(asd * mag / (mag / efr + rel)) : '-', rank: getRanking(getSustainedDPS) },
-                { label: 'Magazine Damage', value: asd && mag ? Math.round(asd * mag) : '-', rank: getRanking(getMagazineDmg) },
-                { label: 'Lifetime Damage', value: asd && ammomax && mag && ammocost ? Math.round(asd * (ammomax + mag) / ammocost) : '-', rank: getRanking(getLifetimeDmg) },
-                { label: 'Combined DPS', value: tdmg && efr ? Math.round((tdmg + tdmg * cc * (cm - 1)) / (1 / efr)) : '-', rank: getRanking(getCombinedDPS) },
+                { label: 'Efectividad Crítica', value: ce ? Math.round(ce * 100) + '%' : '-', rank: getRanking(w => 1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1)) },
+                { label: 'Daño Esperado', value: tdmg ? Math.round(tdmg * ce) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * (1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1))) },
+                { label: 'DPS Base', value: tdmg && efr ? Math.round(tdmg * efr) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Expected DPS', value: tdmg && efr ? Math.round(tdmg * ce * efr) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * (1 + parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1)) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Critical DPS Bonus', value: tdmg && cc && cm && efr ? Math.round(tdmg * cc * (cm - 1) * efr) : '-', rank: getRanking(w => parseFloatSafe(w.TotalDamage) * parseFloatSafe(w.CritChance) * (parseFloatSafe(w.CritMultiplier) - 1) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Status Procs/s', value: apc && efr ? (apc * efr).toFixed(2) : '-', rank: getRanking(w => parseFloatSafe(w.AvgProcCount) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Burst DPS', value: asd && efr ? Math.round(asd * efr) : '-', rank: getRanking(w => parseFloatSafe(w.AvgShotDmg) * parseFloatSafe(w.EffectiveFireRate)) },
+                { label: 'Sustained DPS', value: asd && mag && efr && rel ? Math.round(asd * mag / (mag / efr + rel)) : '-', rank: getRanking(w => { const a = parseFloatSafe(w.AvgShotDmg); const m = parseFloatSafe(w.Magazine); const e = parseFloatSafe(w.EffectiveFireRate); const r = parseFloatSafe(w.Reload); const d = m / e + r; return d === 0 ? 0 : a * m / d; }) },
+                { label: 'Magazine Damage', value: asd && mag ? Math.round(asd * mag) : '-', rank: getRanking(w => parseFloatSafe(w.AvgShotDmg) * parseFloatSafe(w.Magazine)) },
+                { label: 'Lifetime Damage', value: asd && ammomax && mag && ammocost ? Math.round(asd * (ammomax + mag) / ammocost) : '-', rank: getRanking(w => { const a = parseFloatSafe(w.AvgShotDmg); const am = parseFloatSafe(w.AmmoMax); const m = parseFloatSafe(w.Magazine); const c = parseFloatSafe(w.AmmoCost) || 1; return c === 0 ? 0 : a * (am + m) / c; }) },
+                { label: 'Combined DPS', value: tdmg && efr ? Math.round((tdmg + tdmg * cc * (cm - 1)) / (1 / efr)) : '-', rank: getRanking(w => { const dd = parseFloatSafe(w.TotalDamage); const c = parseFloatSafe(w.CritChance); const m = parseFloatSafe(w.CritMultiplier); const e = parseFloatSafe(w.EffectiveFireRate); const t = e > 0 ? 1 / e : 1; return (dd + dd * c * (m - 1)) / t; }) },
             ];
             rendimientoRows.forEach(r => {
                 const row = document.createElement('div');
@@ -353,7 +331,6 @@
             container.innerHTML = '<div class="not-found"><h2>Arma no encontrada</h2><p>No se pudo localizar el arma solicitada en los datos.</p></div>';
         }
 
-        // Leer parámetros de URL
         const params = new URLSearchParams(window.location.search);
         const weaponName = decodeURIComponent(params.get('weapon') || '');
         const weaponSlot = params.get('slot') || '';
@@ -361,18 +338,13 @@
         if (!weaponName) {
             showNotFound();
         } else {
-            // Buscar en los tres archivos de datos
             let foundWeapon = null;
-
-            // Buscar en primarias
             if (window.WARFRAME_PRIMARY_WEAPONS) {
                 foundWeapon = window.WARFRAME_PRIMARY_WEAPONS.weapons.find(w => w.Name === weaponName);
             }
-            // Buscar en secundarias
             if (!foundWeapon && window.WARFRAME_SECONDARY_WEAPONS) {
                 foundWeapon = window.WARFRAME_SECONDARY_WEAPONS.weapons.find(w => w.Name === weaponName);
             }
-            // Buscar en melee
             if (!foundWeapon && window.WARFRAME_MELEE_WEAPONS) {
                 foundWeapon = window.WARFRAME_MELEE_WEAPONS.weapons.find(w => w.Name === weaponName);
             }
