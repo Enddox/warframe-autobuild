@@ -2,9 +2,48 @@
 <html>
 <head>
 <title>Warframe Autobuild - Mods</title>
+<style>
+body { font-family: Arial; margin: 0; padding: 0; }
+.dark-mode { background: #050508; color: #e4e4e7; }
+.dark-mode a { color: #00d4ff; }
+.dark-mode table { border-color: #475569; }
+.dark-mode td { border-color: #475569; }
+.light-mode { background: #ffffff; color: #000000; }
+.light-mode a { color: #0000ee; }
+.light-mode table { border-color: #000000; }
+.light-mode td { border-color: #000000; }
+.fl-toggle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #00d4ff;
+  color: #000;
+  border: 2px solid #000;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  z-index: 999;
+  font-family: Arial;
+}
+.dark-mode .fl-toggle { background: #c084fc; color: #000; border-color: #000; }
+</style>
 </head>
-<body>
+<body class="dark-mode" id="body">
 
+<canvas class="bg-canvas" id="bgCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;opacity:0.15;"></canvas>
+
+<nav style="position:fixed;top:0;left:0;width:100%;padding:1rem 5%;display:flex;justify-content:space-between;align-items:center;background:rgba(5,5,8,0.8);backdrop-filter:blur(10px);border-bottom:1px solid #1f2937;z-index:100;height:70px;">
+  <a href="index.html" class="logo" style="font-size:1.5rem;font-weight:800;color:#e4e4e7;text-decoration:none;display:flex;align-items:center;gap:0.5rem;">WARFRAME <span style="color:#00d4ff;">AUTOBUILD</span></a>
+  <div class="nav-links" style="display:flex;gap:2rem;align-items:center;">
+    <a href="index.html" style="color:#9ca3af;text-decoration:none;font-weight:500;">Home</a>
+    <a href="weapons.html" style="color:#9ca3af;text-decoration:none;font-weight:500;">Tabla de Armas</a>
+    <a href="detail.html" style="color:#9ca3af;text-decoration:none;font-weight:500;">Detalle</a>
+  </div>
+  <a href="index.html" class="nav-btn" style="background:#00d4ff;color:#000;padding:0.6rem 1.4rem;border-radius:6px;text-decoration:none;font-weight:600;">Volver al Inicio</a>
+</nav>
+
+<div style="padding-top:90px;">
 <center>
 <h1>Autobuild de Mods</h1>
 <hr>
@@ -14,21 +53,15 @@
 <hr>
 
 <form>
-Seleccionar arma:
-<select id="weaponSelect" onchange="selectWeapon()"></select>
-&nbsp;&nbsp;&nbsp;
-Mod Pistol Gambit:
-<select id="rankSelect" onchange="updateBuild()">
-<option value="0">0 - Sin equipar</option>
-<option value="1">1 - +40% Crítico (Costo 5)</option>
-<option value="2">2 - +60% Crítico (Costo 6)</option>
-<option value="3">3 - +80% Crítico (Costo 7)</option>
-<option value="4">4 - +100% Crítico (Costo 8)</option>
-<option value="5">5 - +120% Crítico (Costo 9)</option>
-</select>
+Seleccionar arma: <input type="text" id="searchInput" placeholder="Nombre del arma" oninput="filterWeapons()">
+<div id="results" style="border:1px solid #475569;max-height:200px;overflow:auto;"></div>
 </form>
 
 <hr>
+
+<div id="entrySelector" style="border:1px solid #475569;padding:8px;margin-bottom:10px;display:none;">
+<strong>Entrada de ataque:</strong> <select id="entrySelect" onchange="changeEntry()"></select>
+</div>
 
 <table border="1" width="600">
 <tr><td colspan="2"><b>Stats del Arma</b></td></tr>
@@ -92,10 +125,10 @@ function selectWeapon(){
 function updateBuild(){rank=parseInt(document.getElementById('rankSelect').value);render();}
 function render(){
  const nameEl=document.getElementById('statName');
- const baseDmgEl=document.getElementById('statBaseDamage');
- const totalDmgEl=document.getElementById('statTotalDamage');
- const ccBaseEl=document.getElementById('statCritBase');
- const ccModEl=document.getElementById('statCritChance');
+ const bdEl=document.getElementById('statBaseDamage');
+ const tdEl=document.getElementById('statTotalDamage');
+ const ccbEl=document.getElementById('statCritBase');
+ const ccmEl=document.getElementById('statCritChance');
  const cmEl=document.getElementById('statCritMult');
  const scEl=document.getElementById('statStatusChance');
  const frEl=document.getElementById('statFireRate');
@@ -142,6 +175,45 @@ function render(){
  document.getElementById('statExpectedDPS').textContent=Math.round(newDPS);
 }
 loadAll();
+</script>
+
+<script>
+const canvas=document.getElementById('bgCanvas');
+const ctx=canvas.getContext('2d');
+let particles=[];
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+window.addEventListener('resize',resizeCanvas);resizeCanvas();
+class Particle{
+ constructor(){this.x=Math.random()*canvas.width;this.y=Math.random()*canvas.height;this.vx=(Math.random()-0.5)*0.5;this.vy=(Math.random()-0.5)*0.5;this.size=Math.random()*2+1;this.alpha=Math.random()*0.5+0.1;}
+ update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>canvas.width)this.vx*=-1;if(this.y<0||this.y>canvas.height)this.vy*=-1;}
+ draw(){ctx.fillStyle=`rgba(0,212,255,${this.alpha})`;ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fill();}
+}
+for(let i=0;i<80;i++)particles.push(new Particle());
+function animateParticles(){ctx.clearRect(0,0,canvas.width,canvas.height);particles.forEach(p=>{p.update();p.draw();});requestAnimationFrame(animateParticles);}
+animateParticles();
+</script>
+
+<script>
+const body=document.getElementById('body');
+const btn=document.createElement('button');
+btn.className='fl-toggle';
+btn.textContent='☀️ Modo Claro';
+document.body.appendChild(btn);
+function toggleMode(){
+ if(body.classList.contains('dark-mode')){
+  body.classList.remove('dark-mode');
+  body.classList.add('light-mode');
+  btn.textContent='🌙 Modo Oscuro';
+  localStorage.setItem('theme','light');
+ } else {
+  body.classList.remove('light-mode');
+  body.classList.add('dark-mode');
+  btn.textContent='☀️ Modo Claro';
+  localStorage.setItem('theme','dark');
+ }
+}
+btn.onclick=toggleMode;
+if(localStorage.getItem('theme')==='light'){body.classList.remove('dark-mode');body.classList.add('light-mode');btn.textContent='🌙 Modo Oscuro';}
 </script>
 
 </body>
