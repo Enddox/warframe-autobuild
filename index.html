@@ -46,6 +46,35 @@
             border-color: #38bdf8;
         }
 
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-left: 20px;
+        }
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: #e2e8f0;
+            font-size: 14px;
+            outline: none;
+            min-width: 200px;
+        }
+        .search-box input::placeholder { color: #64748b; }
+        .search-box .clear-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 4px;
+            font-size: 16px;
+        }
+        .search-box .clear-btn:hover { color: #ef4444; }
+
         .toggle-group {
             display: flex;
             align-items: center;
@@ -106,6 +135,7 @@
         th.sort-asc::after { content: ' ▲'; opacity: 1; color: #38bdf8; }
         th.sort-desc::after { content: ' ▼'; opacity: 1; color: #38bdf8; }
         tr:hover { background: #334155; }
+        tr.clickable { cursor: pointer; }
         tr:last-child td { border-bottom: none; }
         .name-cell { font-weight: 600; color: #38bdf8; }
         .slot-badge {
@@ -138,11 +168,93 @@
             margin-left: 6px;
         }
 
+        /* Modal de detalle */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        .modal-close {
+            position: absolute;
+            top: 12px; right: 16px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 24px;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .modal-close:hover { color: #e2e8f0; }
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-title {
+            font-size: 20px;
+            color: #38bdf8;
+            margin: 0;
+        }
+        .modal-subtitle {
+            font-size: 13px;
+            color: #94a3b8;
+            margin: 4px 0 0 0;
+        }
+        .modal-body {
+            padding: 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .stat-group {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 16px;
+            border: 1px solid #334155;
+        }
+        .stat-group h3 {
+            margin: 0 0 12px 0;
+            font-size: 14px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 8px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .stat-label { color: #64748b; }
+        .stat-value { color: #e2e8f0; font-weight: 600; }
+        .stat-value.highlight { color: #38bdf8; }
+        .stat-value.incarnon { color: #c084fc; }
+
         @media (max-width: 768px) {
             table { font-size: 12px; }
             th, td { padding: 6px 8px; }
             .toolbar { flex-direction: column; align-items: stretch; }
-            .toggle-group { margin-left: 0; margin-top: 10px; justify-content: center; }
+            .search-box { margin-left: 0; margin-top: 10px; width: 100%; justify-content: center; }
+            .search-box input { min-width: unset; flex: 1; }
+            .toggle-group { margin-left: 0; margin-top: 10px; justify-content: center; width: 100%; }
         }
     </style>
 </head>
@@ -153,6 +265,11 @@
         <button type="button" id="btnPrimary" class="active" onclick="loadWeapons('primary')">Armas Primarias</button>
         <button type="button" id="btnSecondary" onclick="loadWeapons('secondary')">Armas Secundarias</button>
         <button type="button" id="btnMelee" onclick="loadWeapons('melee')">Armas Melee</button>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Buscar arma por nombre..." oninput="filterByName()">
+            <button type="button" class="clear-btn" onclick="clearSearch()" title="Limpiar búsqueda">×</button>
+        </div>
 
         <div class="toggle-group">
             <input type="checkbox" id="toggleIncarnon" onchange="toggleIncarnon()">
@@ -168,6 +285,18 @@
     <div class="info" id="info">450 armas primarias cargadas.</div>
 
     <div id="tableContainer"></div>
+
+    <!-- Modal de detalle (oculto por defecto) -->
+    <div class="modal-overlay" id="detailModal" onclick="closeDetail()">
+        <div class="modal" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeDetail()">&times;</button>
+            <div class="modal-header">
+                <h2 class="modal-title" id="detailName">Arma</h2>
+                <p class="modal-subtitle" id="detailSubtitle"></p>
+            </div>
+            <div class="modal-body" id="detailBody"></div>
+        </div>
+    </div>
 
     <!-- Datos de armas descargados de la WARFRAME Wiki -->
     <script src="data/primary_weapons.js"></script>
@@ -202,26 +331,24 @@
             { key: 'CombinedDPS', label: 'Combined DPS', width: '100px', type: 'number', group: 'formula', tooltip: '(Direct Damage + Critical Damage + Status Damage + Additional Damage) / totalTime. Daño combinado total por segundo usando la función calculateCombinedDPS.' },
         ];
 
+        const ADVANCED_BASE_COLUMNS = ['Name', 'Slot', 'Class', 'Trigger'];
+
         let currentData = null;
         let currentMode = null; // 'primary', 'secondary', 'melee'
         let showOnlyIncarnon = false;
         let advancedMode = false;
+        let searchTerm = '';
         let sortState = { key: null, dir: 'asc' };
-
-        // Lista definitiva de armas con forma Incarnon
-        const INCARNON_WEAPONS = [
-            // Primarias (Incarnon Genesis)
-            'Felarx', 'Innodem', 'Laetum', 'Phenmor', 'Praedos', 'Sanctum Anatomica', 'Onos', 'Ruvox', 'Isleweaver', 'Thalys',
-            'Boar', 'Boltor', 'Braton', 'Burston', 'Dera', 'Dread', 'Gorgon', 'Latron', 'Miter', 'Paris', 'Soma', 'Strun', 'Sybaris', 'Torid', 'Vectis',
-            // Secundarias (Incarnon Genesis)
-            'Angstrum', 'Atomos', 'Ballistica', 'Bronco', 'Cestra', 'Despair', 'Dual Toxocyst', 'Furis', 'Gammacor', 'Kunai', 'Lato', 'Lex', 'Sicarus', 'Stug', 'Vasto', 'Zylok',
-            // Melee (Incarnon Genesis)
-            'Ack & Brunt', 'Anku', 'Bo', 'Ceramic Dagger', 'Destreza', 'Dual Ichor', 'Furax', 'Hate', 'Magistar', 'Nami Solo', 'Obex', 'Okina', 'Sibear', 'Skana'
-        ];
 
         function isIncarnonWeapon(name) {
             if (!name) return false;
             const upper = name.toUpperCase().trim();
+            const INCARNON_WEAPONS = [
+                'Felarx', 'Innodem', 'Laetum', 'Phenmor', 'Praedos', 'Sanctum Anatomica', 'Onos', 'Ruvox', 'Isleweaver', 'Thalys',
+                'Boar', 'Boltor', 'Braton', 'Burston', 'Dera', 'Dread', 'Gorgon', 'Latron', 'Miter', 'Paris', 'Soma', 'Strun', 'Sybaris', 'Torid', 'Vectis',
+                'Angstrum', 'Atomos', 'Ballistica', 'Bronco', 'Cestra', 'Despair', 'Dual Toxocyst', 'Furis', 'Gammacor', 'Kunai', 'Lato', 'Lex', 'Sicarus', 'Stug', 'Vasto', 'Zylok',
+                'Ack & Brunt', 'Anku', 'Bo', 'Ceramic Dagger', 'Destreza', 'Dual Ichor', 'Furax', 'Hate', 'Magistar', 'Nami Solo', 'Obex', 'Okina', 'Sibear', 'Skana'
+            ];
             return INCARNON_WEAPONS.some(base => {
                 const b = base.toUpperCase().trim();
                 if (upper === b) return true;
@@ -239,13 +366,20 @@
             return weapons.filter(w => isIncarnonWeapon(w.Name));
         }
 
+        function getFilteredData() {
+            let data = filterByIncarnon(currentData, showOnlyIncarnon);
+            if (searchTerm) {
+                const term = searchTerm.toLowerCase().trim();
+                data = data.filter(w => (w.Name || '').toLowerCase().includes(term));
+            }
+            return data;
+        }
+
         function loadWeapons(type) {
-            // Actualizar botones activos
             document.getElementById('btnPrimary').classList.toggle('active', type === 'primary');
             document.getElementById('btnSecondary').classList.toggle('active', type === 'secondary');
             document.getElementById('btnMelee').classList.toggle('active', type === 'melee');
 
-            // Seleccionar la variable global correcta
             let raw = [];
             if (type === 'primary') {
                 raw = window.WARFRAME_PRIMARY_WEAPONS ? window.WARFRAME_PRIMARY_WEAPONS.weapons : [];
@@ -257,8 +391,8 @@
 
             currentData = raw;
             currentMode = type;
-
-            // Resetear orden al cambiar de tabla
+            searchTerm = '';
+            document.getElementById('searchInput').value = '';
             sortState = { key: null, dir: 'asc' };
 
             const label = type === 'primary' ? 'primarias' : type === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
@@ -274,8 +408,30 @@
             renderTable(filtered);
         }
 
-        function getFilteredData() {
-            return filterByIncarnon(currentData, showOnlyIncarnon);
+        function filterByName() {
+            searchTerm = document.getElementById('searchInput').value;
+            const filtered = getFilteredData();
+            renderTable(filtered);
+
+            const label = currentMode === 'primary' ? 'primarias' : currentMode === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
+            const uniqueNames = new Set(filtered.map(w => w.Name));
+            document.getElementById('info').textContent =
+                `${uniqueNames.size} armas ${label} coinciden con "${searchTerm}".`;
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            searchTerm = '';
+            const filtered = getFilteredData();
+            renderTable(filtered);
+
+            const label = currentMode === 'primary' ? 'primarias' : currentMode === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
+            const uniqueNames = new Set(currentData.map(w => w.Name));
+            const total = uniqueNames.size;
+            const uniqueIncarnonNames = new Set(currentData.filter(w => isIncarnonWeapon(w.Name)).map(w => w.Name));
+            const incarnonCount = uniqueIncarnonNames.size;
+            document.getElementById('info').textContent =
+                `${total} armas ${label} cargadas (${incarnonCount} Incarnon).`;
         }
 
         function toggleIncarnon() {
@@ -340,7 +496,6 @@
         }
 
         function getSortValue(weapon, col) {
-            // Columnas calculadas que no existen en los datos brutos
             if (col.key === 'CritEffectiveness') {
                 const cc = parseFloat(weapon.CritChance || '0');
                 const cm = parseFloat(weapon.CritMultiplier || '1');
@@ -429,17 +584,6 @@
             });
         }
 
-        function getSlotBadgeClass(slot) {
-            switch (slot) {
-                case 'Primary': return 'slot-primary';
-                case 'Secondary': return 'slot-secondary';
-                case 'Melee': return 'slot-melee';
-                default: return '';
-            }
-        }
-
-        const ADVANCED_BASE_COLUMNS = ['Name', 'Slot', 'Class', 'Trigger'];
-
         function getVisibleColumns() {
             return COLUMNS.filter(col => {
                 if (advancedMode) {
@@ -447,6 +591,15 @@
                 }
                 return col.group === 'normal';
             });
+        }
+
+        function getSlotBadgeClass(slot) {
+            switch (slot) {
+                case 'Primary': return 'slot-primary';
+                case 'Secondary': return 'slot-secondary';
+                case 'Melee': return 'slot-melee';
+                default: return '';
+            }
         }
 
         function renderTable(weapons) {
@@ -457,24 +610,19 @@
                 return;
             }
 
-            // Obtener columnas visibles según el modo
             const visibleCols = getVisibleColumns();
 
-            // Si la columna de ordenamiento ya no es visible, resetear
             if (sortState.key && !visibleCols.find(c => c.key === sortState.key)) {
                 sortState = { key: null, dir: 'asc' };
             }
 
-            // Aplicar ordenamiento si hay una columna activa
             let dataToRender = weapons;
             if (sortState.key) {
                 dataToRender = sortData(weapons, sortState.key, sortState.dir);
             }
 
-            // Crear tabla
             const table = document.createElement('table');
 
-            // Encabezado
             const thead = document.createElement('thead');
             const headerRow = document.createElement('tr');
             visibleCols.forEach(col => {
@@ -493,10 +641,11 @@
             thead.appendChild(headerRow);
             table.appendChild(thead);
 
-            // Cuerpo
             const tbody = document.createElement('tbody');
             dataToRender.forEach(weapon => {
                 const tr = document.createElement('tr');
+                tr.className = 'clickable';
+                tr.onclick = () => showDetail(weapon);
                 visibleCols.forEach(col => {
                     const td = document.createElement('td');
                     let rawValue = weapon[col.key] || '-';
@@ -506,7 +655,6 @@
                         const sourceSlot = weapon.Slot || '';
                         td.innerHTML = `<span class="slot-badge ${getSlotBadgeClass(sourceSlot)}">${sourceSlot}</span>`;
                     } else if (col.key === 'CritEffectiveness') {
-                        // Calcular: 1 + critChance * (critMultiplier - 1)
                         const cc = parseFloat(weapon.CritChance || '0');
                         const cm = parseFloat(weapon.CritMultiplier || '1');
                         const eff = 1 + cc * (cm - 1);
@@ -514,7 +662,6 @@
                         td.textContent = isNaN(pct) ? '-' : pct + '%';
                         td.dataset.sortValue = eff;
                     } else if (col.key === 'ExpectedDamage') {
-                        // Calcular: TotalDamage * CE, donde CE = 1 + critChance * (critMultiplier - 1)
                         const tdmg = parseFloat(weapon.TotalDamage || '0');
                         const cc = parseFloat(weapon.CritChance || '0');
                         const cm = parseFloat(weapon.CritMultiplier || '1');
@@ -523,7 +670,6 @@
                         td.textContent = isNaN(expected) ? '-' : Math.round(expected);
                         td.dataset.sortValue = expected;
                     } else if (col.key === 'ExpectedDPS') {
-                        // ExpectedDamage * EffectiveFireRate
                         const tdmg = parseFloat(weapon.TotalDamage || '0');
                         const cc = parseFloat(weapon.CritChance || '0');
                         const cm = parseFloat(weapon.CritMultiplier || '1');
@@ -533,13 +679,11 @@
                         td.textContent = isNaN(expected) || isNaN(efr) ? '-' : Math.round(expected * efr);
                         td.dataset.sortValue = expected * efr;
                     } else if (col.key === 'BaseDPS') {
-                        // TotalDamage * EffectiveFireRate
                         const tdmg = parseFloat(weapon.TotalDamage || '0');
                         const efr = parseFloat(weapon.EffectiveFireRate || '0');
                         td.textContent = isNaN(tdmg) || isNaN(efr) ? '-' : Math.round(tdmg * efr);
                         td.dataset.sortValue = tdmg * efr;
                     } else if (col.key === 'CritDPSBonus') {
-                        // TotalDamage * CC * (CM - 1) * EffectiveFireRate
                         const tdmg2 = parseFloat(weapon.TotalDamage || '0');
                         const cc2 = parseFloat(weapon.CritChance || '0');
                         const cm2 = parseFloat(weapon.CritMultiplier || '1');
@@ -549,19 +693,16 @@
                             : Math.round(tdmg2 * cc2 * (cm2 - 1) * efr2);
                         td.dataset.sortValue = tdmg2 * cc2 * (cm2 - 1) * efr2;
                     } else if (col.key === 'StatusProcsPS') {
-                        // AvgProcCount * EffectiveFireRate
                         const apc = parseFloat(weapon.AvgProcCount || '0');
                         const efr3 = parseFloat(weapon.EffectiveFireRate || '0');
                         td.textContent = isNaN(apc) || isNaN(efr3) ? '-' : (apc * efr3).toFixed(2);
                         td.dataset.sortValue = apc * efr3;
                     } else if (col.key === 'BurstDPS') {
-                        // AvgShotDmg * EffectiveFireRate
                         const asd = parseFloat(weapon.AvgShotDmg || '0');
                         const efr4 = parseFloat(weapon.EffectiveFireRate || '0');
                         td.textContent = isNaN(asd) || isNaN(efr4) ? '-' : Math.round(asd * efr4);
                         td.dataset.sortValue = asd * efr4;
                     } else if (col.key === 'SustainedDPS') {
-                        // AvgShotDmg * Magazine / (Magazine / EffectiveFireRate + Reload)
                         const asd2 = parseFloat(weapon.AvgShotDmg || '0');
                         const mag = parseFloat(weapon.Magazine || '0');
                         const efr5 = parseFloat(weapon.EffectiveFireRate || '0');
@@ -572,13 +713,11 @@
                             : Math.round(asd2 * mag / denom);
                         td.dataset.sortValue = denom === 0 ? 0 : asd2 * mag / denom;
                     } else if (col.key === 'MagazineDmg') {
-                        // AvgShotDmg * Magazine
                         const asd3 = parseFloat(weapon.AvgShotDmg || '0');
                         const mag2 = parseFloat(weapon.Magazine || '0');
                         td.textContent = isNaN(asd3) || isNaN(mag2) ? '-' : Math.round(asd3 * mag2);
                         td.dataset.sortValue = asd3 * mag2;
                     } else if (col.key === 'LifetimeDmg') {
-                        // AvgShotDmg * (AmmoMax + Magazine) / AmmoCost
                         const asd4 = parseFloat(weapon.AvgShotDmg || '0');
                         const ammomax = parseFloat(weapon.AmmoMax || '0');
                         const mag3 = parseFloat(weapon.Magazine || '0');
@@ -588,27 +727,17 @@
                             : Math.round(asd4 * (ammomax + mag3) / ammocost);
                         td.dataset.sortValue = ammocost === 0 ? 0 : asd4 * (ammomax + mag3) / ammocost;
                     } else if (col.key === 'CombinedDPS') {
-                        // calculateCombinedDPS({ directDamage, criticalDamage, statusDamage, additionalDamage, totalTime })
-                        // Mapping a datos de la wiki:
-                        // directDamage = TotalDamage
-                        // criticalDamage = TotalDamage * CC * (CM - 1)
-                        // statusDamage = 0 (no hay dato de daño por estado específico)
-                        // additionalDamage = 0
-                        // totalTime = 1 / EffectiveFireRate (tiempo entre disparos -> DPS por segundo)
                         const dd = parseFloat(weapon.TotalDamage || '0');
                         const cc = parseFloat(weapon.CritChance || '0');
                         const cm = parseFloat(weapon.CritMultiplier || '1');
                         const cdmg = dd * cc * (cm - 1);
-                        const sdmg = 0;
-                        const admg = 0;
                         const efr = parseFloat(weapon.EffectiveFireRate || '0');
                         const totalTime = efr > 0 ? 1 / efr : 1;
-                        const totalDamage = dd + cdmg + sdmg + admg;
+                        const totalDamage = dd + cdmg;
                         const result = totalDamage / totalTime;
                         td.textContent = isNaN(result) ? '-' : Math.round(result);
                         td.dataset.sortValue = result;
                     } else {
-                        // Formateo visual: CritChance -> 50%, CritMultiplier -> 3x
                         if (col.key === 'CritChance' && rawValue !== '-') {
                             const pct = Math.round(parseFloat(rawValue) * 100);
                             displayValue = isNaN(pct) ? '-' : pct + '%';
@@ -620,7 +749,6 @@
 
                     if (col.key === 'Name') {
                         td.className = 'name-cell';
-                        // Badge Incarnon si aplica
                         if (isIncarnonWeapon(weapon.Name)) {
                             const badge = document.createElement('span');
                             badge.className = 'incarnon-badge';
@@ -646,9 +774,109 @@
                 sortState.key = key;
                 sortState.dir = 'asc';
             }
-            const filtered = filterByIncarnon(currentData, showOnlyIncarnon);
+            const filtered = getFilteredData();
             renderTable(filtered);
         }
+
+        // Vista de detalle
+        function showDetail(weapon) {
+            document.getElementById('detailName').textContent = weapon.Name || 'Arma';
+            document.getElementById('detailSubtitle').textContent =
+                `${weapon.Slot || '-'} · ${weapon.Class || '-'} · ${weapon.Trigger || '-'}` +
+                (isIncarnonWeapon(weapon.Name) ? ' · Incarnon' : '');
+
+            const body = document.getElementById('detailBody');
+            body.innerHTML = '';
+
+            const statGroups = {
+                'Daño y Crítico': [
+                    { label: 'Daño Base', value: weapon.BaseDamage || '-' },
+                    { label: 'Daño Total', value: weapon.TotalDamage || '-' },
+                    { label: 'Crítico %', value: weapon.CritChance ? Math.round(parseFloat(weapon.CritChance)*100) + '%' : '-' },
+                    { label: 'Mult. Crítico', value: weapon.CritMultiplier ? weapon.CritMultiplier + 'x' : '-' },
+                    { label: 'Estado %', value: weapon.StatusChance ? Math.round(parseFloat(weapon.StatusChance)*100) + '%' : '-' },
+                ],
+                'Disparo y Recarga': [
+                    { label: 'Cadencia', value: weapon.FireRate || '-' },
+                    { label: 'Cadencia Efectiva', value: weapon.EffectiveFireRate || '-' },
+                    { label: 'Recarga', value: weapon.Reload || '-' },
+                    { label: 'Cargador', value: weapon.Magazine || '-' },
+                    { label: 'Mun. Máx.', value: weapon.AmmoMax || '-' },
+                    { label: 'Mun. por disparo', value: weapon.AmmoCost || '-' },
+                    { label: 'Tipo de disparo', value: weapon.ShotType || '-' },
+                ],
+                'Daños Elementales': [
+                    { label: 'Impact', value: weapon.Impact || '0' },
+                    { label: 'Puncture', value: weapon.Puncture || '0' },
+                    { label: 'Slash', value: weapon.Slash || '0' },
+                    { label: 'Cold', value: weapon.Cold || '0' },
+                    { label: 'Electricity', value: weapon.Electricity || '0' },
+                    { label: 'Heat', value: weapon.Heat || '0' },
+                    { label: 'Toxin', value: weapon.Toxin || '0' },
+                    { label: 'Blast', value: weapon.Blast || '0' },
+                    { label: 'Corrosive', value: weapon.Corrosive || '0' },
+                    { label: 'Gas', value: weapon.Gas || '0' },
+                    { label: 'Magnetic', value: weapon.Magnetic || '0' },
+                    { label: 'Radiation', value: weapon.Radiation || '0' },
+                    { label: 'Viral', value: weapon.Viral || '0' },
+                    { label: 'Void', value: weapon.Void || '0' },
+                ],
+                'Rendimiento': [
+                    { label: 'Efectividad Crítica', value: weapon.CritChance ? Math.round((1 + parseFloat(weapon.CritChance)*(parseFloat(weapon.CritMultiplier)-1))*100) + '%' : '-' },
+                    { label: 'Daño Esperado', value: weapon.TotalDamage ? Math.round(parseFloat(weapon.TotalDamage)*(1 + parseFloat(weapon.CritChance)*(parseFloat(weapon.CritMultiplier)-1))) : '-' },
+                    { label: 'DPS Base', value: weapon.TotalDamage && weapon.EffectiveFireRate ? Math.round(parseFloat(weapon.TotalDamage)*parseFloat(weapon.EffectiveFireRate)) : '-' },
+                    { label: 'DPS Expected', value: weapon.TotalDamage && weapon.EffectiveFireRate ? Math.round(parseFloat(weapon.TotalDamage)*(1 + parseFloat(weapon.CritChance)*(parseFloat(weapon.CritMultiplier)-1))*parseFloat(weapon.EffectiveFireRate)) : '-' },
+                    { label: 'DPS por Ráfaga', value: weapon.AvgShotDmg && weapon.EffectiveFireRate ? Math.round(parseFloat(weapon.AvgShotDmg)*parseFloat(weapon.EffectiveFireRate)) : '-' },
+                    { label: 'DPS Sostenido', value: weapon.AvgShotDmg && weapon.Magazine && weapon.EffectiveFireRate && weapon.Reload ? Math.round(parseFloat(weapon.AvgShotDmg)*parseFloat(weapon.Magazine)/(parseFloat(weapon.Magazine)/parseFloat(weapon.EffectiveFireRate)+parseFloat(weapon.Reload))) : '-' },
+                    { label: 'Daño por Cargador', value: weapon.AvgShotDmg && weapon.Magazine ? Math.round(parseFloat(weapon.AvgShotDmg)*parseFloat(weapon.Magazine)) : '-' },
+                    { label: 'Daño Vitalicio', value: weapon.AvgShotDmg && weapon.AmmoMax && weapon.Magazine && weapon.AmmoCost ? Math.round(parseFloat(weapon.AvgShotDmg)*(parseFloat(weapon.AmmoMax)+parseFloat(weapon.Magazine))/parseFloat(weapon.AmmoCost)) : '-' },
+                ],
+                'Otros': [
+                    { label: 'Rango', value: weapon.Range || '-' },
+                    { label: 'Precisión', value: weapon.Accuracy || '-' },
+                    { label: 'Disposición', value: weapon.Disposition || '-' },
+                    { label: 'Dominio Req.', value: weapon.Mastery || '-' },
+                    { label: 'Introducida', value: weapon.Introduced || '-' },
+                    { label: 'Fecha', value: weapon.IntroducedDate || '-' },
+                    { label: 'Clase', value: weapon.Class || '-' },
+                    { label: 'Familia', value: weapon.Family || '-' },
+                    { label: 'Nombre Interno', value: weapon.InternalName || '-' },
+                ],
+            };
+
+            for (const [groupName, stats] of Object.entries(statGroups)) {
+                const groupEl = document.createElement('div');
+                groupEl.className = 'stat-group';
+                const h3 = document.createElement('h3');
+                h3.textContent = groupName;
+                groupEl.appendChild(h3);
+                stats.forEach(s => {
+                    const row = document.createElement('div');
+                    row.className = 'stat-row';
+                    const lbl = document.createElement('span');
+                    lbl.className = 'stat-label';
+                    lbl.textContent = s.label;
+                    const val = document.createElement('span');
+                    val.className = 'stat-value';
+                    val.textContent = s.value;
+                    row.appendChild(lbl);
+                    row.appendChild(val);
+                    groupEl.appendChild(row);
+                });
+                body.appendChild(groupEl);
+            }
+
+            document.getElementById('detailModal').style.display = 'flex';
+        }
+
+        function closeDetail() {
+            document.getElementById('detailModal').style.display = 'none';
+        }
+
+        // Cerrar con tecla ESC
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeDetail();
+        });
 
         // Cargar secundarias por defecto
         loadWeapons('primary');
