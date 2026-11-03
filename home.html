@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warframe Autobuild | Home</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            --primary: #00d4ff;
+            --primary-dark: #0099cc;
+            --secondary: #7c3aed;
+            --dark: #0a0a0f;
+            --darker: #050508;
+            --card: #11131c;
+            --card-hover: #161926;
+            --text: #e4e4e7;
+            --text-muted: #9ca3af;
+            --border: #1f2937;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--darker);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Background particles */
+        .bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.15;
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 1.2rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(5, 5, 8, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span { color: var(--primary); }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover { color: var(--primary); }
+
+        .nav-btn {
+            background: var(--primary);
+            color: var(--dark);
+            padding: 0.6rem 1.4rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #33e0ff;
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 120px 5% 80px;
+            position: relative;
+            text-align: center;
+        }
+
+        .hero-content {
+            max-width: 900px;
+            z-index: 2;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.5rem 1rem;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 50px;
+            color: var(--primary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 5vw, 4.5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            letter-spacing: -1px;
+        }
+
+        .hero h1 span { color: var(--primary); }
+
+        .hero p {
+            font-size: clamp(1rem, 1.5vw, 1.25rem);
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 2.5rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: rgba(17, 19, 28, 0.6);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            min-width: 140px;
+            backdrop-filter: blur(5px);
+        }
+
+        .stat-card .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: block;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Feature Grid */
+        .features {
+            padding: 100px 5%;
+            background: linear-gradient(180deg, var(--darker) 0%, var(--dark) 100%);
+        }
+
+        .features h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+            color: var(--text);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem 2rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--primary);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .feature-card:hover::before { opacity: 1; }
+
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .feature-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.75rem;
+            color: var(--text);
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        /* Quick Access */
+        .quick-access {
+            padding: 80px 5%;
+            background: var(--dark);
+        }
+
+        .quick-access h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+            color: var(--text);
+        }
+
+        .access-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .access-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            color: var(--text);
+            display: block;
+        }
+
+        .access-card:hover {
+            background: var(--card-hover);
+            border-color: var(--secondary);
+            transform: translateY(-5px);
+        }
+
+        .access-card.secondary:hover { border-color: var(--secondary); }
+
+        .access-icon {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            display: block;
+        }
+
+        .access-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.75rem;
+            color: var(--text);
+        }
+
+        .access-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .access-arrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 0.9rem;
+        }
+
+        /* Footer */
+        .footer {
+            padding: 60px 5% 40px;
+            border-top: 1px solid var(--border);
+            background: var(--darker);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-section h4 {
+            color: var(--text);
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        .footer-section p, .footer-section a {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.8;
+            text-decoration: none;
+        }
+
+        .footer-section a:hover { color: var(--primary); }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 3rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 1rem 5%;
+            }
+            .nav-links { display: none; }
+            .hero-stats { flex-direction: column; align-items: center; gap: 1rem; }
+            .feature-card, .access-card { padding: 2rem 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas class="bg-canvas" id="bgCanvas"></canvas>
+
+    <nav class="navbar">
+        <a href="#" class="logo">WARFRAME <span>AUTOBUILD</span></a>
+        <div class="nav-links">
+            <a href="index.html">Tabla de Armas</a>
+            <a href="detail.html">Detalle de Armas</a>
+            <a href="#features">Características</a>
+        </div>
+        <a href="index.html" class="nav-btn">Empezar</a>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-badge">⚔️ Datos de la WARFRAME Wiki</div>
+            <h1>Autobuild de Armas para <span>Warframe</span></h1>
+            <p>Explora, compara y analiza todas las armas de Warframe con datos reales de la wiki. Stats, daño crítico, DPS, efectividad y rankings en tiempo real.</p>
+            
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <span class="stat-number" id="statPrimaries">-</span>
+                    <span class="stat-label">Primarias</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="statSecondaries">-</span>
+                    <span class="stat-label">Secundarias</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="statMelee">-</span>
+                    <span class="stat-label">Cuerpo a Cuerpo</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" id="statIncarnon">-</span>
+                    <span class="stat-label">Incarnon</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                <a href="index.html" class="nav-btn" style="font-size: 1.1rem; padding: 1rem 2rem;">Ver Tabla de Armas →</a>
+                <a href="detail.html" style="background: transparent; color: var(--text); border: 1px solid var(--border); padding: 1rem 2rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 1.1rem;">Buscar Detalle de Arma</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="features" id="features">
+        <h2>Características</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Tablas Interactivas</h3>
+                <p>Visualiza todas las armas con estadísticas completas, ordenables por cualquier columna y con sistema de filtrado.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔍</div>
+                <h3>Buscador Inteligente</h3>
+                <p>Encuentra cualquier arma por nombre rápidamente con búsqueda en tiempo real y resultados agrupados.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <h3>Modo Avanzado Teórico</h3>
+                <p>Calcula Efectividad Crítica, Daño Esperado, DPS Base, DPS por Ráfaga, Sostenido y más con fórmulas precisas.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🏆</div>
+                <h3>Rankings (Top)</h3>
+                <p>Ve en qué posición está cada arma comparada con todas las de su misma categoría (Primaria, Secundaria, Melee).</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔄</div>
+                <h3>Toggle Incarnon</h3>
+                <p>Filtra para mostrar solo armas con forma Incarnon u ocúltalas para ver el catálogo completo normal.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📱</div>
+                <h3>Diseño Responsivo</h3>
+                <p>Funciona perfectamente en escritorio, tablet y móvil. Diseño oscuro optimizado para largas sesiones.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="quick-access">
+        <h2>Acceso Rápido</h2>
+        <div class="access-grid">
+            <a href="index.html" class="access-card">
+                <span class="access-icon">📋</span>
+                <h3>Tabla de Armas</h3>
+                <p>Ve todas las armas con sus stats, ordena por columnas y filtra por Incarnon.</p>
+                <span class="access-arrow">Ir a la tabla →</span>
+            </a>
+            <a href="detail.html" class="access-card secondary">
+                <span class="access-icon">🔍</span>
+                <h3>Buscar Arma</h3>
+                <p>Busca cualquier arma por nombre y ve todos sus detalles con rankings y fórmulas.</p>
+                <span class="access-arrow">Buscar →</span>
+            </a>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Warframe Autobuild</h4>
+                <p>Herramienta de análisis de armas para WARFRAME creada con datos de la WARFRAME Wiki.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Datos</h4>
+                <p>Estadísticas extraídas directamente de <strong>Module:Weapons/csv</strong> de la wiki oficial.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Navegación</h4>
+                <p><a href="index.html">Tabla de Armas</a><br><a href="detail.html">Buscar Detalle</a></p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Warframe Autobuild. Hecho para la comunidad de Warframe.
+        </div>
+    </footer>
+
+    <script>
+        // Background particles
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2 + 1;
+                this.alpha = Math.random() * 0.5 + 0.1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+
+            draw() {
+                ctx.fillStyle = `rgba(0, 212, 255, ${this.alpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // Load stats from JS files
+        async function loadStats() {
+            try {
+                const responses = await Promise.all([
+                    fetch('data/primary_weapons.js').then(r => r.text()),
+                    fetch('data/secondary_weapons.js').then(r => r.text()),
+                    fetch('data/melee_weapons.js').then(r => r.text())
+                ]);
+
+                const extractCount = (text) => {
+                    const match = text.match(/"count":\s*(\d+)/);
+                    return match ? parseInt(match[1]) : 0;
+                };
+
+                const primaryCount = extractCount(responses[0]);
+                const secondaryCount = extractCount(responses[1]);
+                const meleeCount = extractCount(responses[2]);
+
+                document.getElementById('statPrimaries').textContent = primaryCount.toLocaleString();
+                document.getElementById('statSecondaries').textContent = secondaryCount.toLocaleString();
+                document.getElementById('statMelee').textContent = meleeCount.toLocaleString();
+                document.getElementById('statIncarnon').textContent = '69+';
+            } catch (e) {
+                console.log('Stats no disponibles localmente');
+            }
+        }
+
+        loadStats();
+    </script>
+</body>
+</html>
