@@ -18,6 +18,7 @@
             --text: #e4e4e7;
             --text-muted: #9ca3af;
             --border: #1f2937;
+            --nav-height: 70px;
         }
 
         body {
@@ -27,7 +28,7 @@
             margin: 0;
             padding: 0;
             overflow-x: hidden;
-            padding-top: 80px; /* Espacio para el navbar fijo */
+            padding-top: var(--nav-height);
         }
 
         .bg-canvas {
@@ -45,7 +46,7 @@
             top: 0;
             left: 0;
             width: 100%;
-            padding: 1.2rem 5%;
+            padding: 1rem 5%;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -53,6 +54,7 @@
             backdrop-filter: blur(10px);
             border-bottom: 1px solid var(--border);
             z-index: 100;
+            height: var(--nav-height);
         }
 
         .logo {
@@ -101,7 +103,7 @@
             box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
         }
 
-        /* Toolbar styles - sticky but below navbar */
+        /* Toolbar - sticky debajo del navbar */
         .toolbar {
             display: flex;
             gap: 12px;
@@ -110,11 +112,10 @@
             flex-wrap: wrap;
             align-items: center;
             position: sticky;
-            top: 80px;
+            top: var(--nav-height);
             z-index: 90;
             background: rgba(5, 5, 8, 0.9);
             padding: 10px 0;
-            border-bottom: none;
             backdrop-filter: blur(5px);
         }
 
@@ -219,7 +220,7 @@
             text-transform: uppercase;
             letter-spacing: 0.05em;
             position: sticky;
-            top: 190px; /* Navbar(80px) + Toolbar(~110px) */
+            top: calc(var(--nav-height) + 80px);
             z-index: 10;
             cursor: pointer;
             user-select: none;
@@ -306,10 +307,8 @@
 
         @media (max-width: 768px) {
             .navbar { padding: 1rem 5%; }
-            .toolbar { top: 70px; }
-            th { top: 180px; }
-            .hero-stats { flex-direction: column; align-items: center; gap: 1rem; }
-            .feature-card, .access-card { padding: 2rem 1.5rem; }
+            .toolbar { top: var(--nav-height); }
+            th { top: calc(var(--nav-height) + 70px); }
         }
     </style>
 </head>

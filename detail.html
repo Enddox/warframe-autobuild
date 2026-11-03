@@ -18,6 +18,7 @@
             --text: #e4e4e7;
             --text-muted: #9ca3af;
             --border: #1f2937;
+            --nav-height: 70px;
         }
 
         body {
@@ -27,7 +28,7 @@
             margin: 0;
             padding: 0;
             overflow-x: hidden;
-            padding-top: 80px;
+            padding-top: var(--nav-height);
         }
 
         .bg-canvas {
@@ -45,7 +46,7 @@
             top: 0;
             left: 0;
             width: 100%;
-            padding: 1.2rem 5%;
+            padding: 1rem 5%;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -53,6 +54,7 @@
             backdrop-filter: blur(10px);
             border-bottom: 1px solid var(--border);
             z-index: 100;
+            height: var(--nav-height);
         }
 
         .logo {

@@ -18,6 +18,7 @@
             --text: #e4e4e7;
             --text-muted: #9ca3af;
             --border: #1f2937;
+            --nav-height: 70px;
         }
 
         body {
@@ -27,6 +28,7 @@
             margin: 0;
             padding: 0;
             overflow-x: hidden;
+            padding-top: var(--nav-height);
         }
 
         .bg-canvas {
@@ -44,7 +46,7 @@
             top: 0;
             left: 0;
             width: 100%;
-            padding: 1.2rem 5%;
+            padding: 1rem 5%;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -52,6 +54,7 @@
             backdrop-filter: blur(10px);
             border-bottom: 1px solid var(--border);
             z-index: 100;
+            height: var(--nav-height);
         }
 
         .logo {
@@ -101,11 +104,11 @@
         }
 
         .hero {
-            min-height: 100vh;
+            min-height: calc(100vh - var(--nav-height));
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 120px 5% 80px;
+            padding: 60px 5% 80px;
             position: relative;
             text-align: center;
         }
@@ -362,9 +365,7 @@
 
         @media (max-width: 768px) {
             .navbar { padding: 1rem 5%; }
-            .nav-links { display: none; }
-            .hero-stats { flex-direction: column; align-items: center; gap: 1rem; }
-            .feature-card, .access-card { padding: 2rem 1.5rem; }
+            .hero { padding-top: 40px; }
         }
     </style>
 </head>
@@ -379,7 +380,7 @@
             <a href="detail.html">Detalle de Armas</a>
             <a href="#features">Características</a>
         </div>
-        <a href="weapons.html" class="nav-btn">Ver Armas</a>
+        <a href="#" class="nav-btn">Inicio</a>
     </nav>
 
     <section class="hero">
@@ -480,7 +481,7 @@
             </div>
             <div class="footer-section">
                 <h4>Navegación</h4>
-                <p><a href="weapons.html">Tabla de Armas</a><br><a href="detail.html">Buscar Detalle</a></p>
+                <p><a href="index.html">Home</a><br><a href="weapons.html">Tabla de Armas</a></p>
             </div>
         </div>
         <div class="footer-bottom">
