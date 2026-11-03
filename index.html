@@ -268,7 +268,7 @@
             const incarnonCount = uniqueIncarnonNames.size;
 
             document.getElementById('info').textContent =
-                `${total} armas ${label} cargadas ${incarnonCount > 0 ? `(${incarnonCount} Incarnon)` : ''}.`;
+                `${total} armas ${label} cargadas (${incarnonCount} Incarnon).`;
 
             renderTable(currentData);
         }
@@ -279,10 +279,20 @@
             renderTable(filtered);
 
             const label = currentMode === 'primary' ? 'primarias' : currentMode === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
-            const uniqueNames = new Set(filtered.map(w => w.Name));
-            const count = uniqueNames.size;
-            document.getElementById('info').textContent =
-                `${count} armas ${label} ${showOnlyIncarnon ? '(solo Incarnon)' : ''}.`;
+            const uniqueNames = new Set(currentData.map(w => w.Name));
+            const total = uniqueNames.size;
+            const uniqueIncarnonNames = new Set(currentData.filter(w => isIncarnonWeapon(w.Name)).map(w => w.Name));
+            const incarnonCount = uniqueIncarnonNames.size;
+            const filteredUniqueNames = new Set(filtered.map(w => w.Name));
+            const filteredCount = filteredUniqueNames.size;
+
+            if (showOnlyIncarnon) {
+                document.getElementById('info').textContent =
+                    `${filteredCount} armas ${label} (solo Incarnon, ${incarnonCount} totales).`;
+            } else {
+                document.getElementById('info').textContent =
+                    `${total} armas ${label} cargadas (${incarnonCount} Incarnon).`;
+            }
         }
 
         function toggleAdvanced() {
@@ -291,9 +301,17 @@
 
             const label = currentMode === 'primary' ? 'primarias' : currentMode === 'secondary' ? 'secundarias' : 'cuerpo a cuerpo';
             const uniqueNames = new Set(currentData.map(w => w.Name));
-            const count = uniqueNames.size;
-            document.getElementById('info').textContent =
-                `${count} armas ${label} ${advancedMode ? '(Modo Avanzado Teorico)' : ''}.`;
+            const total = uniqueNames.size;
+            const uniqueIncarnonNames = new Set(currentData.filter(w => isIncarnonWeapon(w.Name)).map(w => w.Name));
+            const incarnonCount = uniqueIncarnonNames.size;
+
+            if (advancedMode) {
+                document.getElementById('info').textContent =
+                    `${total} armas ${label} (Modo Avanzado Teorico, ${incarnonCount} Incarnon).`;
+            } else {
+                document.getElementById('info').textContent =
+                    `${total} armas ${label} cargadas (${incarnonCount} Incarnon).`;
+            }
         }
 
         function parseValue(value, type) {
