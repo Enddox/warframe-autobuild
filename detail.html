@@ -5,24 +5,113 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warframe - Detalle de Arma</title>
     <style>
-        * { box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #0f172a;
-            color: #e2e8f0;
-            margin: 0;
-            padding: 20px;
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            --primary: #00d4ff;
+            --primary-dark: #0099cc;
+            --secondary: #7c3aed;
+            --dark: #0a0a0f;
+            --darker: #050508;
+            --card: #11131c;
+            --card-hover: #161926;
+            --text: #e4e4e7;
+            --text-muted: #9ca3af;
+            --border: #1f2937;
         }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--darker);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.15;
+        }
+
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 1.2rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(5, 5, 8, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span { color: var(--primary); }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover { color: var(--primary); }
+
+        .nav-btn {
+            background: var(--primary);
+            color: var(--dark);
+            padding: 0.6rem 1.4rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #33e0ff;
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid #334155;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
             flex-wrap: wrap;
             gap: 15px;
+            padding-top: 20px;
         }
+
         .back-btn {
             background: #1e293b;
             color: #e2e8f0;
@@ -37,8 +126,10 @@
             align-items: center;
             gap: 8px;
         }
+
         .back-btn:hover { border-color: #38bdf8; color: #38bdf8; }
-        h1 { color: #38bdf8; margin: 0; font-size: 26px; }
+        h1 { color: #38bdf8; margin: 0; font-size: 28px; }
+        .sub-title { color: #94a3b8; font-size: 14px; margin-top: 6px; }
         .incarnon-badge {
             display: inline-block;
             padding: 4px 12px;
@@ -62,6 +153,7 @@
             margin-bottom: 20px;
             max-width: 400px;
         }
+
         .search-box input {
             background: transparent;
             border: none;
@@ -71,6 +163,7 @@
             flex: 1;
             min-width: 200px;
         }
+
         .search-box input::placeholder { color: #64748b; }
         .search-box .clear-btn {
             background: none;
@@ -81,25 +174,6 @@
             font-size: 16px;
         }
         .search-box .clear-btn:hover { color: #ef4444; }
-
-        .search-results {
-            max-height: 300px;
-            overflow-y: auto;
-            border: 1px solid #334155;
-            border-radius: 6px;
-            background: #1e293b;
-            margin-bottom: 20px;
-            display: none;
-        }
-        .search-result-item {
-            padding: 10px 14px;
-            cursor: pointer;
-            border-bottom: 1px solid #334155;
-            transition: background 0.2s;
-        }
-        .search-result-item:last-child { border-bottom: none; }
-        .search-result-item:hover { background: #334155; }
-        .search-result-item.selected { background: #38bdf8; color: #0f172a; }
 
         .entry-selector {
             display: flex;
@@ -113,11 +187,13 @@
             max-width: 400px;
             display: none;
         }
+
         .entry-selector label {
             font-size: 13px;
             color: #94a3b8;
             margin: 0;
         }
+
         .entry-selector select {
             background: #0f172a;
             border: 1px solid #475569;
@@ -135,12 +211,14 @@
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
             gap: 20px;
         }
+
         .stat-group {
-            background: #1e293b;
-            border: 1px solid #334155;
+            background: var(--card);
+            border: 1px solid var(--border);
             border-radius: 12px;
             padding: 20px;
         }
+
         .stat-group h3 {
             margin: 0 0 16px 0;
             font-size: 15px;
@@ -150,6 +228,7 @@
             border-bottom: 1px solid #334155;
             padding-bottom: 10px;
         }
+
         .stat-row {
             display: flex;
             justify-content: space-between;
@@ -158,6 +237,7 @@
             padding: 6px 0;
             border-bottom: 1px solid #1e293b;
         }
+
         .stat-row:last-child { border-bottom: none; }
         .stat-label { color: #64748b; }
         .stat-value { color: #e2e8f0; font-weight: 600; text-align: right; }
@@ -178,19 +258,73 @@
             padding: 60px;
             color: #64748b;
         }
+
         .empty h2 { color: #94a3b8; margin-bottom: 8px; }
+
+        .footer {
+            padding: 60px 5% 40px;
+            border-top: 1px solid var(--border);
+            background: var(--darker);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-section h4 {
+            color: var(--text);
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        .footer-section p, .footer-section a {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.8;
+            text-decoration: none;
+        }
+
+        .footer-section a:hover { color: var(--primary); }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 3rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
 
         @media (max-width: 768px) {
             body { padding: 12px; }
             .stats-grid { grid-template-columns: 1fr; }
-            .header { flex-direction: column; align-items: flex-start; }
+            .navbar { padding: 1rem 5%; }
         }
     </style>
 </head>
 <body>
+
+    <canvas class="bg-canvas" id="bgCanvas"></canvas>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">WARFRAME <span>AUTOBUILD</span></a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="weapons.html">Tabla de Armas</a>
+        </div>
+        <a href="index.html" class="nav-btn">Volver al Inicio</a>
+    </nav>
+
     <div class="header">
-        <a href="index.html" class="back-btn">← Volver</a>
-        <h1 id="detailName">Buscar arma</h1>
+        <a href="index.html" class="back-btn">← Volver al Inicio</a>
+        <div>
+            <h1 id="detailName">Buscar arma</h1>
+            <p class="sub-title" id="detailSubtitle"></p>
+        </div>
     </div>
 
     <div class="search-box">
@@ -198,7 +332,7 @@
         <button type="button" class="clear-btn" onclick="clearSearch()" title="Limpiar búsqueda">×</button>
     </div>
 
-    <div id="searchResults" class="search-results"></div>
+    <div id="searchResults" style="max-height: 300px; overflow-y: auto; border: 1px solid #334155; border-radius: 6px; background: #1e293b; margin-bottom: 20px; display: none;"></div>
 
     <div id="entrySelector" class="entry-selector">
         <label for="entrySelect">Entrada de ataque:</label>
@@ -206,6 +340,26 @@
     </div>
 
     <div id="weaponsContainer"></div>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Warframe Autobuild</h4>
+                <p>Herramienta de análisis de armas para WARFRAME creada con datos de la WARFRAME Wiki.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Datos</h4>
+                <p>Estadísticas extraídas directamente de <strong>Module:Weapons/csv</strong> de la wiki oficial.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Navegación</h4>
+                <p><a href="index.html">Home</a><br><a href="weapons.html">Tabla de Armas</a></p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Warframe Autobuild. Hecho para la comunidad de Warframe.
+        </div>
+    </footer>
 
     <script src="data/primary_weapons.js"></script>
     <script src="data/secondary_weapons.js"></script>
@@ -289,7 +443,9 @@
 
             filteredWeapons.slice(0, 50).forEach(w => {
                 const item = document.createElement('div');
-                item.className = 'search-result-item' + (selectedWeaponName === w.Name ? ' selected' : '');
+                item.style.padding = '10px 14px';
+                item.style.cursor = 'pointer';
+                item.style.borderBottom = '1px solid #334155';
                 item.innerHTML = `<span>${w.Name}</span> <span style="color:#64748b;font-size:11px;">(${w.Slot || '-'})</span>`;
                 item.onclick = () => selectWeapon(w.Name);
                 container.appendChild(item);
@@ -297,7 +453,7 @@
 
             if (filteredWeapons.length > 50) {
                 const more = document.createElement('div');
-                more.className = 'search-result-item';
+                more.style.padding = '10px 14px';
                 more.style.color = '#94a3b8';
                 more.style.fontStyle = 'italic';
                 more.textContent = `... y ${filteredWeapons.length - 50} más`;
@@ -351,13 +507,10 @@
 
             document.getElementById('detailName').textContent = selectedWeaponName;
 
-            // Renderizar dropdown de entradas
             renderEntrySelector(entries);
 
-            // Obtener la entrada seleccionada
             const weapon = entries[selectedEntryIndex];
 
-            // Obtener armas de la misma categoría para ranking
             let categoryWeapons = [];
             if (weapon.Slot === 'Primary' && window.WARFRAME_PRIMARY_WEAPONS) {
                 categoryWeapons = window.WARFRAME_PRIMARY_WEAPONS.weapons;
@@ -392,7 +545,6 @@
             const statsGrid = document.createElement('div');
             statsGrid.className = 'stats-grid';
 
-            // Daño y Crítico
             const grupoDanio = document.createElement('div');
             grupoDanio.className = 'stat-group';
             grupoDanio.innerHTML = '<h3>Daño y Crítico</h3>';
@@ -413,7 +565,6 @@
             });
             statsGrid.appendChild(grupoDanio);
 
-            // Disparo y Munición
             const grupoDisparo = document.createElement('div');
             grupoDisparo.className = 'stat-group';
             grupoDisparo.innerHTML = '<h3>Disparo y Munición</h3>';
@@ -435,7 +586,6 @@
             });
             statsGrid.appendChild(grupoDisparo);
 
-            // Daños Elementales
             const grupoElemental = document.createElement('div');
             grupoElemental.className = 'stat-group';
             grupoElemental.innerHTML = '<h3>Daños Elementales</h3>';
@@ -463,7 +613,6 @@
             });
             statsGrid.appendChild(grupoElemental);
 
-            // Rendimiento (Fórmulas) con Ranking
             const grupoRendimiento = document.createElement('div');
             grupoRendimiento.className = 'stat-group';
             grupoRendimiento.innerHTML = '<h3>Rendimiento (Fórmulas)</h3>';
@@ -488,7 +637,6 @@
             });
             statsGrid.appendChild(grupoRendimiento);
 
-            // Información General
             const grupoGeneral = document.createElement('div');
             grupoGeneral.className = 'stat-group';
             grupoGeneral.innerHTML = '<h3>Información General</h3>';
@@ -518,8 +666,93 @@
             container.appendChild(statsGrid);
         }
 
-        // Cargar todas las armas al iniciar
+        function showNotFound() {
+            document.getElementById('detailName').textContent = 'Arma no encontrada';
+            document.getElementById('detailSubtitle').textContent = '';
+            const container = document.getElementById('weaponsContainer');
+            container.innerHTML = '<div class="empty"><h2>Arma no encontrada</h2><p>No se pudo localizar el arma solicitada en los datos.</p></div>';
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const weaponName = decodeURIComponent(params.get('weapon') || '');
+        const weaponSlot = params.get('slot') || '';
+
+        if (!weaponName) {
+            showNotFound();
+        } else {
+            let foundWeapon = null;
+            if (window.WARFRAME_PRIMARY_WEAPONS) {
+                foundWeapon = window.WARFRAME_PRIMARY_WEAPONS.weapons.find(w => w.Name === weaponName);
+            }
+            if (!foundWeapon && window.WARFRAME_SECONDARY_WEAPONS) {
+                foundWeapon = window.WARFRAME_SECONDARY_WEAPONS.weapons.find(w => w.Name === weaponName);
+            }
+            if (!foundWeapon && window.WARFRAME_MELEE_WEAPONS) {
+                foundWeapon = window.WARFRAME_MELEE_WEAPONS.weapons.find(w => w.Name === weaponName);
+            }
+
+            if (foundWeapon) {
+                renderEntrySelector([foundWeapon]);
+                selectedWeaponName = foundWeapon.Name;
+                selectedEntryIndex = 0;
+                renderSelectedWeapon();
+            } else {
+                showNotFound();
+            }
+        }
+
         loadAllWeapons();
+    </script>
+
+    <script>
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2 + 1;
+                this.alpha = Math.random() * 0.5 + 0.1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+
+            draw() {
+                ctx.fillStyle = `rgba(0, 212, 255, ${this.alpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
     </script>
 </body>
 </html>

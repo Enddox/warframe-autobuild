@@ -3,18 +3,104 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Warframe Autobuild</title>
+    <title>Warframe Autobuild | Tabla de Armas</title>
     <style>
-        * { box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #0f172a;
-            color: #e2e8f0;
-            margin: 0;
-            padding: 20px;
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        :root {
+            --primary: #00d4ff;
+            --primary-dark: #0099cc;
+            --secondary: #7c3aed;
+            --dark: #0a0a0f;
+            --darker: #050508;
+            --card: #11131c;
+            --card-hover: #161926;
+            --text: #e4e4e7;
+            --text-muted: #9ca3af;
+            --border: #1f2937;
         }
-        h1 { text-align: center; color: #38bdf8; margin-bottom: 30px; }
 
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--darker);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.15;
+        }
+
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 1.2rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(5, 5, 8, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span { color: var(--primary); }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover { color: var(--primary); }
+
+        .nav-btn {
+            background: var(--primary);
+            color: var(--dark);
+            padding: 0.6rem 1.4rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #33e0ff;
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+
+        /* Toolbar styles */
         .toolbar {
             display: flex;
             gap: 12px;
@@ -23,12 +109,14 @@
             flex-wrap: wrap;
             align-items: center;
             position: sticky;
-            top: 0;
-            z-index: 100;
-            background: transparent;
+            top: 70px;
+            z-index: 90;
+            background: rgba(5, 5, 8, 0.9);
             padding: 10px 0;
             border-bottom: none;
+            backdrop-filter: blur(5px);
         }
+
         button {
             background: #1e293b;
             color: #e2e8f0;
@@ -39,6 +127,7 @@
             font-size: 14px;
             transition: all 0.2s;
         }
+
         button:hover { border-color: #38bdf8; color: #38bdf8; }
         button.active {
             background: #38bdf8;
@@ -56,6 +145,7 @@
             border-radius: 6px;
             margin-left: 20px;
         }
+
         .search-box input {
             background: transparent;
             border: none;
@@ -64,6 +154,7 @@
             outline: none;
             min-width: 200px;
         }
+
         .search-box input::placeholder { color: #64748b; }
         .search-box .clear-btn {
             background: none;
@@ -73,6 +164,7 @@
             padding: 4px;
             font-size: 16px;
         }
+
         .search-box .clear-btn:hover { color: #ef4444; }
 
         .toggle-group {
@@ -85,12 +177,14 @@
             border-radius: 6px;
             margin-left: 20px;
         }
+
         .toggle-group label {
             font-size: 13px;
             color: #94a3b8;
             cursor: pointer;
             user-select: none;
         }
+
         .toggle-group input[type="checkbox"] {
             width: 18px;
             height: 18px;
@@ -124,7 +218,7 @@
             text-transform: uppercase;
             letter-spacing: 0.05em;
             position: sticky;
-            top: 0;
+            top: 160px;
             z-index: 10;
             cursor: pointer;
             user-select: none;
@@ -138,6 +232,7 @@
         tr.clickable { cursor: pointer; }
         tr:last-child td { border-bottom: none; }
         .name-cell { font-weight: 600; color: #38bdf8; }
+
         .slot-badge {
             display: inline-block;
             padding: 2px 8px;
@@ -149,11 +244,6 @@
         .slot-primary { background: #3b82f6; color: #ffffff; }
         .slot-secondary { background: #8b5cf6; color: #ffffff; }
         .slot-melee { background: #ef4444; color: #ffffff; }
-        .empty {
-            text-align: center;
-            padding: 40px;
-            color: #64748b;
-        }
 
         .incarnon-badge {
             display: inline-block;
@@ -168,98 +258,70 @@
             margin-left: 6px;
         }
 
-        /* Modal de detalle */
-        .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.85);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
+        .empty {
+            text-align: center;
+            padding: 60px;
+            color: #64748b;
         }
-        .modal {
-            background: #1e293b;
-            border: 1px solid #334155;
-            border-radius: 12px;
-            max-width: 700px;
-            max-height: 90vh;
-            overflow-y: auto;
-            position: relative;
+
+        .footer {
+            padding: 60px 5% 40px;
+            border-top: 1px solid var(--border);
+            background: var(--darker);
+            margin-top: 2rem;
         }
-        .modal-close {
-            position: absolute;
-            top: 12px; right: 16px;
-            background: none;
-            border: none;
-            color: #94a3b8;
-            font-size: 24px;
-            cursor: pointer;
-            line-height: 1;
-        }
-        .modal-close:hover { color: #e2e8f0; }
-        .modal-header {
-            padding: 20px 24px;
-            border-bottom: 1px solid #334155;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .modal-title {
-            font-size: 20px;
-            color: #38bdf8;
-            margin: 0;
-        }
-        .modal-subtitle {
-            font-size: 13px;
-            color: #94a3b8;
-            margin: 4px 0 0 0;
-        }
-        .modal-body {
-            padding: 24px;
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            margin-bottom: 3rem;
         }
-        .stat-group {
-            background: #0f172a;
-            border-radius: 8px;
-            padding: 16px;
-            border: 1px solid #334155;
+
+        .footer-section h4 {
+            color: var(--text);
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
         }
-        .stat-group h3 {
-            margin: 0 0 12px 0;
-            font-size: 14px;
-            color: #94a3b8;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            border-bottom: 1px solid #334155;
-            padding-bottom: 8px;
+
+        .footer-section p, .footer-section a {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.8;
+            text-decoration: none;
         }
-        .stat-row {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-            font-size: 14px;
+
+        .footer-section a:hover { color: var(--primary); }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 3rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.85rem;
         }
-        .stat-label { color: #64748b; }
-        .stat-value { color: #e2e8f0; font-weight: 600; }
-        .stat-value.highlight { color: #38bdf8; }
-        .stat-value.incarnon { color: #c084fc; }
 
         @media (max-width: 768px) {
-            table { font-size: 12px; }
-            th, td { padding: 6px 8px; }
-            .toolbar { flex-direction: column; align-items: stretch; }
-            .search-box { margin-left: 0; margin-top: 10px; width: 100%; justify-content: center; }
-            .search-box input { min-width: unset; flex: 1; }
-            .toggle-group { margin-left: 0; margin-top: 10px; justify-content: center; width: 100%; }
+            .navbar { padding: 1rem 5%; }
+            .toolbar { top: 70px; }
+            .hero-stats { flex-direction: column; align-items: center; gap: 1rem; }
         }
     </style>
 </head>
 <body>
-    <h1>Autobuild de Warframe</h1>
+
+    <canvas class="bg-canvas" id="bgCanvas"></canvas>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">WARFRAME <span>AUTOBUILD</span></a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="detail.html">Detalle de Armas</a>
+        </div>
+        <a href="index.html" class="nav-btn">Volver al Inicio</a>
+    </nav>
 
     <div class="toolbar">
         <button type="button" id="btnPrimary" class="active" onclick="loadWeapons('primary')">Armas Primarias</button>
@@ -282,11 +344,30 @@
         </div>
     </div>
 
-    <div class="info" id="info">450 armas primarias cargadas.</div>
+    <div class="info" id="info">450 armas primarias cargadas (38 Incarnon).</div>
 
     <div id="tableContainer"></div>
 
-    <!-- Datos de armas descargados de la WARFRAME Wiki -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Warframe Autobuild</h4>
+                <p>Herramienta de análisis de armas para WARFRAME creada con datos de la WARFRAME Wiki.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Datos</h4>
+                <p>Estadísticas extraídas directamente de <strong>Module:Weapons/csv</strong> de la wiki oficial.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Navegación</h4>
+                <p><a href="index.html">Home</a><br><a href="detail.html">Buscar Detalle</a></p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Warframe Autobuild. Hecho para la comunidad de Warframe.
+        </div>
+    </footer>
+
     <script src="data/primary_weapons.js"></script>
     <script src="data/secondary_weapons.js"></script>
     <script src="data/melee_weapons.js"></script>
@@ -300,29 +381,29 @@
             { key: 'BaseDamage', label: 'Daño Base', width: '80px', type: 'number', group: 'normal', tooltip: 'Daño base del arma antes de modificadores.' },
             { key: 'CritChance', label: 'Crítico %', width: '70px', type: 'number', group: 'normal', tooltip: 'Probabilidad de golpe crítico (0.08 = 8%).' },
             { key: 'CritMultiplier', label: 'Mult. Crítico', width: '80px', type: 'number', group: 'normal', tooltip: 'Multiplicador de daño cuando ocurre un crítico (2.0 = 2x).' },
-            { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number', group: 'normal', tooltip: 'Probabilidad de aplicar efecto de estado (0.20 = 20%).' },
-            { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number', group: 'normal', tooltip: 'Disparos por segundo del arma.' },
-            { key: 'Reload', label: 'Recarga', width: '70px', type: 'number', group: 'normal', tooltip: 'Tiempo en segundos para recargar el cargador.' },
-            { key: 'Magazine', label: 'Cargador', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad de balas en el cargador antes de recargar.' },
-            { key: 'AmmoMax', label: 'Mun. Máx.', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad máxima de munición que puedes llevar.' },
-            { key: 'Introduced', label: 'Introducida', width: '100px', type: 'text', group: 'normal', tooltip: 'Actualización en la que se introdujo el arma.' },
             { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number', group: 'formula', tooltip: '1 + CC × (CM − 1). Representa el multiplicador promedio de daño considerando la probabilidad y multiplicador de crítico.' },
             { key: 'ExpectedDamage', label: 'Daño Esperado', width: '110px', type: 'number', group: 'formula', tooltip: 'TotalDamage × CE (Efectividad Crítica). Daño promedio por disparo incluyendo críticos.' },
             { key: 'ExpectedDPS', label: 'Expected DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'Daño Esperado × EffectiveFireRate. Daño promedio por segundo considerando críticos y cadencia efectiva.' },
             { key: 'BaseDPS', label: 'Base DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'TotalDamage × EffectiveFireRate. Daño base por segundo sin considerar críticos.' },
             { key: 'CritDPSBonus', label: 'Critical DPS Bonus', width: '110px', type: 'number', group: 'formula', tooltip: 'TotalDamage × CC × (CM − 1) × EffectiveFireRate. Daño adicional por segundo gracias a los críticos.' },
+            { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number', group: 'normal', tooltip: 'Probabilidad de aplicar efecto de estado (0.20 = 20%).' },
             { key: 'StatusProcsPS', label: 'Status Procs/s', width: '100px', type: 'number', group: 'formula', tooltip: 'AvgProcCount × EffectiveFireRate. Número de efectos de estado aplicados por segundo.' },
+            { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number', group: 'normal', tooltip: 'Disparos por segundo del arma.' },
             { key: 'BurstDPS', label: 'Burst DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × EffectiveFireRate. Daño por segundo en ráfaga considerando daño promedio por disparo.' },
+            { key: 'Reload', label: 'Recarga', width: '70px', type: 'number', group: 'normal', tooltip: 'Tiempo en segundos para recargar el cargador.' },
             { key: 'SustainedDPS', label: 'Sustained DPS', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × Magazine / (Magazine / EffectiveFireRate + Reload). Daño promedio por segundo considerando recargas.' },
+            { key: 'Magazine', label: 'Cargador', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad de balas en el cargador antes de recargar.' },
             { key: 'MagazineDmg', label: 'Magazine Damage', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × Magazine. Daño total que puedes infligir con un cargador lleno.' },
+            { key: 'AmmoMax', label: 'Mun. Máx.', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad máxima de munición que puedes llevar.' },
             { key: 'LifetimeDmg', label: 'Lifetime Damage', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × (AmmoMax + Magazine) / AmmoCost. Daño total posible con toda tu munición disponible.' },
+            { key: 'Introduced', label: 'Introducida', width: '100px', type: 'text', group: 'normal', tooltip: 'Actualización en la que se introdujo el arma.' },
             { key: 'CombinedDPS', label: 'Combined DPS', width: '100px', type: 'number', group: 'formula', tooltip: '(Direct Damage + Critical Damage + Status Damage + Additional Damage) / totalTime. Daño combinado total por segundo usando la función calculateCombinedDPS.' },
         ];
 
         const ADVANCED_BASE_COLUMNS = ['Name', 'Slot', 'Class', 'Trigger'];
 
         let currentData = null;
-        let currentMode = null; // 'primary', 'secondary', 'melee'
+        let currentMode = null;
         let showOnlyIncarnon = false;
         let advancedMode = false;
         let searchTerm = '';
@@ -674,7 +755,7 @@
                     } else if (col.key === 'CritDPSBonus') {
                         const tdmg2 = parseFloat(weapon.TotalDamage || '0');
                         const cc2 = parseFloat(weapon.CritChance || '0');
-                        const cm2 = parseFloat(weapon.CritMultiplier || '1');
+                        const cm2 = parseFloat(weapon.CritMultiplier || '0');
                         const efr2 = parseFloat(weapon.EffectiveFireRate || '0');
                         td.textContent = isNaN(tdmg2) || isNaN(cc2) || isNaN(cm2) || isNaN(efr2)
                             ? '-'
@@ -766,7 +847,6 @@
             renderTable(filtered);
         }
 
-        // Redirigir a página de detalle completa
         function showDetail(weapon) {
             const slot = weapon.Slot || 'primary';
             const name = encodeURIComponent(weapon.Name || '');
@@ -774,7 +854,58 @@
         }
 
         // Cargar secundarias por defecto
-        loadWeapons('primary');
+        loadWeapons('secondary');
+    </script>
+
+    <script>
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2 + 1;
+                this.alpha = Math.random() * 0.5 + 0.1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+
+            draw() {
+                ctx.fillStyle = `rgba(0, 212, 255, ${this.alpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
     </script>
 </body>
 </html>
