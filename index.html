@@ -172,6 +172,7 @@
             { key: 'BaseDamage', label: 'Daño Base', width: '80px', type: 'number' },
             { key: 'CritChance', label: 'Crítico %', width: '70px', type: 'number' },
             { key: 'CritMultiplier', label: 'Mult. Crítico', width: '80px', type: 'number' },
+            { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number' },
             { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number' },
             { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number' },
             { key: 'Reload', label: 'Recarga', width: '70px', type: 'number' },
@@ -270,13 +271,23 @@
             return String(value).toLowerCase();
         }
 
+        function getSortValue(weapon, col) {
+            // Columnas calculadas que no existen en los datos brutos
+            if (col.key === 'CritEffectiveness') {
+                const cc = parseFloat(weapon.CritChance || '0');
+                const cm = parseFloat(weapon.CritMultiplier || '1');
+                return 1 + cc * (cm - 1);
+            }
+            return parseValue(weapon[col.key], col.type);
+        }
+
         function sortData(data, key, dir) {
             const col = COLUMNS.find(c => c.key === key);
             if (!col) return data;
 
             return [...data].sort((a, b) => {
-                const va = parseValue(a[key], col.type);
-                const vb = parseValue(b[key], col.type);
+                const va = getSortValue(a, col);
+                const vb = getSortValue(b, col);
                 if (va < vb) return dir === 'asc' ? -1 : 1;
                 if (va > vb) return dir === 'asc' ? 1 : -1;
                 return 0;
@@ -339,6 +350,15 @@
                     if (col.key === 'Slot') {
                         const sourceSlot = weapon.Slot || '';
                         td.innerHTML = `<span class="slot-badge ${getSlotBadgeClass(sourceSlot)}">${sourceSlot}</span>`;
+                    } else if (col.key === 'CritEffectiveness') {
+                        // Calcular: 1 + critChance * (critMultiplier - 1)
+                        const cc = parseFloat(weapon.CritChance || '0');
+                        const cm = parseFloat(weapon.CritMultiplier || '1');
+                        const eff = 1 + cc * (cm - 1);
+                        const pct = Math.round(eff * 100);
+                        td.textContent = isNaN(pct) ? '-' : pct + '%';
+                        // Guardar valor real para sort
+                        td.dataset.sortValue = eff;
                     } else {
                         // Formateo visual: CritChance -> 50%, CritMultiplier -> 3x
                         if (col.key === 'CritChance' && rawValue !== '-') {
