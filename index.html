@@ -199,6 +199,7 @@
             { key: 'SustainedDPS', label: 'Sustained DPS', width: '110px', type: 'number', group: 'formula' },
             { key: 'MagazineDmg', label: 'Magazine Damage', width: '110px', type: 'number', group: 'formula' },
             { key: 'LifetimeDmg', label: 'Lifetime Damage', width: '110px', type: 'number', group: 'formula' },
+            { key: 'CombinedDPS', label: 'Combined DPS', width: '100px', type: 'number', group: 'formula' },
         ];
 
         let currentData = null;
@@ -365,6 +366,16 @@
                 const mag = parseFloat(weapon.Magazine || '0');
                 const ammocost = parseFloat(weapon.AmmoCost || '1');
                 return ammocost === 0 ? 0 : asd * (ammomax + mag) / ammocost;
+            }
+            if (col.key === 'CombinedDPS') {
+                const dd = parseFloat(weapon.TotalDamage || '0');
+                const cc = parseFloat(weapon.CritChance || '0');
+                const cm = parseFloat(weapon.CritMultiplier || '1');
+                const cdmg = dd * cc * (cm - 1);
+                const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                const totalTime = efr > 0 ? 1 / efr : 1;
+                const totalDamage = dd + cdmg;
+                return totalDamage / totalTime;
             }
             return parseValue(weapon[col.key], col.type);
         }
@@ -539,6 +550,26 @@
                             ? '-'
                             : Math.round(asd4 * (ammomax + mag3) / ammocost);
                         td.dataset.sortValue = ammocost === 0 ? 0 : asd4 * (ammomax + mag3) / ammocost;
+                    } else if (col.key === 'CombinedDPS') {
+                        // calculateCombinedDPS({ directDamage, criticalDamage, statusDamage, additionalDamage, totalTime })
+                        // Mapping a datos de la wiki:
+                        // directDamage = TotalDamage
+                        // criticalDamage = TotalDamage * CC * (CM - 1)
+                        // statusDamage = 0 (no hay dato de daño por estado específico)
+                        // additionalDamage = 0
+                        // totalTime = 1 / EffectiveFireRate (tiempo entre disparos -> DPS por segundo)
+                        const dd = parseFloat(weapon.TotalDamage || '0');
+                        const cc = parseFloat(weapon.CritChance || '0');
+                        const cm = parseFloat(weapon.CritMultiplier || '1');
+                        const cdmg = dd * cc * (cm - 1);
+                        const sdmg = 0;
+                        const admg = 0;
+                        const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                        const totalTime = efr > 0 ? 1 / efr : 1;
+                        const totalDamage = dd + cdmg + sdmg + admg;
+                        const result = totalDamage / totalTime;
+                        td.textContent = isNaN(result) ? '-' : Math.round(result);
+                        td.dataset.sortValue = result;
                     } else {
                         // Formateo visual: CritChance -> 50%, CritMultiplier -> 3x
                         if (col.key === 'CritChance' && rawValue !== '-') {
