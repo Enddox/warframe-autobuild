@@ -280,10 +280,11 @@
                 return 1 + cc * (cm - 1);
             }
             if (col.key === 'ExpectedDamage') {
-                const bd = parseFloat(weapon.BaseDamage || '0');
+                const tdmg = parseFloat(weapon.TotalDamage || '0');
                 const cc = parseFloat(weapon.CritChance || '0');
                 const cm = parseFloat(weapon.CritMultiplier || '1');
-                return bd * (1 + cc * (cm - 1));
+                const ce = 1 + cc * (cm - 1);
+                return tdmg * ce;
             }
             return parseValue(weapon[col.key], col.type);
         }
@@ -366,11 +367,12 @@
                         td.textContent = isNaN(pct) ? '-' : pct + '%';
                         td.dataset.sortValue = eff;
                     } else if (col.key === 'ExpectedDamage') {
-                        // Calcular: baseDamage * (1 + critChance * (critMultiplier - 1))
-                        const bd = parseFloat(weapon.BaseDamage || '0');
+                        // Calcular: TotalDamage * CE, donde CE = 1 + critChance * (critMultiplier - 1)
+                        const tdmg = parseFloat(weapon.TotalDamage || '0');
                         const cc = parseFloat(weapon.CritChance || '0');
                         const cm = parseFloat(weapon.CritMultiplier || '1');
-                        const expected = bd * (1 + cc * (cm - 1));
+                        const ce = 1 + cc * (cm - 1);
+                        const expected = tdmg * ce;
                         td.textContent = isNaN(expected) ? '-' : Math.round(expected);
                         td.dataset.sortValue = expected;
                     } else {
