@@ -173,6 +173,7 @@
             { key: 'CritChance', label: 'Crítico %', width: '70px', type: 'number' },
             { key: 'CritMultiplier', label: 'Mult. Crítico', width: '80px', type: 'number' },
             { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number' },
+            { key: 'ExpectedDamage', label: 'Daño Esperado', width: '110px', type: 'number' },
             { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number' },
             { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number' },
             { key: 'Reload', label: 'Recarga', width: '70px', type: 'number' },
@@ -278,6 +279,12 @@
                 const cm = parseFloat(weapon.CritMultiplier || '1');
                 return 1 + cc * (cm - 1);
             }
+            if (col.key === 'ExpectedDamage') {
+                const bd = parseFloat(weapon.BaseDamage || '0');
+                const cc = parseFloat(weapon.CritChance || '0');
+                const cm = parseFloat(weapon.CritMultiplier || '1');
+                return bd * (1 + cc * (cm - 1));
+            }
             return parseValue(weapon[col.key], col.type);
         }
 
@@ -357,8 +364,15 @@
                         const eff = 1 + cc * (cm - 1);
                         const pct = Math.round(eff * 100);
                         td.textContent = isNaN(pct) ? '-' : pct + '%';
-                        // Guardar valor real para sort
                         td.dataset.sortValue = eff;
+                    } else if (col.key === 'ExpectedDamage') {
+                        // Calcular: baseDamage * (1 + critChance * (critMultiplier - 1))
+                        const bd = parseFloat(weapon.BaseDamage || '0');
+                        const cc = parseFloat(weapon.CritChance || '0');
+                        const cm = parseFloat(weapon.CritMultiplier || '1');
+                        const expected = bd * (1 + cc * (cm - 1));
+                        td.textContent = isNaN(expected) ? '-' : Math.round(expected);
+                        td.dataset.sortValue = expected;
                     } else {
                         // Formateo visual: CritChance -> 50%, CritMultiplier -> 3x
                         if (col.key === 'CritChance' && rawValue !== '-') {
