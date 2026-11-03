@@ -22,6 +22,12 @@
             margin-bottom: 20px;
             flex-wrap: wrap;
             align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #0f172a;
+            padding: 10px 0;
+            border-bottom: 1px solid #334155;
         }
         button {
             background: #1e293b;
@@ -327,9 +333,13 @@
             }
         }
 
+        const ADVANCED_BASE_COLUMNS = ['Name', 'Slot', 'Class', 'Trigger'];
+
         function getVisibleColumns() {
             return COLUMNS.filter(col => {
-                if (advancedMode) return col.group === 'formula';
+                if (advancedMode) {
+                    return col.group === 'formula' || ADVANCED_BASE_COLUMNS.includes(col.key);
+                }
                 return col.group === 'normal';
             });
         }
