@@ -191,6 +191,14 @@
             { key: 'Introduced', label: 'Introducida', width: '100px', type: 'text', group: 'normal' },
             { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number', group: 'formula' },
             { key: 'ExpectedDamage', label: 'Daño Esperado', width: '110px', type: 'number', group: 'formula' },
+            { key: 'ExpectedDPS', label: 'Expected DPS', width: '100px', type: 'number', group: 'formula' },
+            { key: 'BaseDPS', label: 'Base DPS', width: '100px', type: 'number', group: 'formula' },
+            { key: 'CritDPSBonus', label: 'Critical DPS Bonus', width: '110px', type: 'number', group: 'formula' },
+            { key: 'StatusProcsPS', label: 'Status Procs/s', width: '100px', type: 'number', group: 'formula' },
+            { key: 'BurstDPS', label: 'Burst DPS', width: '100px', type: 'number', group: 'formula' },
+            { key: 'SustainedDPS', label: 'Sustained DPS', width: '110px', type: 'number', group: 'formula' },
+            { key: 'MagazineDmg', label: 'Magazine Damage', width: '110px', type: 'number', group: 'formula' },
+            { key: 'LifetimeDmg', label: 'Lifetime Damage', width: '110px', type: 'number', group: 'formula' },
         ];
 
         let currentData = null;
@@ -308,6 +316,56 @@
                 const ce = 1 + cc * (cm - 1);
                 return tdmg * ce;
             }
+            if (col.key === 'ExpectedDPS') {
+                const tdmg = parseFloat(weapon.TotalDamage || '0');
+                const cc = parseFloat(weapon.CritChance || '0');
+                const cm = parseFloat(weapon.CritMultiplier || '1');
+                const ce = 1 + cc * (cm - 1);
+                const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                return tdmg * ce * efr;
+            }
+            if (col.key === 'BaseDPS') {
+                const tdmg = parseFloat(weapon.TotalDamage || '0');
+                const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                return tdmg * efr;
+            }
+            if (col.key === 'CritDPSBonus') {
+                const tdmg = parseFloat(weapon.TotalDamage || '0');
+                const cc = parseFloat(weapon.CritChance || '0');
+                const cm = parseFloat(weapon.CritMultiplier || '1');
+                const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                return tdmg * cc * (cm - 1) * efr;
+            }
+            if (col.key === 'StatusProcsPS') {
+                const apc = parseFloat(weapon.AvgProcCount || '0');
+                const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                return apc * efr;
+            }
+            if (col.key === 'BurstDPS') {
+                const asd = parseFloat(weapon.AvgShotDmg || '0');
+                const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                return asd * efr;
+            }
+            if (col.key === 'SustainedDPS') {
+                const asd = parseFloat(weapon.AvgShotDmg || '0');
+                const mag = parseFloat(weapon.Magazine || '0');
+                const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                const rel = parseFloat(weapon.Reload || '0');
+                const denom = mag / efr + rel;
+                return denom === 0 ? 0 : asd * mag / denom;
+            }
+            if (col.key === 'MagazineDmg') {
+                const asd = parseFloat(weapon.AvgShotDmg || '0');
+                const mag = parseFloat(weapon.Magazine || '0');
+                return asd * mag;
+            }
+            if (col.key === 'LifetimeDmg') {
+                const asd = parseFloat(weapon.AvgShotDmg || '0');
+                const ammomax = parseFloat(weapon.AmmoMax || '0');
+                const mag = parseFloat(weapon.Magazine || '0');
+                const ammocost = parseFloat(weapon.AmmoCost || '1');
+                return ammocost === 0 ? 0 : asd * (ammomax + mag) / ammocost;
+            }
             return parseValue(weapon[col.key], col.type);
         }
 
@@ -416,6 +474,71 @@
                         const expected = tdmg * ce;
                         td.textContent = isNaN(expected) ? '-' : Math.round(expected);
                         td.dataset.sortValue = expected;
+                    } else if (col.key === 'ExpectedDPS') {
+                        // ExpectedDamage * EffectiveFireRate
+                        const tdmg = parseFloat(weapon.TotalDamage || '0');
+                        const cc = parseFloat(weapon.CritChance || '0');
+                        const cm = parseFloat(weapon.CritMultiplier || '1');
+                        const ce = 1 + cc * (cm - 1);
+                        const expected = tdmg * ce;
+                        const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                        td.textContent = isNaN(expected) || isNaN(efr) ? '-' : Math.round(expected * efr);
+                        td.dataset.sortValue = expected * efr;
+                    } else if (col.key === 'BaseDPS') {
+                        // TotalDamage * EffectiveFireRate
+                        const tdmg = parseFloat(weapon.TotalDamage || '0');
+                        const efr = parseFloat(weapon.EffectiveFireRate || '0');
+                        td.textContent = isNaN(tdmg) || isNaN(efr) ? '-' : Math.round(tdmg * efr);
+                        td.dataset.sortValue = tdmg * efr;
+                    } else if (col.key === 'CritDPSBonus') {
+                        // TotalDamage * CC * (CM - 1) * EffectiveFireRate
+                        const tdmg2 = parseFloat(weapon.TotalDamage || '0');
+                        const cc2 = parseFloat(weapon.CritChance || '0');
+                        const cm2 = parseFloat(weapon.CritMultiplier || '1');
+                        const efr2 = parseFloat(weapon.EffectiveFireRate || '0');
+                        td.textContent = isNaN(tdmg2) || isNaN(cc2) || isNaN(cm2) || isNaN(efr2)
+                            ? '-'
+                            : Math.round(tdmg2 * cc2 * (cm2 - 1) * efr2);
+                        td.dataset.sortValue = tdmg2 * cc2 * (cm2 - 1) * efr2;
+                    } else if (col.key === 'StatusProcsPS') {
+                        // AvgProcCount * EffectiveFireRate
+                        const apc = parseFloat(weapon.AvgProcCount || '0');
+                        const efr3 = parseFloat(weapon.EffectiveFireRate || '0');
+                        td.textContent = isNaN(apc) || isNaN(efr3) ? '-' : (apc * efr3).toFixed(2);
+                        td.dataset.sortValue = apc * efr3;
+                    } else if (col.key === 'BurstDPS') {
+                        // AvgShotDmg * EffectiveFireRate
+                        const asd = parseFloat(weapon.AvgShotDmg || '0');
+                        const efr4 = parseFloat(weapon.EffectiveFireRate || '0');
+                        td.textContent = isNaN(asd) || isNaN(efr4) ? '-' : Math.round(asd * efr4);
+                        td.dataset.sortValue = asd * efr4;
+                    } else if (col.key === 'SustainedDPS') {
+                        // AvgShotDmg * Magazine / (Magazine / EffectiveFireRate + Reload)
+                        const asd2 = parseFloat(weapon.AvgShotDmg || '0');
+                        const mag = parseFloat(weapon.Magazine || '0');
+                        const efr5 = parseFloat(weapon.EffectiveFireRate || '0');
+                        const rel = parseFloat(weapon.Reload || '0');
+                        const denom = mag / efr5 + rel;
+                        td.textContent = isNaN(asd2) || isNaN(mag) || isNaN(efr5) || isNaN(rel) || denom === 0
+                            ? '-'
+                            : Math.round(asd2 * mag / denom);
+                        td.dataset.sortValue = denom === 0 ? 0 : asd2 * mag / denom;
+                    } else if (col.key === 'MagazineDmg') {
+                        // AvgShotDmg * Magazine
+                        const asd3 = parseFloat(weapon.AvgShotDmg || '0');
+                        const mag2 = parseFloat(weapon.Magazine || '0');
+                        td.textContent = isNaN(asd3) || isNaN(mag2) ? '-' : Math.round(asd3 * mag2);
+                        td.dataset.sortValue = asd3 * mag2;
+                    } else if (col.key === 'LifetimeDmg') {
+                        // AvgShotDmg * (AmmoMax + Magazine) / AmmoCost
+                        const asd4 = parseFloat(weapon.AvgShotDmg || '0');
+                        const ammomax = parseFloat(weapon.AmmoMax || '0');
+                        const mag3 = parseFloat(weapon.Magazine || '0');
+                        const ammocost = parseFloat(weapon.AmmoCost || '1');
+                        td.textContent = isNaN(asd4) || isNaN(ammomax) || isNaN(mag3) || ammocost === 0
+                            ? '-'
+                            : Math.round(asd4 * (ammomax + mag3) / ammocost);
+                        td.dataset.sortValue = ammocost === 0 ? 0 : asd4 * (ammomax + mag3) / ammocost;
                     } else {
                         // Formateo visual: CritChance -> 50%, CritMultiplier -> 3x
                         if (col.key === 'CritChance' && rawValue !== '-') {
