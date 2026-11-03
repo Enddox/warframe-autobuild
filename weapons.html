@@ -1,155 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
-<title>Warframe Autobuild - Tabla de Armas</title>
-<style>
-body { font-family: "Verdana", Arial, sans-serif; background: #050508; color: #e4e4e7; margin: 0; padding: 0; overflow-x: hidden; padding-top: 70px; }
-.light-mode { background: #ffffff; color: #000000; }
-.light-mode a { color: #0000ee; }
-.dark-mode { background: #050508; color: #e4e4e7; }
-.dark-mode a { color: #00d4ff; }
-.fl-toggle {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  background: #00d4ff;
-  color: #000;
-  border: 2px solid #000;
-  padding: 8px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: bold;
-  z-index: 999;
-  font-family: Arial;
-}
-.dark-mode .fl-toggle { background: #c084fc; color: #000; border: 2px solid #000; }
-.light-mode .fl-toggle { background: #c0c0c0; color: #000; border: 2px solid #fff; }
-.navbar {
-  position: fixed; top: 0; left: 0; width: 100%; padding: 1rem 5%;
-  display: flex; justify-content: space-between; align-items: center;
-  background: rgba(5, 5, 8, 0.8); backdrop-filter: blur(10px); border-bottom: 1px solid #1f2937;
-  z-index: 100; height: 70px;
-}
-.logo { font-size: 1.5rem; font-weight: 800; color: #e4e4e7; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; letter-spacing: -0.5px; }
-.logo span { color: #00d4ff; }
-.nav-links { display: flex; gap: 2rem; align-items: center; }
-.nav-links a { color: #9ca3af; text-decoration: none; font-weight: 500; font-size: 0.95rem; transition: color 0.3s; }
-.nav-links a:hover { color: #00d4ff; }
-.nav-btn { background: #00d4ff; color: #050508; padding: 0.6rem 1.4rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.9rem; transition: all 0.3s; }
-.nav-btn:hover { background: #33e0ff; }
-.light-mode .nav-btn { background: #c0c0c0; color: #000; border: 2px outset #e0e0e0; }
-.light-mode .nav-btn:hover { background: #e0e0e0; border-color: #0000ff; }
-
-.toolbar {
-  display: flex; gap: 12px; justify-content: center; margin-bottom: 20px;
-  flex-wrap: wrap; align-items: center; position: sticky; top: 70px; z-index: 90;
-  background: rgba(5, 5, 8, 0.9); padding: 10px 0; backdrop-filter: blur(5px);
-}
-button {
-  background: #1e293b; color: #e2e8f0; border: 1px solid #475569; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 14px; transition: all 0.2s;
-}
-button:hover { border-color: #38bdf8; color: #38bdf8; }
-button.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
-.search-box { display: flex; align-items: center; gap: 8px; background: #1e293b; border: 1px solid #475569; padding: 8px 12px; border-radius: 4px; margin-left: 20px; }
-.search-box input { background: transparent; border: none; color: #e2e8f0; font-size: 14px; outline: none; min-width: 200px; }
-.search-box input::placeholder { color: #64748b; }
-.search-box .clear-btn { background: none; border: none; color: #94a3b8; cursor: pointer; padding: 4px; font-size: 16px; }
-.search-box .clear-btn:hover { color: #ef4444; }
-.toggle-group { display: flex; align-items: center; gap: 8px; background: #1e293b; border: 1px solid #475569; padding: 6px 12px; border-radius: 4px; margin-left: 20px; }
-.toggle-group label { font-size: 13px; color: #94a3b8; cursor: pointer; user-select: none; }
-.toggle-group input[type="checkbox"] { width: 18px; height: 18px; accent-color: #c084fc; }
-.info { text-align: center; margin-bottom: 20px; color: #94a3b8; font-size: 14px; }
-
-.table-wrapper { width: 100%; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.3); background: #1e293b; max-height: calc(100vh - 220px); overflow-y: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #334155; }
-th { background: #0f172a; color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; position: sticky; top: 0; z-index: 10; cursor: pointer; user-select: none; }
-th.sortable:hover { color: #38bdf8; }
-th.sortable::after { content: ' ↕'; font-size: 10px; opacity: 0.4; }
-th.sort-active { color: #38bdf8; }
-th.sort-asc::after { content: ' ▲'; opacity: 1; color: #38bdf8; }
-th.sort-desc::after { content: ' ▼'; opacity: 1; color: #38bdf8; }
-tr:hover { background: #334155; }
-tr.clickable { cursor: pointer; }
-tr:last-child td { border-bottom: none; }
-.name-cell { font-weight: 600; color: #38bdf8; }
-
-.slot-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: 600; }
-.slot-primary { background: #3b82f6; color: #ffffff; }
-.slot-secondary { background: #8b5cf6; color: #ffffff; }
-.slot-melee { background: #ef4444; color: #ffffff; }
-
-.incarnon-badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: #c084fc; color: #0f172a; margin-left: 6px; }
-
-.empty { text-align: center; padding: 60px; color: #64748b; }
-
-.footer { padding: 60px 5% 40px; border-top: 1px solid #1f2937; background: #050508; margin-top: 2rem; }
-.footer-content { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 3rem; margin-bottom: 3rem; }
-.footer-section h4 { color: #00d4ff; margin-bottom: 1.5rem; font-size: 1.1rem; }
-.footer-section p, .footer-section a { color: #9ca3af; font-size: 0.9rem; line-height: 1.8; text-decoration: none; }
-.footer-section a:hover { color: #00d4ff; }
-.footer-bottom { text-align: center; padding-top: 3rem; border-top: 1px solid #1f2937; color: #94a3b8; font-size: 0.85rem; }
-
-@media (max-width: 768px) { .navbar { padding: 1rem 5%; } .toolbar { top: 70px; } .table-wrapper { max-height: calc(100vh - 200px); } }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warframe Autobuild | Tabla de Armas</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body class="dark-mode" id="body">
 
-<canvas class="bg-canvas" id="bgCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;opacity:0.15;"></canvas>
+<canvas class="bg-canvas" id="bgCanvas"></canvas>
 
 <nav class="navbar">
-  <a href="index.html" class="logo">WARFRAME <span>AUTOBUILD</span></a>
-  <div class="nav-links">
-    <a href="index.html">Home</a>
-    <a href="detail.html">Detalle de Armas</a>
-    <a href="build.html">Autobuild de Mods</a>
-  </div>
-  <a href="index.html" class="nav-btn">Volver al Inicio</a>
+    <a href="index.html" class="logo">WARFRAME <span>AUTOBUILD</span></a>
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="detail.html">Detalle de Armas</a>
+        <a href="build.html">Autobuild de Mods</a>
+    </div>
+    <a href="index.html" class="nav-btn">Volver al Inicio</a>
 </nav>
 
 <div class="toolbar">
-  <button type="button" id="btnPrimary" class="active" onclick="loadWeapons('primary')">Armas Primarias</button>
-  <button type="button" id="btnSecondary" onclick="loadWeapons('secondary')">Armas Secundarias</button>
-  <button type="button" id="btnMelee" onclick="loadWeapons('melee')">Armas Melee</button>
+    <button type="button" id="btnPrimary" class="active" onclick="loadWeapons('primary')">Armas Primarias</button>
+    <button type="button" id="btnSecondary" onclick="loadWeapons('secondary')">Armas Secundarias</button>
+    <button type="button" id="btnMelee" onclick="loadWeapons('melee')">Armas Melee</button>
 
-  <div class="search-box">
-    <input type="text" id="searchInput" placeholder="Buscar arma por nombre..." oninput="filterByName()">
-    <button type="button" class="clear-btn" onclick="clearSearch()" title="Limpiar búsqueda">×</button>
-  </div>
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Buscar arma por nombre..." oninput="filterByName()">
+        <button type="button" class="clear-btn" onclick="clearSearch()" title="Limpiar búsqueda">×</button>
+    </div>
 
-  <div class="toggle-group">
-    <input type="checkbox" id="toggleIncarnon" onchange="toggleIncarnon()">
-    <label for="toggleIncarnon">Solo Incarnon</label>
-  </div>
+    <div class="toggle-group">
+        <input type="checkbox" id="toggleIncarnon" onchange="toggleIncarnon()">
+        <label for="toggleIncarnon">Solo Incarnon</label>
+    </div>
 
-  <div class="toggle-group">
-    <input type="checkbox" id="toggleAdvanced" onchange="toggleAdvanced()">
-    <label for="toggleAdvanced">Modo Avanzado Teorico</label>
-  </div>
+    <div class="toggle-group">
+        <input type="checkbox" id="toggleAdvanced" onchange="toggleAdvanced()">
+        <label for="toggleAdvanced">Modo Avanzado Teorico</label>
+    </div>
 </div>
 
 <div class="info" id="info">450 armas primarias cargadas (38 Incarnon).</div>
 
 <div class="table-wrapper">
-  <div id="tableContainer"></div>
+    <div id="tableContainer"></div>
 </div>
 
 <footer class="footer">
-  <div class="footer-content">
-    <div class="footer-section">
-      <h4>Warframe Autobuild</h4>
-      <p>Herramienta de análisis de armas para WARFRAME creada con datos de la WARFRAME Wiki.</p>
+    <div class="footer-content">
+        <div class="footer-section">
+            <h4>Warframe Autobuild</h4>
+            <p>Herramienta de análisis de armas para WARFRAME creada con datos de la WARFRAME Wiki.</p>
+        </div>
+        <div class="footer-section">
+            <h4>Datos</h4>
+            <p>Estadísticas extraídas directamente de <strong>Module:Weapons/csv</strong> de la wiki oficial.</p>
+        </div>
+        <div class="footer-section">
+            <h4>Navegación</h4>
+            <p><a href="index.html">Home</a><br><a href="detail.html">Buscar Detalle</a></p>
+        </div>
     </div>
-    <div class="footer-section">
-      <h4>Datos</h4>
-      <p>Estadísticas extraídas directamente de <strong>Module:Weapons/csv</strong> de la wiki oficial.</p>
-    </div>
-    <div class="footer-section">
-      <h4>Navegación</h4>
-      <p><a href="index.html">Home</a><br><a href="detail.html">Buscar Detalle</a></p>
-    </div>
-  </div>
-  <div class="footer-bottom">© 2026 Warframe Autobuild. Hecho para la comunidad de Warframe.</div>
+    <div class="footer-bottom">© 2026 Warframe Autobuild. Hecho para la comunidad de Warframe.</div>
 </footer>
 
 <script src="data/primary_weapons.js"></script>
@@ -158,95 +71,262 @@ tr:last-child td { border-bottom: none; }
 
 <script>
 const COLUMNS = [
-  { key: 'Name', label: 'Nombre', width: '200px', type: 'text', group: 'normal', tooltip: 'Nombre del arma en Warframe.' },
-  { key: 'Slot', label: 'Ranura', width: '80px', type: 'text', group: 'normal', tooltip: 'Ranura del arma: Primary (primaria), Secondary (secundaria) o Melee (cuerpo a cuerpo).' },
-  { key: 'Class', label: 'Clase', width: '100px', type: 'text', group: 'normal', tooltip: 'Clase del arma: Rifle, Shotgun, Bow, Pistol, Melee, etc.' },
-  { key: 'Trigger', label: 'Disparo', width: '80px', type: 'text', group: 'normal', tooltip: 'Tipo de disparo: Auto, Semi-Auto, Charge, Held, Burst, etc.' },
-  { key: 'BaseDamage', label: 'Daño Base', width: '80px', type: 'number', group: 'normal', tooltip: 'Daño base del arma antes de modificadores.' },
-  { key: 'CritChance', label: 'Crítico %', width: '70px', type: 'number', group: 'normal', tooltip: 'Probabilidad de golpe crítico (0.08 = 8%).' },
-  { key: 'CritMultiplier', label: 'Mult. Crítico', width: '80px', type: 'number', group: 'normal', tooltip: 'Multiplicador de daño cuando ocurre un crítico (2.0 = 2x).' },
-  { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number', group: 'formula', tooltip: '1 + CC × (CM − 1). Representa el multiplicador promedio de daño.' },
-  { key: 'ExpectedDamage', label: 'Daño Esperado', width: '110px', type: 'number', group: 'formula', tooltip: 'TotalDamage × CE (Efectividad Crítica). Daño promedio por disparo.' },
-  { key: 'ExpectedDPS', label: 'Expected DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'Daño Esperado × EffectiveFireRate. Daño promedio por segundo.' },
-  { key: 'BaseDPS', label: 'Base DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'TotalDamage × EffectiveFireRate. Daño base por segundo sin críticos.' },
-  { key: 'CritDPSBonus', label: 'Critical DPS Bonus', width: '110px', type: 'number', group: 'formula', tooltip: 'Daño adicional por segundo gracias a los críticos.' },
-  { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number', group: 'normal', tooltip: 'Probabilidad de aplicar efecto de estado.' },
-  { key: 'StatusProcsPS', label: 'Status Procs/s', width: '100px', type: 'number', group: 'formula', tooltip: 'AvgProcCount × EffectiveFireRate.' },
-  { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number', group: 'normal', tooltip: 'Disparos por segundo del arma.' },
-  { key: 'BurstDPS', label: 'Burst DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × EffectiveFireRate.' },
-  { key: 'Reload', label: 'Recarga', width: '70px', type: 'number', group: 'normal', tooltip: 'Tiempo en segundos para recargar.' },
-  { key: 'SustainedDPS', label: 'Sustained DPS', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × Magazine / (Magazine / EffectiveFireRate + Reload).' },
-  { key: 'Magazine', label: 'Cargador', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad de balas en el cargador.' },
-  { key: 'MagazineDmg', label: 'Magazine Damage', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × Magazine.' },
-  { key: 'AmmoMax', label: 'Mun. Máx.', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad máxima de munición.' },
-  { key: 'LifetimeDmg', label: 'Lifetime Damage', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × (AmmoMax + Magazine) / AmmoCost.' },
-  { key: 'Introduced', label: 'Introducida', width: '100px', type: 'text', group: 'normal', tooltip: 'Actualización en la que se introdujo el arma.' },
-  { key: 'CombinedDPS', label: 'Combined DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'Daño combinado total por segundo usando calculateCombinedDPS.' },
+    { key: 'Name', label: 'Nombre', width: '200px', type: 'text', group: 'normal', tooltip: 'Nombre del arma en Warframe.' },
+    { key: 'Slot', label: 'Ranura', width: '80px', type: 'text', group: 'normal', tooltip: 'Ranura del arma: Primary (primaria), Secondary (secundaria) o Melee (cuerpo a cuerpo).' },
+    { key: 'Class', label: 'Clase', width: '100px', type: 'text', group: 'normal', tooltip: 'Clase del arma: Rifle, Shotgun, Bow, Pistol, Melee, etc.' },
+    { key: 'Trigger', label: 'Disparo', width: '80px', type: 'text', group: 'normal', tooltip: 'Tipo de disparo: Auto, Semi-Auto, Charge, Held, Burst, etc.' },
+    { key: 'BaseDamage', label: 'Daño Base', width: '80px', type: 'number', group: 'normal', tooltip: 'Daño base del arma antes de modificadores.' },
+    { key: 'CritChance', label: 'Crítico %', width: '70px', type: 'number', group: 'normal', tooltip: 'Probabilidad de golpe crítico (0.08 = 8%).' },
+    { key: 'CritMultiplier', label: 'Mult. Crítico', width: '80px', type: 'number', group: 'normal', tooltip: 'Multiplicador de daño cuando ocurre un crítico (2.0 = 2x).' },
+    { key: 'CritEffectiveness', label: 'Efectividad Crítica', width: '110px', type: 'number', group: 'formula', tooltip: '1 + CC × (CM − 1). Representa el multiplicador promedio de daño.' },
+    { key: 'ExpectedDamage', label: 'Daño Esperado', width: '110px', type: 'number', group: 'formula', tooltip: 'TotalDamage × CE (Efectividad Crítica). Daño promedio por disparo.' },
+    { key: 'ExpectedDPS', label: 'Expected DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'Daño Esperado × EffectiveFireRate. Daño promedio por segundo.' },
+    { key: 'BaseDPS', label: 'Base DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'TotalDamage × EffectiveFireRate. Daño base por segundo sin críticos.' },
+    { key: 'CritDPSBonus', label: 'Critical DPS Bonus', width: '110px', type: 'number', group: 'formula', tooltip: 'Daño adicional por segundo gracias a los críticos.' },
+    { key: 'StatusChance', label: 'Estado %', width: '70px', type: 'number', group: 'normal', tooltip: 'Probabilidad de aplicar efecto de estado.' },
+    { key: 'StatusProcsPS', label: 'Status Procs/s', width: '100px', type: 'number', group: 'formula', tooltip: 'AvgProcCount × EffectiveFireRate.' },
+    { key: 'FireRate', label: 'Cadencia', width: '70px', type: 'number', group: 'normal', tooltip: 'Disparos por segundo del arma.' },
+    { key: 'BurstDPS', label: 'Burst DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × EffectiveFireRate.' },
+    { key: 'Reload', label: 'Recarga', width: '70px', type: 'number', group: 'normal', tooltip: 'Tiempo en segundos para recargar.' },
+    { key: 'SustainedDPS', label: 'Sustained DPS', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × Magazine / (Magazine / EffectiveFireRate + Reload).' },
+    { key: 'Magazine', label: 'Cargador', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad de balas en el cargador.' },
+    { key: 'MagazineDmg', label: 'Magazine Damage', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × Magazine.' },
+    { key: 'AmmoMax', label: 'Mun. Máx.', width: '70px', type: 'number', group: 'normal', tooltip: 'Cantidad máxima de munición.' },
+    { key: 'LifetimeDmg', label: 'Lifetime Damage', width: '110px', type: 'number', group: 'formula', tooltip: 'AvgShotDmg × (AmmoMax + Magazine) / AmmoCost.' },
+    { key: 'Introduced', label: 'Introducida', width: '100px', type: 'text', group: 'normal', tooltip: 'Actualización en la que se introdujo el arma.' },
+    { key: 'CombinedDPS', label: 'Combined DPS', width: '100px', type: 'number', group: 'formula', tooltip: 'Daño combinado total por segundo usando calculateCombinedDPS.' },
 ];
+
 const ADVANCED_BASE_COLUMNS = ['Name', 'Slot', 'Class', 'Trigger'];
-let currentData = [], currentType = 'primary', onlyIncarnon = false, advancedMode = false, searchText = '', sortState = { key: null, dir: 'asc' };
-const INCARNON = ['Felarx','Innodem','Laetum','Phenmor','Praedos','Sanctum Anatomica','Onos','Ruvox','Isleweaver','Thalys','Boar','Boltor','Braton','Burston','Dera','Dread','Gorgon','Latron','Miter','Paris','Soma','Strun','Sybaris','Torid','Vectis','Angstrum','Atomos','Ballistica','Bronco','Cestra','Despair','Dual Toxocyst','Furis','Gammacor','Kunai','Lato','Lex','Sicarus','Stug','Vasto','Zylok','Ack & Brunt','Anku','Bo','Ceramic Dagger','Destreza','Dual Ichor','Furax','Hate','Magistar','Nami Solo','Obex','Okina','Sibear','Skana'];
-function isIncarnonWeapon(n){if(!n)return false;const u=n.toUpperCase().trim();return INCARNON.some(b=>{const bb=b.toUpperCase().trim();return u===bb||u.startsWith(b+' ')||u.startsWith(b+'-')||u.startsWith(b+'/')||u.endsWith(' '+b)||u.endsWith('-'+b);});}
-function pfs(v){const n=parseFloat(v);return isNaN(n)?0:n;}
-function loadWeapons(){
- currentType=document.getElementById('slotSelect').value;
- let raw=[];
- if(currentType==='primary') raw=window.WARFRAME_PRIMARY_WEAPONS?window.WARFRAME_PRIMARY_WEAPONS.weapons:[];
- else if(currentType==='secondary') raw=window.WARFRAME_SECONDARY_WEAPONS?window.WARFRAME_SECONDARY_WEAPONS.weapons:[];
- else if(currentType==='melee') raw=window.WARFRAME_MELEE_WEAPONS?window.WARFRAME_MELEE_WEAPONS.weapons:[];
- currentData=renderWeapons(raw);
+
+let currentData = [];
+let currentMode = 'primary';
+let onlyIncarnon = false;
+let advancedMode = false;
+let searchText = '';
+let sortState = { key: null, dir: 'asc' };
+
+const INCARNON_WEAPONS = [
+    'Felarx','Innodem','Laetum','Phenmor','Praedos','Sanctum Anatomica','Onos','Ruvox','Isleweaver','Thalys',
+    'Boar','Boltor','Braton','Burston','Dera','Dread','Gorgon','Latron','Miter','Paris','Soma','Strun','Sybaris','Torid','Vectis',
+    'Angstrum','Atomos','Ballistica','Bronco','Cestra','Despair','Dual Toxocyst','Furis','Gammacor','Kunai','Lato','Lex','Sicarus','Stug','Vasto','Zylok',
+    'Ack & Brunt','Anku','Bo','Ceramic Dagger','Destreza','Dual Ichor','Furax','Hate','Magistar','Nami Solo','Obex','Okina','Sibear','Skana'
+];
+
+function isIncarnonWeapon(name) {
+    if (!name) return false;
+    const upper = name.toUpperCase().trim();
+    return INCARNON_WEAPONS.some(base => {
+        const b = base.toUpperCase().trim();
+        return upper === b || upper.startsWith(b + ' ') || upper.startsWith(b + '-') || upper.startsWith(b + '/') || upper.endsWith(' ' + b) || upper.endsWith('-' + b);
+    });
 }
-function renderWeapons(list){
- let filtered=onlyIncarnon?list.filter(w=>isIncarnonWeapon(w.Name)):list;
- if(searchText) filtered=filtered.filter(w=>w.Name.toLowerCase().includes(searchText));
- const tbody=document.getElementById('tableBody'); tbody.innerHTML='';
- const cols=getCols();
- filtered.forEach(w=>{
-  const tr=document.createElement('tr'); tr.className='clickable'; tr.onclick=()=>window.location='detail.html?name='+encodeURIComponent(w.Name)+'&slot='+encodeURIComponent(w.Slot||'');
-  cols.forEach(c=>{
-   const td=document.createElement('td'); let rawValue=w[col.key]||'-'; let displayValue=rawValue;
-   if(col.key==='Slot'){td.innerHTML='<span class="slot-badge '+getSlotBadgeClass(w.Slot||'')+'">'+w.Slot+'</span>';}
-   else if(col.key==='CritEffectiveness'){const cc=pfs(w.CritChance),cm=pfs(w.CritMultiplier);const eff=1+cc*(cm-1);td.textContent=Math.round(eff*100)+'%';td.dataset.sortValue=eff;}
-   else if(col.key==='ExpectedDamage'){const tdmg=pfs(w.TotalDamage),cc=pfs(w.CritChance),cm=pfs(w.CritMultiplier);const expected=tdmg*(1+cc*(cm-1));td.textContent=isNaN(expected)?'-':Math.round(expected);td.dataset.sortValue=expected;}
-   else if(col.key==='ExpectedDPS'){const tdmg=pfs(w.TotalDamage),cc=pfs(w.CritChance),cm=pfs(w.CritMultiplier),efr=pfs(w.EffectiveFireRate);const expected=tdmg*(1+cc*(cm-1));td.textContent=isNaN(expected)||isNaN(efr)?'-':Math.round(expected*efr);td.dataset.sortValue=expected*efr;}
-   else if(col.key==='BaseDPS'){const tdmg=pfs(w.TotalDamage),efr=pfs(w.EffectiveFireRate);td.textContent=isNaN(tdmg)||isNaN(efr)?'-':Math.round(tdmg*efr);td.dataset.sortValue=tdmg*efr;}
-   else if(col.key==='CritDPSBonus'){const tdmg2=pfs(w.TotalDamage),cc2=pfs(w.CritChance),cm2=pfs(w.CritMultiplier),efr2=pfs(w.EffectiveFireRate);td.textContent=isNaN(tdmg2)||isNaN(cc2)||isNaN(cm2)||isNaN(efr2)?'-':Math.round(tdmg2*cc2*(cm2-1)*efr2);td.dataset.sortValue=tdmg2*cc2*(cm2-1)*efr2;}
-   else if(col.key==='StatusProcsPS'){const apc=pfs(w.AvgProcCount),efr3=pfs(w.EffectiveFireRate);td.textContent=isNaN(apc)||isNaN(efr3)?'-':(apc*efr3).toFixed(2);td.dataset.sortValue=apc*efr3;}
-   else if(col.key==='BurstDPS'){const asd=pfs(w.AvgShotDmg),efr4=pfs(w.EffectiveFireRate);td.textContent=isNaN(asd)||isNaN(efr4)?'-':Math.round(asd*efr4);td.dataset.sortValue=asd*efr4;}
-   else if(col.key==='SustainedDPS'){const asd2=pfs(w.AvgShotDmg),mag=pfs(w.Magazine),efr5=pfs(w.EffectiveFireRate),rel=pfs(w.Reload);const denom=mag/efr5+rel;td.textContent=isNaN(asd2)||isNaN(mag)||isNaN(efr5)||isNaN(rel)||denom===0?'-':Math.round(asd2*mag/denom);td.dataset.sortValue=denom===0?0:asd2*mag/denom;}
-   else if(col.key==='MagazineDmg'){const asd3=pfs(w.AvgShotDmg),mag2=pfs(w.Magazine);td.textContent=isNaN(asd3)||isNaN(mag2)?'-':Math.round(asd3*mag2);td.dataset.sortValue=asd3*mag2;}
-   else if(col.key==='LifetimeDmg'){const asd4=pfs(w.AvgShotDmg),ammomax=pfs(w.AmmoMax),mag3=pfs(w.Magazine),ammocost=pfs(w.AmmoCost)||1;td.textContent=isNaN(asd4)||isNaN(ammomax)||isNaN(mag3)||ammocost===0?'-':Math.round(asd4*(ammomax+mag3)/ammocost);td.dataset.sortValue=ammocost===0?0:asd4*(ammomax+mag3)/ammocost;}
-   else if(col.key==='CombinedDPS'){const dd=pfs(w.TotalDamage),cc=pfs(w.CritChance),cm=pfs(w.CritMultiplier),cdmg=dd*cc*(cm-1),efr=pfs(w.EffectiveFireRate);const totalTime=efr>0?1/efr:1;const totalDamage=dd+cdmg;const result=totalDamage/totalTime;td.textContent=isNaN(result)?'-':Math.round(result);td.dataset.sortValue=result;}
-   else {if(col.key==='CritChance'&&rawValue!=='-'){const pct=Math.round(parseFloat(rawValue)*100);displayValue=isNaN(pct)?'-':pct+'%';}else if(col.key==='CritMultiplier'&&rawValue!=='-'){displayValue=rawValue+'x';}td.textContent=displayValue;}
-   if(col.key==='Name'){td.className='name-cell';if(isIncarnonWeapon(w.Name)){const b=document.createElement('span');b.className='incarnon-badge';b.textContent='Incarnon';td.appendChild(document.createTextNode(' '));td.appendChild(b);}}
-   tr.appendChild(td);
-  });
-  tbody.appendChild(tr);
- });
- document.getElementById('info').textContent=filtered.length+' armas';
- return filtered;
+
+function pfs(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+function loadWeapons() {
+    currentType = document.getElementById('slotSelect').value;
+    let raw = [];
+    if (currentType === 'primary') {
+        raw = window.WARFRAME_PRIMARY_WEAPONS ? window.WARFRAME_PRIMARY_WEAPONS.weapons : [];
+    } else if (currentType === 'secondary') {
+        raw = window.WARFRAME_SECONDARY_WEAPONS ? window.WARFRAME_SECONDARY_WEAPONS.weapons : [];
+    } else if (currentType === 'melee') {
+        raw = window.WARFRAME_MELEE_WEAPONS ? window.WARFRAME_MELEE_WEAPONS.weapons : [];
+    }
+    currentData = renderWeapons(raw);
 }
-function getCols(){const base=['Name','Slot','Class','Trigger','BaseDamage','CritChance','CritMultiplier','StatusChance','FireRate','Reload'];const adv=['CritEffectiveness','ExpectedDamage','StatusChance','FireRate','Reload'];return advMode?[...base,...adv]:base;}
-function toggleIncarnon(){onlyIncarnon=document.getElementById('toggleIncarnon').checked;renderWeapons(allData);}
-function toggleAdvanced(){advMode=document.getElementById('toggleAdvanced').checked;renderWeapons(allData);}
-function sortTable(c){if(sortCol===c){sortAsc=!sortAsc;}else{sortCol=c;sortAsc=true;}renderWeapons(allData);}
-function getSlotBadgeClass(slot){switch(slot){case'Primary':return 'slot-primary';case'Secondary':return 'slot-secondary';case'Melee':return 'slot-melee';default:return '';}}
+
+function renderWeapons(list) {
+    let filtered = onlyIncarnon ? list.filter(w => isIncarnonWeapon(w.Name)) : list;
+    if (searchText) filtered = filtered.filter(w => w.Name.toLowerCase().includes(searchText));
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    const cols = getCols();
+    filtered.forEach(w => {
+        const tr = document.createElement('tr');
+        tr.className = 'clickable';
+        tr.onclick = () => window.location = 'detail.html?name=' + encodeURIComponent(w.Name) + '&slot=' + encodeURIComponent(w.Slot || '');
+        cols.forEach(col => {
+            const td = document.createElement('td');
+            let rawValue = w[col.key] || '-';
+            let displayValue = rawValue;
+            if (col.key === 'Slot') {
+                td.innerHTML = '<span class="slot-badge ' + getSlotBadgeClass(w.Slot || '') + '">' + w.Slot + '</span>';
+            } else if (col.key === 'CritEffectiveness') {
+                const cc = pfs(w.CritChance), cm = pfs(w.CritMultiplier);
+                const eff = 1 + cc * (cm - 1);
+                td.textContent = Math.round(eff * 100) + '%';
+                td.dataset.sortValue = eff;
+            } else if (col.key === 'ExpectedDamage') {
+                const tdmg = pfs(w.TotalDamage), cc = pfs(w.CritChance), cm = pfs(w.CritMultiplier);
+                const expected = tdmg * (1 + cc * (cm - 1));
+                td.textContent = isNaN(expected) ? '-' : Math.round(expected);
+                td.dataset.sortValue = expected;
+            } else if (col.key === 'ExpectedDPS') {
+                const tdmg = pfs(w.TotalDamage), cc = pfs(w.CritChance), cm = pfs(w.CritMultiplier), efr = pfs(w.EffectiveFireRate);
+                const expected = tdmg * (1 + cc * (cm - 1));
+                td.textContent = isNaN(expected) || isNaN(efr) ? '-' : Math.round(expected * efr);
+                td.dataset.sortValue = expected * efr;
+            } else if (col.key === 'BaseDPS') {
+                const tdmg = pfs(w.TotalDamage), efr = pfs(w.EffectiveFireRate);
+                td.textContent = isNaN(tdmg) || isNaN(efr) ? '-' : Math.round(tdmg * efr);
+                td.dataset.sortValue = tdmg * efr;
+            } else if (col.key === 'CritDPSBonus') {
+                const tdmg2 = pfs(w.TotalDamage), cc2 = pfs(w.CritChance), cm2 = pfs(w.CritMultiplier), efr2 = pfs(w.EffectiveFireRate);
+                td.textContent = isNaN(tdmg2) || isNaN(cc2) || isNaN(cm2) || isNaN(efr2) ? '-' : Math.round(tdmg2 * cc2 * (cm2 - 1) * efr2);
+                td.dataset.sortValue = tdmg2 * cc2 * (cm2 - 1) * efr2;
+            } else if (col.key === 'StatusProcsPS') {
+                const apc = pfs(w.AvgProcCount), efr3 = pfs(w.EffectiveFireRate);
+                td.textContent = isNaN(apc) || isNaN(efr3) ? '-' : (apc * efr3).toFixed(2);
+                td.dataset.sortValue = apc * efr3;
+            } else if (col.key === 'BurstDPS') {
+                const asd = pfs(w.AvgShotDmg), efr4 = pfs(w.EffectiveFireRate);
+                td.textContent = isNaN(asd) || isNaN(efr4) ? '-' : Math.round(asd * efr4);
+                td.dataset.sortValue = asd * efr4;
+            } else if (col.key === 'SustainedDPS') {
+                const asd2 = pfs(w.AvgShotDmg), mag = pfs(w.Magazine), efr5 = pfs(w.EffectiveFireRate), rel = pfs(w.Reload);
+                const denom = mag / efr5 + rel;
+                td.textContent = isNaN(asd2) || isNaN(mag) || isNaN(efr5) || isNaN(rel) || denom === 0 ? '-' : Math.round(asd2 * mag / denom);
+                td.dataset.sortValue = denom === 0 ? 0 : asd2 * mag / denom;
+            } else if (col.key === 'MagazineDmg') {
+                const asd3 = pfs(w.AvgShotDmg), mag2 = pfs(w.Magazine);
+                td.textContent = isNaN(asd3) || isNaN(mag2) ? '-' : Math.round(asd3 * mag2);
+                td.dataset.sortValue = asd3 * mag2;
+            } else if (col.key === 'LifetimeDmg') {
+                const asd4 = pfs(w.AvgShotDmg), ammomax = pfs(w.AmmoMax), mag3 = pfs(w.Magazine), ammocost = pfs(w.AmmoCost) || 1;
+                td.textContent = isNaN(asd4) || isNaN(ammomax) || isNaN(mag3) || ammocost === 0 ? '-' : Math.round(asd4 * (ammomax + mag3) / ammocost);
+                td.dataset.sortValue = ammocost === 0 ? 0 : asd4 * (ammomax + mag3) / ammocost;
+            } else if (col.key === 'CombinedDPS') {
+                const dd = pfs(w.TotalDamage), cc = pfs(w.CritChance), cm = pfs(w.CritMultiplier), cdmg = dd * cc * (cm - 1);
+                const efr = pfs(w.EffectiveFireRate);
+                const totalTime = efr > 0 ? 1 / efr : 1;
+                const totalDamage = dd + cdmg;
+                const result = totalDamage / totalTime;
+                td.textContent = isNaN(result) ? '-' : Math.round(result);
+                td.dataset.sortValue = result;
+            } else {
+                if (col.key === 'CritChance' && rawValue !== '-') {
+                    const pct = Math.round(parseFloat(rawValue) * 100);
+                    displayValue = isNaN(pct) ? '-' : pct + '%';
+                } else if (col.key === 'CritMultiplier' && rawValue !== '-') {
+                    displayValue = rawValue + 'x';
+                }
+                td.textContent = displayValue;
+            }
+            if (col.key === 'Name') {
+                td.className = 'name-cell';
+                if (isIncarnonWeapon(w.Name)) {
+                    const badge = document.createElement('span');
+                    badge.className = 'incarnon-badge';
+                    badge.textContent = 'Incarnon';
+                    td.appendChild(document.createTextNode(' '));
+                    td.appendChild(badge);
+                }
+            }
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+    document.getElementById('info').textContent = filtered.length + ' armas';
+    return filtered;
+}
+
+function getCols() {
+    const base = ['Name', 'Slot', 'Class', 'Trigger', 'BaseDamage', 'CritChance', 'CritMultiplier', 'StatusChance', 'FireRate', 'Reload'];
+    const adv = ['CritEffectiveness', 'ExpectedDamage', 'StatusChance', 'FireRate', 'Reload'];
+    return advancedMode ? [...base, ...adv] : base;
+}
+
+function toggleIncarnon() {
+    onlyIncarnon = document.getElementById('toggleIncarnon').checked;
+    renderWeapons(allData);
+}
+
+function toggleAdvanced() {
+    advancedMode = document.getElementById('toggleAdvanced').checked;
+    renderWeapons(allData);
+}
+
+function sortTable(key) {
+    if (sortCol === key) {
+        sortAsc = !sortAsc;
+    } else {
+        sortCol = key;
+        sortAsc = true;
+    }
+    renderWeapons(allData);
+}
+
 loadWeapons();
 </script>
 
 <script>
-const canvas=document.getElementById('bgCanvas');const ctx=canvas.getContext('2d');let particles=[];
-function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
-window.addEventListener('resize',resizeCanvas);resizeCanvas();
-class Particle{constructor(){this.x=Math.random()*canvas.width;this.y=Math.random()*canvas.height;this.vx=(Math.random()-0.5)*0.5;this.vy=(Math.random()-0.5)*0.5;this.size=Math.random()*2+1;this.alpha=Math.random()*0.5+0.1;}update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>canvas.width)this.vx*=-1;if(this.y<0||this.y>canvas.height)this.vy*=-1;}draw(){ctx.fillStyle=`rgba(0,212,255,${this.alpha})`;ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fill();}}
-for(let i=0;i<80;i++)particles.push(new Particle());
-function animateParticles(){ctx.clearRect(0,0,canvas.width,canvas.height);particles.forEach(p=>{p.update();p.draw();});requestAnimationFrame(animateParticles);}animateParticles();
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+class Particle {
+    constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.vy = (Math.random() - 0.5) * 0.5;
+        this.size = Math.random() * 2 + 1;
+        this.alpha = Math.random() * 0.5 + 0.1;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+    }
+    draw() {
+        ctx.fillStyle = `rgba(0, 212, 255, ${this.alpha})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+for (let i = 0; i < 80; i++) particles.push(new Particle());
+function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+        p.update();
+        p.draw();
+    });
+    requestAnimationFrame(animateParticles);
+}
+animateParticles();
 </script>
 
 <script>
-const body=document.getElementById('body');const btn=document.createElement('button');btn.className='fl-toggle';btn.textContent='☀️ Modo Claro';document.body.appendChild(btn);
-function toggleMode(){if(body.classList.contains('dark-mode')){body.classList.remove('dark-mode');body.classList.add('light-mode');btn.textContent='🌙 Modo Oscuro';localStorage.setItem('theme','light');}else{body.classList.remove('light-mode');body.classList.add('dark-mode');btn.textContent='☀️ Modo Claro';localStorage.setItem('theme','dark');}}
-btn.onclick=toggleMode;if(localStorage.getItem('theme')==='light'){body.classList.remove('dark-mode');body.classList.add('light-mode');btn.textContent='🌙 Modo Oscuro';}
+const body = document.getElementById('body');
+const btn = document.createElement('button');
+btn.className = 'fl-toggle';
+btn.textContent = '☀️ Modo Claro';
+document.body.appendChild(btn);
+function toggleMode() {
+    if (body.classList.contains('dark-mode')) {
+        body.classList.remove('dark-mode');
+        body.classList.add('light-mode');
+        btn.textContent = '🌙 Modo Oscuro';
+        localStorage.setItem('theme', 'light');
+    } else {
+        body.classList.remove('light-mode');
+        body.classList.add('dark-mode');
+        btn.textContent = '☀️ Modo Claro';
+        localStorage.setItem('theme', 'dark');
+    }
+}
+btn.onclick = toggleMode;
+if (localStorage.getItem('theme') === 'light') {
+    body.classList.remove('dark-mode');
+    body.classList.add('light-mode');
+    btn.textContent = '🌙 Modo Oscuro';
+}
 </script>
 
 </body>
