@@ -153,12 +153,39 @@
         let currentMode = null; // 'primary', 'secondary', 'melee', 'incarnon'
         let sortState = { key: null, dir: 'asc' }; // null, 'asc', 'desc'
 
+        // Lista definitiva de armas con forma Incarnon (según tu lista)
+        const INCARNON_WEAPONS = [
+            // Primarias (Incarnon Genesis)
+            'Felarx', 'Innodem', 'Laetum', 'Phenmor', 'Praedos', 'Sanctum Anatomica', 'Onos', 'Ruvox', 'Isleweaver', 'Thalys',
+            'Boar', 'Boltor', 'Braton', 'Burston', 'Dera', 'Dread', 'Gorgon', 'Latron', 'Miter', 'Paris', 'Soma', 'Strun', 'Sybaris', 'Torid', 'Vectis',
+            // Secundarias (Incarnon Genesis)
+            'Angstrum', 'Atomos', 'Ballistica', 'Bronco', 'Cestra', 'Despair', 'Dual Toxocyst', 'Furis', 'Gammacor', 'Kunai', 'Lato', 'Lex', 'Sicarus', 'Stug', 'Vasto', 'Zylok',
+            // Melee (Incarnon Genesis)
+            'Ack & Brunt', 'Anku', 'Bo', 'Ceramic Dagger', 'Destreza', 'Dual Ichor', 'Furax', 'Hate', 'Magistar', 'Nami Solo', 'Obex', 'Okina', 'Sibear', 'Skana'
+        ];
+
+        function isIncarnonWeapon(name) {
+            if (!name) return false;
+            const upper = name.toUpperCase().trim();
+            return INCARNON_WEAPONS.some(base => {
+                const b = base.toUpperCase().trim();
+                if (upper === b) return true;
+                if (upper.startsWith(b + ' ')) return true;   // "Okina Prime", "Boltor Prime"
+                if (upper.startsWith(b + '-')) return true;   // "Mk1-Kunai", "Mk1-Bo"
+                if (upper.startsWith(b + '/')) return true;   // "Boar/Prime"
+                if (upper.endsWith(' ' + b)) return true;     // "Prime Okina"
+                if (upper.endsWith('-' + b)) return true;     // "Mk1-Kunai" (alternativa)
+                return false;
+            });
+        }
+
         function isIncarnonRow(weapon) {
             const attack = (weapon.AttackName || '').toLowerCase();
             const internal = (weapon.InternalName || '').toLowerCase();
+            const nameMatch = isIncarnonWeapon(weapon.Name);
             // Armas de fuego: AttackName dice "Incarnon Form"
-            // Armas melee: InternalName contiene "incarnon" (ej. Ruvox)
-            return attack.includes('incarnon') || internal.includes('incarnon');
+            // Armas melee: coinciden con la whitelist o InternalName contiene "incarnon"
+            return nameMatch || attack.includes('incarnon') || internal.includes('incarnon');
         }
 
         function filterNonIncarnon(weapons) {
