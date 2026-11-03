@@ -27,6 +27,7 @@
             margin: 0;
             padding: 0;
             overflow-x: hidden;
+            padding-top: 80px; /* Espacio para el navbar fijo */
         }
 
         .bg-canvas {
@@ -100,7 +101,7 @@
             box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
         }
 
-        /* Toolbar styles */
+        /* Toolbar styles - sticky but below navbar */
         .toolbar {
             display: flex;
             gap: 12px;
@@ -109,7 +110,7 @@
             flex-wrap: wrap;
             align-items: center;
             position: sticky;
-            top: 70px;
+            top: 80px;
             z-index: 90;
             background: rgba(5, 5, 8, 0.9);
             padding: 10px 0;
@@ -218,7 +219,7 @@
             text-transform: uppercase;
             letter-spacing: 0.05em;
             position: sticky;
-            top: 160px;
+            top: 190px; /* Navbar(80px) + Toolbar(~110px) */
             z-index: 10;
             cursor: pointer;
             user-select: none;
@@ -306,7 +307,9 @@
         @media (max-width: 768px) {
             .navbar { padding: 1rem 5%; }
             .toolbar { top: 70px; }
+            th { top: 180px; }
             .hero-stats { flex-direction: column; align-items: center; gap: 1rem; }
+            .feature-card, .access-card { padding: 2rem 1.5rem; }
         }
     </style>
 </head>
@@ -755,7 +758,7 @@
                     } else if (col.key === 'CritDPSBonus') {
                         const tdmg2 = parseFloat(weapon.TotalDamage || '0');
                         const cc2 = parseFloat(weapon.CritChance || '0');
-                        const cm2 = parseFloat(weapon.CritMultiplier || '0');
+                        const cm2 = parseFloat(weapon.CritMultiplier || '1');
                         const efr2 = parseFloat(weapon.EffectiveFireRate || '0');
                         td.textContent = isNaN(tdmg2) || isNaN(cc2) || isNaN(cm2) || isNaN(efr2)
                             ? '-'
