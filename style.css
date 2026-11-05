@@ -306,3 +306,31 @@ details.how code { font-family: var(--mono); font-size: .85em; color: var(--text
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Mod ownership ---------- */
+.own-btn { margin-top: 6px; align-self: flex-start; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: transparent;
+  color: var(--muted); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.own-btn:hover { color: var(--text); border-color: var(--pink); }
+.own-btn.on { color: var(--accent); border-color: var(--accent); }
+.own-btn.on:hover { background: var(--surface-2); }
+.lib .own-btn { margin: 0; }
+
+/* ---------- Simulation ---------- */
+.scenario { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.scenario .select { width: auto; min-width: 200px; }
+.cmp .down { color: var(--pink); font-weight: 700; }
+.simstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0 18px; }
+.simstats div { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
+.simstats span { display: block; color: var(--muted); font-size: .8rem; }
+.simstats strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .gl { stroke: var(--border); stroke-width: 1; }
+.chart .ax { fill: var(--muted); font-size: 11px; }
+.chart .band { fill: var(--accent); opacity: .16; }
+.chart .avg { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.chart .mdl { fill: none; stroke: var(--teal); stroke-width: 2; stroke-dasharray: 6 5; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); margin: 8px 0 0; }
+.legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.legend .k-avg { background: var(--accent); }
+.legend .k-mdl { background: var(--teal); }
+.legend .k-band { background: var(--accent); opacity: .3; height: 10px; }

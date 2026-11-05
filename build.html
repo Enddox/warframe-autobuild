@@ -24,11 +24,11 @@ document.documentElement.setAttribute('data-theme',t)})();
 <main id="main">
 <div class="wrap">
   <section class="page-head"><p class="eyebrow">Mods</p><h1>Mod autobuild</h1>
-    <p class="lede">Choose a weapon and a goal. We pick up to eight max-rank mods that improve it the most and show the result next to the stock stats.</p></section>
+    <p class="lede">Pick a weapon, a goal and a target. The autobuild simulates every status effect — bleeds, burns, Viral, Corrosive, Cold and more — and picks the eight mods that give the most real damage.</p></section>
   <div class="build-controls">
     <div><span class="label" id="wlabel">1 · Weapon</span><div class="combo field search-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <label class="sr-only" for="weaponSearch">Search weapons</label>
-      <input class="input" id="weaponSearch" type="text" placeholder="Search a weapon, e.g. Soma Prime" spellcheck="false">
+      <input class="input" id="weaponSearch" type="text" placeholder="Search a weapon, e.g. Kuva Nukor" spellcheck="false">
       <button class="clear-btn" id="clearBtn" type="button" aria-label="Clear weapon">×</button>
       <ul class="listbox" id="weaponList" hidden></ul></div></div>
     <div><span class="label" id="glabel">2 · Goal</span>
@@ -38,6 +38,23 @@ document.documentElement.setAttribute('data-theme',t)})();
         <button class="seg" type="button" data-goal="status" aria-pressed="false">Status focus</button>
       </div>
       <p class="muted" id="goalHint" style="margin-top:10px;font-size:.92rem"></p></div>
+    <div><span class="label" id="slabel">3 · Scenario</span>
+      <div class="scenario">
+        <div class="segmented" id="timeSeg" role="group" aria-label="Fight length">
+          <button class="seg" type="button" data-time="10" aria-pressed="false">10 s</button>
+          <button class="seg" type="button" data-time="30" aria-pressed="true">30 s</button>
+          <button class="seg" type="button" data-time="60" aria-pressed="false">60 s</button>
+        </div>
+        <label class="sr-only" for="armorSel">Target armor</label>
+        <select class="select" id="armorSel">
+          <option value="0">Unarmored target</option>
+          <option value="300" selected>Light armor (300)</option>
+          <option value="1000">Heavy armor (1000)</option>
+          <option value="3000">Very heavy armor (3000)</option>
+        </select>
+        <label class="switch"><input type="checkbox" id="reloadSwitch" checked><span class="track"></span>Include reload time</label>
+      </div>
+      <p class="muted" style="margin-top:10px;font-size:.92rem">Fight length matters: bleeds and stacking effects need time to ramp up, so short fights favor raw damage and crits.</p></div>
   </div>
   <div id="result" aria-live="polite"></div>
 </div>
@@ -51,6 +68,7 @@ document.documentElement.setAttribute('data-theme',t)})();
 <script src="data/melee_weapons.js"></script>
 <script src="data/mods.js"></script>
 <script src="app.js"></script>
+<script src="sim.js"></script>
 <script src="build.js"></script>
 </body>
 </html>

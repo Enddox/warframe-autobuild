@@ -16,7 +16,8 @@ style.css         Estilos compartidos (tema oscuro/claro)
 app.js            Capa de datos, fórmulas y utilidades compartidas (objeto global WF)
 weapons.js        Lógica de weapons.html
 detail.js         Lógica de detail.html
-build.js          Lógica de build.html (algoritmo del autobuild)
+sim.js            Motor de combate con efectos de estado (modelo analítico + Monte Carlo)
+build.js          Lógica de build.html (optimizador, interfaz y gráficas)
 
 data/
   primary_weapons.js     window.WARFRAME_PRIMARY_WEAPONS
@@ -25,7 +26,7 @@ data/
   mods.js                window.WARFRAME_MODS (biblioteca de mods del autobuild)
 ```
 
-Los datos se cargan con etiquetas `<script>` y no con `fetch()`, para que todo funcione al abrir los archivos con doble clic (`file://`). Cada página carga primero los `data/*.js`, luego `app.js` y al final su propio script.
+Los datos se cargan con etiquetas `<script>` y no con `fetch()`, para que todo funcione al abrir los archivos con doble clic (`file://`). Cada página carga primero los `data/*.js`, luego `app.js` y al final su propio script (`build.html` carga además `sim.js` antes de `build.js`).
 
 ## Cómo funciona
 
@@ -73,16 +74,56 @@ Las páginas guardan su estado en la URL con `history.replaceState`, así que lo
 
 ## Autobuild de mods
 
-`build.js` elige hasta 8 mods de `data/mods.js` con una búsqueda voraz: en cada paso añade la mod que más mejora el objetivo.
+El autobuild busca las 8 mods de `data/mods.js` que dan más daño real **contando los efectos de estado**. Está repartido en dos archivos:
 
-- Objetivos: `dps` (DPS esperado), `crit` (efectividad crítica y luego DPS) y `status` (procs por segundo y luego DPS).
-- Los bonos del mismo tipo se suman entre sí y luego multiplican el valor base. El daño y los elementales se suman juntos.
-- El estado por pellet se limita al 100%.
-- Se permiten como máximo 2 mods elementales.
-- Las incompatibilidades (`excludes`) se resuelven probando las dos alternativas y quedándose con la mejor build final.
-- Familia de mods según el arma: melee → `melee`; secundaria → `pistol`; primaria con clase Shotgun → `shotgun`; el resto → `rifle`. Las armas de clase "Exalted Weapon" no se pueden modear.
+- `sim.js`: el motor de combate (modelo analítico y simulación). Objeto global `WFSim`.
+- `build.js`: interfaz, optimizador (búsqueda de mods) y gráficas.
 
-**Es una estimación**, no un simulador. No considera capacidad de mods, polaridades, mods condicionales o Galvanized, Rivens, arcanos, bonos de facción ni armadura enemiga.
+### Qué simula
+
+Cada pellet tira crítico y estado. Cuando hay un proc, el tipo de estado se elige según el peso de cada tipo de daño en el daño modificado del arma (un arma casi toda de Heat casi siempre aplica Heat). Reglas de cada estado (WARFRAME Wiki, *Status Effect*):
+
+| Estado | Efecto modelado |
+|---|---|
+| Slash | Sangrado: 35% del daño base por tick × 6. Ignora armadura. Sin límite de stacks |
+| Heat | 50% por tick × 6 y -50% de armadura mientras esté activo |
+| Toxin / Electricity | 50% por tick × 6 |
+| Gas | 50% por tick × 6, máximo 10 stacks |
+| Blast | 30% del daño base tras 1.5 s |
+| Viral | Daño a la salud +100%, +25% por stack extra, máximo +325% (10 stacks) |
+| Corrosive | Armadura -26%, -6% por stack extra, máximo -80% |
+| Cold | Multiplicador crítico +0.1, +0.05 por stack, máximo +0.5 (congelado a 10 stacks: +1.0) |
+| Puncture | +5% de probabilidad de crítico por stack, máximo +25% |
+| Impact, Magnetic, Radiation, Void | Sin efecto de daño modelado |
+
+Los ticks de daño heredan el crítico del impacto que los provocó. Los elementos de las mods se combinan **por pares y en orden** (Cold + Toxin → Viral, Heat + Toxin → Gas…); el optimizador prueba los emparejamientos posibles. Galvanized Shot cuenta cuántos tipos de estado distintos hay activos en cada momento.
+
+### Dos motores, una configuración
+
+1. **Modelo analítico** (`WFSim.evaluate`). Los procs llegan como un proceso de Poisson, así que los stacks activos de cada estado siguen una distribución de Poisson. Los efectos con tope (Viral, Cold, Corrosive, Puncture, Gas) se promedian exactamente sobre esa distribución, y el DPS se integra en el tiempo para incluir el arranque de los stacks. Es muy rápido (unos 20 ms por arma entera), así que sirve para puntuar miles de builds.
+2. **Simulación Monte Carlo** (`WFSim.simulate`). Dispara tiro a tiro: crítico por pellet, recarga, tiradas de estado, duración de cada stack y ticks de daño. Se ejecuta sobre la build final (150 combates) para verificarla y dibujar la gráfica. En pruebas sobre ~125 armas, la mediana de diferencia entre ambos fue del 3% (p90: 7%).
+
+### Optimizador
+
+1. Búsqueda voraz: en cada paso añade la mod que más sube la puntuación.
+2. Búsqueda local: intenta cambiar cada mod elegida por otra y se queda con el cambio si mejora. Así resuelve incompatibilidades (`excludes`) y combinaciones que la búsqueda voraz no ve.
+3. Máximo 4 mods elementales.
+
+Objetivos: `dps` (DPS total del combate), `crit` (efectividad crítica y luego DPS) y `status` (procs por segundo y luego DPS).
+
+Escenario ajustable en la página: duración del combate (10/30/60 s), armadura del objetivo (0/300/1000/3000) e incluir o no el tiempo de recarga. La URL guarda estos valores (`time`, `armor`, `reload`, `goal`).
+
+Familia de mods según el arma: melee → `melee`; secundaria → `pistol`; primaria con clase Shotgun → `shotgun`; el resto → `rifle`. Las armas de clase "Exalted Weapon" no se pueden modear.
+
+### Suposiciones y límites
+
+Un solo objetivo, sin escudos, tipo de salud neutro, probabilidad de estado limitada al 100% por pellet, efectos de área ignorados y los stacks de Heat tratados como los de otros daños por tiempo. No considera capacidad de mods, polaridades, Rivens, arcanos ni bonos de facción. Las mods condicionales se calculan siempre activas y con los stacks al máximo. **Es una estimación, no un simulador exacto del juego.**
+
+### Mods que el usuario no tiene
+
+Cada mod recomendada tiene un botón **"I don't have this"**, y también hay uno en cada fila de la tabla "Mod library". Al pulsarlo, el autobuild deja de usar esa mod y elige la siguiente mejor. Las mods descartadas aparecen en el panel **"Mods you don't own"**, donde se reactivan una a una ("I have it now") o todas a la vez ("I have all of them").
+
+La lista se guarda en `localStorage` con la clave `wf-disabled-mods` (array de nombres de mod), así que se conserva entre visitas y se comparte entre armas. Si cambias el `name` de una mod en `data/mods.js`, esa mod se considerará de nuevo disponible.
 
 ### Añadir o editar una mod
 
@@ -107,11 +148,18 @@ Edita `data/mods.js`: añade un bloque a la lista `mods` de la familia correspon
 | `sc` | Probabilidad de estado |
 | `ms` | Multidisparo |
 | `fr` | Cadencia (velocidad de ataque en melee) |
+| `impact` / `puncture` / `slash` | Bonus a un solo tipo físico. Se escala por la proporción de ese tipo en el daño base del arma (p. ej. Pummel +120% impacto solo suma lo que pesa el impacto) |
+| `category` | Texto libre que se muestra en la tabla de la biblioteca de mods |
+| `dmgPerStatus` | Bonus de daño por cada tipo de estado activo en el objetivo, ya multiplicado por los stacks (Galvanized Shot: `1.2` = +40% × 3). El número de tipos de estado se estima como los tipos de daño del arma más uno por cada mod elemental de la build |
+| `modeled` | `false` = la mod se lista pero el autobuild la ignora (de utilidad o sin valor verificado; las condicionales sí se calculan, con la condición siempre activa) |
+| `note` | Texto libre junto a la mod (condiciones, efectos no modelados) |
+| `element` | `Heat`, `Cold`, `Electricity` o `Toxin` en mods elementales. Obligatorio si la mod tiene `elem` |
+| `mag` / `rl` | Bonus de tamaño del cargador / de velocidad de recarga (negativo = más lenta) |
 | `type` | `"elem"` en mods elementales |
 | `excludes` | Nombres de mods incompatibles con esta |
 | `verified` | `true` si el valor se comprobó en la wiki; si es `false`, la página lo muestra con ≈ |
 
-Los valores son fracciones (`1.65` = +165%) y pueden ser negativos. Las mods con varios efectos simplemente combinan campos.
+Los valores son fracciones (`1.65` = +165%) y pueden ser negativos. **Regla de condiciones:** las mods condicionales (al hacer headshot, al matar, al apuntar…) se calculan como si su condición fuera siempre verdadera y con los stacks al máximo. Por ejemplo, Galvanized Crosshairs vale `cc: 3.2` (+120% + 5 × 40%) y Galvanized Diffusion `ms: 2.3` (+110% + 4 × 30%). Documenta la cuenta en la `note` de cada mod. `"modeled": false` queda solo para mods de utilidad o sin valor verificado. Las mods con varios efectos simplemente combinan campos.
 
 Aviso: los valores de mods cambian con las actualizaciones del juego. Solo algunos están marcados como `verified: true`; el resto conviene revisarlos en la wiki.
 
