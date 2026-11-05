@@ -172,6 +172,13 @@ window.WARFRAME_MODS = {
           "verified": true
         },
         {
+          "name": "Semi-Pistol Cannonade",
+          "category": "Damage · Base",
+          "dmg": 3.0,
+          "note": "Semi-auto only; fire rate cannot be modified (lock not enforced by autobuild). +1.5 punch through not modelled.",
+          "verified": true
+        },
+        {
           "name": "Bore",
           "category": "Damage · Physical",
           "puncture": 1.2,
