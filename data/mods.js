@@ -463,6 +463,13 @@ window.WARFRAME_MODS = {
           "verified": true
         },
         {
+          "name": "Merciless Gunfight",
+          "category": "Critical · Multiplier",
+          "cd": 0.45,
+          "note": "+45% critical damage (rank 5, modelado). +1.2 perforación no modelada.",
+          "verified": true
+        },
+        {
           "name": "Sharpened Bullets",
           "category": "Critical · Multiplier",
           "cd": 0.75,
