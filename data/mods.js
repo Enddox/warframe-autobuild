@@ -529,6 +529,13 @@ window.WARFRAME_MODS = {
           "verified": true
         },
         {
+          "name": "Pistol Elementalist",
+          "category": "Status · Damage",
+          "rl": 0.6,
+          "note": "+90% status damage (rank 5, not modelled by autobuild), +60% reload speed.",
+          "verified": true
+        },
+        {
           "name": "Barrel Diffusion",
           "category": "Multishot",
           "ms": 1.2,
