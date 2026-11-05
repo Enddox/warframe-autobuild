@@ -335,6 +335,16 @@ window.WARFRAME_MODS = {
           "element": "Heat"
         },
         {
+          "name": "Magnetic Might",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "element": "Magnetic",
+          "cd": 0.4,
+          "type": "elem",
+          "note": "+60% Magnetic damage, +40% critical damage (rank 3 máx.). Daño crítico y bonificación elemental modelados; la interacción de un elemento combinado directo depende de las reglas de combinación del motor.",
+          "verified": true
+        },
+        {
           "name": "Expel Corpus",
           "category": "Damage · Faction",
           "modeled": false,
