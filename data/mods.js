@@ -714,7 +714,20 @@ window.WARFRAME_MODS = {
           "name": "Steady Hands",
           "category": "Exilus",
           "modeled": false,
+          "excludes": [
+            "Primed Steady Hands"
+          ],
           "note": "−60% recoil. Utility (Exilus). No effect on damage.",
+          "verified": true
+        },
+        {
+          "name": "Primed Steady Hands",
+          "category": "Exilus",
+          "modeled": false,
+          "excludes": [
+            "Steady Hands"
+          ],
+          "note": "−85% recoil (rank 10). Utility (Exilus). No effect on damage.",
           "verified": true
         },
         {
