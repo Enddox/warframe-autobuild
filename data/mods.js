@@ -429,6 +429,13 @@ window.WARFRAME_MODS = {
           "verified": true
         },
         {
+          "name": "Pistol Acuity",
+          "category": "Critical · Weak Point",
+          "modeled": false,
+          "note": "+350% weak point damage, +350% weak point critical chance (rank 10). Multishot cannot be modified (constraint not enforced by autobuild). Weak point effects not modelled.",
+          "verified": true
+        },
+        {
           "name": "Pistol Gambit",
           "category": "Critical · Chance",
           "cc": 1.2,
