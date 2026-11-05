@@ -345,6 +345,16 @@ window.WARFRAME_MODS = {
           "verified": true
         },
         {
+          "name": "Accelerated Isotope",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "element": "Radiation",
+          "fr": 0.4,
+          "type": "elem",
+          "note": "+60% Radiation damage, +40% fire rate (rank 3 máx.). Daño elemental y cadencia modelados; interacción de elemento combinado directo depende de las reglas de combinación del motor.",
+          "verified": true
+        },
+        {
           "name": "Expel Corpus",
           "category": "Damage · Faction",
           "modeled": false,
