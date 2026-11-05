@@ -568,10 +568,13 @@ window.WARFRAME_MODS = {
         },
         {
           "name": "Ice Storm",
-          "category": "Magazine",
-          "note": "+40% magazine capacity.",
-          "verified": true,
-          "mag": 0.4
+          "category": "Magazine · Elemental",
+          "elem": 0.4,
+          "element": "Cold",
+          "mag": 0.4,
+          "type": "elem",
+          "note": "+40% magazine capacity, +40% Cold damage.",
+          "verified": true
         },
         {
           "name": "Slip Magazine",
