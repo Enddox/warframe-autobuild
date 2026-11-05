@@ -243,7 +243,21 @@ window.WARFRAME_MODS = {
           "category": "Damage · Elemental",
           "elem": 0.9,
           "type": "elem",
+          "excludes": [
+            "Primed Convulsion"
+          ],
           "verified": false,
+          "element": "Electricity"
+        },
+        {
+          "name": "Primed Convulsion",
+          "category": "Damage · Elemental",
+          "elem": 1.65,
+          "type": "elem",
+          "excludes": [
+            "Convulsion"
+          ],
+          "verified": true,
           "element": "Electricity"
         },
         {
