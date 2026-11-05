@@ -91,10 +91,17 @@
   function without(cfg, type) {            // same build, but this status never procs
     var c = Object.assign({}, cfg); c.lamT = Object.assign({}, cfg.lamT); c.lamT[type] = 0; return c;
   }
+  function modApplies(mod, w, e) {
+    if (mod.requiresTrigger) {
+      var trig = (e && e.Trigger) || (w && w.main && w.main.Trigger) || '';
+      if (trig.indexOf(mod.requiresTrigger) === -1) return false;
+    }
+    return true;
+  }
   function analyse(w, idx) {
     var e = w.entries[idx], m = W.calc(e, w.slot), base = S.prepare(e, m, w.slot);
     var fam = familyFor(w), modelled = LIB[fam].mods.filter(function (x) { return x.modeled !== false; });
-    var lib = modelled.filter(function (x) { return !disabled.has(x.name); });
+    var lib = modelled.filter(function (x) { return !disabled.has(x.name) && modApplies(x, w, e); });
     var opts = { reload: state.reload };
     var fastEnv = { armor: state.armor, T: state.T, steps: 16 }, fineEnv = { armor: state.armor, T: state.T, steps: 48, detail: true };
     var chosen = optimize(base, lib, state.goal, fastEnv, opts);

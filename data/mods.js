@@ -175,6 +175,7 @@ window.WARFRAME_MODS = {
           "name": "Semi-Pistol Cannonade",
           "category": "Damage · Base",
           "dmg": 3.0,
+          "requiresTrigger": "Semi-Auto",
           "note": "Semi-auto only; fire rate cannot be modified (lock not enforced by autobuild). +1.5 punch through not modelled.",
           "verified": true
         },

@@ -6,7 +6,7 @@ Seguimiento de **modelado pendiente** y **features pendientes** (verificación m
 - [ ] **Daño de estado (Status Damage)** como multiplicador global de DoTs/procs (p. ej. *Pistol Elementalist* +90% no modelado; solo `rl` aplicado).
 - [ ] **Efectos de punto débil (weak point / headshot)**: daño a punto débil y prob. crítica en punto débil (p. ej. *Pistol Acuity*).
 - [ ] **Restricción “el multishot no puede modificarse”** (Acuity): el autobuild no impide añadir mods de multishot cuando aplica esta regla.
-- [ ] **Restricción “solo semi-auto / cadencia de fuego no modificable”** (p. ej. *Semi-Pistol Cannonade*): bloqueo de `fr` no aplicado.
+- [ ] **Restricción “solo semi-auto / cadencia de fuego no modificable”** (p. ej. *Semi-Pistol Cannonade*): aplicabilidad por `Trigger` implementada en `build.js` (`requiresTrigger`, coincidencia por inclusión); **bloqueo de `fr`** aún no aplicado.
 - [ ] **Perforación (Punch Through)**: sin efecto en el cálculo de daño (anotado en mods relevantes).
 - [ ] **Conversión/procs condicionales** (p. ej. *Hemorrhage*: Impacto → proc de Cortante, condicionado a cadencia).
 - [ ] **Bonos de facción condicionales** (Expel/Primed Expel): `modeled: false`, sin multiplicador por facción objetivo.
@@ -22,7 +22,7 @@ Seguimiento de **modelado pendiente** y **features pendientes** (verificación m
 > Mods con `modeled: false` o con efectos importantes fuera del motor. Actualizar al verificar cada mod.
 
 - [ ] **Pistol Acuity** — daño/crit de punto débil no modelado; bloqueo de multishot no aplicado.
-- [ ] **Semi-Pistol Cannonade** — `dmg` modelado; bloqueo de cadencia (solo semi-auto) no aplicado; perforación no modelada.
+- [ ] **Semi-Pistol Cannonade** — `dmg` modelado; restringido a armas cuyo `Trigger` incluye `Semi-Auto` (`requiresTrigger`); bloqueo de cadencia aún no aplicado; perforación no modelada.
 - [ ] **Hemorrhage** — conversión Impacto→Cortante condicional no modelada.
 - [ ] **Pistol Elementalist** — `rl` modelado; +90% daño de estado no modelado.
 - [ ] **Accelerated Isotope** — `elem`/`fr` modelados; matiz de elemento combinado directo (ver features).
