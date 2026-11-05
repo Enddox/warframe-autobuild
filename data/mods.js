@@ -560,6 +560,13 @@ window.WARFRAME_MODS = {
           "verified": true
         },
         {
+          "name": "Hemorrhage",
+          "category": "Status · Proc",
+          "modeled": false,
+          "note": "+35% prob. (rank 5 máx.) de que cada efecto de estado de Impacto genere un proc de Cortante (se duplica si la cadencia de fuego < 2.5). Mecánica condicional/de conversión de procs no modelada por el autobuild.",
+          "verified": true
+        },
+        {
           "name": "Barrel Diffusion",
           "category": "Multishot",
           "ms": 1.2,
