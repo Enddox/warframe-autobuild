@@ -678,16 +678,22 @@ window.WARFRAME_MODS = {
         {
           "name": "Quickdraw",
           "category": "Reload",
-          "modeled": false,
-          "note": "Faster reload. Value not verified.",
-          "verified": false
+          "rl": 0.48,
+          "excludes": [
+            "Primed Quickdraw"
+          ],
+          "note": "+48% reload speed (rank 5 máx., modelado).",
+          "verified": true
         },
         {
           "name": "Primed Quickdraw",
           "category": "Reload",
-          "modeled": false,
-          "note": "Faster reload. Value not verified.",
-          "verified": false
+          "rl": 0.88,
+          "excludes": [
+            "Quickdraw"
+          ],
+          "note": "+88% reload speed (rank 10 máx., modelado).",
+          "verified": true
         },
         {
           "name": "Air Recon",
