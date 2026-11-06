@@ -566,8 +566,9 @@ window.WARFRAME_MODS = {
         {
           "name": "Pistol Elementalist",
           "category": "Status · Damage",
+          "sdmg": 0.9,
           "rl": 0.6,
-          "note": "+90% status damage (rank 5, not modelled by autobuild), +60% reload speed.",
+          "note": "+90% status damage, +60% reload speed (rank 5, modelado).",
           "verified": true
         },
         {

@@ -95,12 +95,12 @@
   /* ---------- configuration: base weapon + ordered mod list -> numbers ---------- */
   function configure(base, mods, opts) {
     opts = opts || {};
-    var b = { dmg: 0, sc: 0, cc: 0, cd: 0, ms: 0, fr: 0, mag: 0, rl: 0, Impact: 0, Puncture: 0, Slash: 0, gs: 0 };
+    var b = { dmg: 0, sc: 0, cc: 0, cd: 0, ms: 0, fr: 0, mag: 0, rl: 0, Impact: 0, Puncture: 0, Slash: 0, gs: 0, sdmg: 0 };
     var els = [];
     mods.forEach(function (m) {
       b.dmg += m.dmg || 0; b.sc += m.sc || 0; b.cc += m.cc || 0; b.cd += m.cd || 0; b.ms += m.ms || 0; b.fr += m.fr || 0;
       b.mag += m.mag || 0; b.rl += m.rl || 0; b.Impact += m.impact || 0; b.Puncture += m.puncture || 0; b.Slash += m.slash || 0;
-      b.gs += m.dmgPerStatus || 0;
+      b.gs += m.dmgPerStatus || 0; b.sdmg += m.sdmg || m.statusDamage || 0;
       if (m.elem) els.push({ el: m.element || 'Heat', amt: m.elem });
     });
     // Semi-Pistol Cannonade locks fire rate (cannot be modified)
@@ -138,7 +138,7 @@
     }
     var p = clamp(sc, 0, 1), h = r * P, lam = h * p, lamT = {};
     TYPES.forEach(function (k) { lamT[k] = lam * w[k]; });
-    return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs,
+    return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg,
       cc: cc, cm: cm, sc: sc, p: p, P: P, rate: rate, r: r, mag: mag, reload: reload, h: h, lam: lam, lamT: lamT,
       baseCritEff: 1 + cc * (cm - 1), ms: P, mods: mods, elemResult: elemResult };
   }
@@ -174,6 +174,10 @@
     if (L.Blast > 0 && t >= BLAST_DELAY) {
       var bv = L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * s.critE * s.armE * s.viralE;
       dot += bv; if (out) perType.Blast = { dps: bv, stacks: L.Blast * DUR.Blast };
+    }
+    if (cfg.sdmg) dot *= (1 + cfg.sdmg);
+    if (out && perType) {
+      Object.keys(perType).forEach(function (k) { perType[k].dps *= (1 + (cfg.sdmg || 0)); });
     }
     if (out) { out.perType = perType; out.state = s; }
     return { direct: direct, dot: dot };

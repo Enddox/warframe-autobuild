@@ -3,7 +3,7 @@
 Seguimiento de **modelado pendiente** y **features pendientes** (verificación mod-por-mod en curso).
 
 ## Features / motor pendientes
-- [ ] **Daño de estado (Status Damage)** como multiplicador global de DoTs/procs (p. ej. *Pistol Elementalist* +90% no modelado; solo `rl` aplicado).
+- [x] **Daño de estado (Status Damage)** como multiplicador global de DoTs/procs (soporte `sdmg`/`statusDamage` en `sim.js`, aplicado a DoT/Blast; usado por *Pistol Elementalist*).
 - [ ] **Efectos de punto débil (weak point / headshot)**: daño a punto débil y prob. crítica en punto débil (p. ej. *Pistol Acuity*).
 - [ ] **Restricción “el multishot no puede modificarse”** (Acuity): el autobuild no impide añadir mods de multishot cuando aplica esta regla.
 - [ ] **Restricción “solo semi-auto / cadencia de fuego no modificable”** (p. ej. *Semi-Pistol Cannonade*): aplicabilidad por `Trigger` implementada en `build.js` (`requiresTrigger`, coincidencia por inclusión); **bloqueo de `fr`** aún no aplicado.
@@ -24,7 +24,7 @@ Seguimiento de **modelado pendiente** y **features pendientes** (verificación m
 - [ ] **Pistol Acuity** — daño/crit de punto débil no modelado; bloqueo de multishot no aplicado.
 - [ ] **Semi-Pistol Cannonade** — `dmg` modelado; restringido a armas cuyo `Trigger` incluye `Semi-Auto` (`requiresTrigger`); bloqueo de cadencia aún no aplicado; perforación no modelada.
 - [ ] **Hemorrhage** — conversión Impacto→Cortante condicional no modelada.
-- [ ] **Pistol Elementalist** — `rl` modelado; +90% daño de estado no modelado.
+- [x] **Pistol Elementalist** — `rl` y +90% daño de estado (`sdmg`) modelados.
 - [ ] **Accelerated Isotope** — `elem`/`fr` modelados; matiz de elemento combinado directo (ver features).
 - [ ] **Magnetic Might** — `elem`/`cd` modelados; matiz de elemento combinado directo.
 - [ ] **Todos los `modeled: false` en `data/mods.js`** (actualmente ~48 entradas, todas las familias): facción, utilidad/Exilus, duración de estado, Tomo/beam/arrojadizas, etc. — verificar caso por caso.

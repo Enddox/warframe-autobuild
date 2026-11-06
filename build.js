@@ -65,7 +65,8 @@
     function add(v, label) { if (v) p.push((v > 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + '% ' + label); }
     add(m.dmg, 'damage'); add(m.elem, m.element ? m.element.toLowerCase() : 'elemental');
     add(m.impact, 'impact'); add(m.puncture, 'puncture'); add(m.slash, 'slash');
-    add(m.dmgPerStatus, 'damage per status type'); add(m.cc, 'crit chance'); add(m.cd, 'crit damage');
+    add(m.dmgPerStatus, 'damage per status type'); add(m.sdmg, 'status damage');
+    add(m.cc, 'crit chance'); add(m.cd, 'crit damage');
     add(m.sc, 'status'); add(m.ms, 'multishot');
     add(m.fr, state.w && state.w.slot === 'Melee' ? 'attack speed' : 'fire rate');
     add(m.mag, 'magazine'); add(m.rl, 'reload speed');
