@@ -542,11 +542,11 @@ window.WARFRAME_MODS = {
           "name": "Galvanized Shot",
           "category": "Status · Chance",
           "sc": 0.8,
-          "dmgPerStatus": 1.2,
+          "dmgPerStatus": 0.4,
           "excludes": [
             "Sure Shot"
           ],
-          "note": "+80% status chance. Kills grant up to 3 stacks (14 s) of +40% direct hit damage per unique status type affecting the target, max +120% per unique status type. Status types estimated from weapon damage types + elemental mods; counted as always active at full stacks.",
+          "note": "+80% status chance. +40% direct hit damage per unique status type affecting the target, up to 3 unique status types (max +120% total). Status types estimated from weapon damage types + elemental mods; counted as always active at full stacks.",
           "verified": true
         },
         {

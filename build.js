@@ -67,7 +67,7 @@
     add(m.impact, 'impact'); add(m.puncture, 'puncture'); add(m.slash, 'slash');
     if (m.name === 'Galvanized Shot') {
       if (m.sc) p.push('+' + Math.round(m.sc * 100) + '% status chance');
-      if (m.dmgPerStatus) p.push('+' + Math.round(m.dmgPerStatus * 100) + '% direct hit damage per unique status type affecting target (up to 3 stacks)');
+      if (m.dmgPerStatus) p.push('+' + Math.round(m.dmgPerStatus * 100) + '% direct hit damage per unique status type affecting target (max 3 unique types)');
     } else {
       add(m.dmgPerStatus, 'damage per status type');
       add(m.sc, 'status chance');
