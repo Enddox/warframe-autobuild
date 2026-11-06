@@ -546,7 +546,7 @@ window.WARFRAME_MODS = {
           "excludes": [
             "Sure Shot"
           ],
-          "note": "Condition counted as always active at full stacks: +80% status chance, plus +40% damage per status type × 3 stacks (+120% per status type). Status types are estimated as the weapon’s damage types plus one per elemental mod.",
+          "note": "+80% status chance. Kills grant up to 3 stacks (14 s) of +40% direct hit damage per unique status type affecting the target, max +120% per unique status type. Status types estimated from weapon damage types + elemental mods; counted as always active at full stacks.",
           "verified": true
         },
         {
