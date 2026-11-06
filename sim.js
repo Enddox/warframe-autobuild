@@ -68,6 +68,30 @@
       mag0: m.mag, reload0: m.reload, melee: slot === 'Melee' };
   }
 
+  var PRIMARY = ['Heat', 'Cold', 'Electricity', 'Toxin'];
+
+  /* Elemental combination (WARFRAME wiki, Damage / Mods):
+   *  - Mods are read left to right, top to bottom. Elemental mods form an ordered list.
+   *  - Innate primary elements of the weapon count as a "9th slot": they go after every mod.
+   *  - Only the FIRST instance of each element decides its position; later instances of the same element
+   *    simply add their damage to it.
+   *  - The resulting ordered list of distinct elements combines in pairs: (1st+2nd), (3rd+4th). A leftover stays as is.
+   * Entries are { el, amt (absolute damage), bonus (mod fraction, 0 for innate) }. */
+  function elementOutcome(modEls, nativeEls) {
+    var order = [], amt = {}, bon = {}, i;
+    modEls.concat(nativeEls).forEach(function (x) {
+      if (!(x.el in amt)) { order.push(x.el); amt[x.el] = 0; bon[x.el] = 0; }
+      amt[x.el] += x.amt; bon[x.el] += x.bonus || 0;
+    });
+    var res = [];
+    for (i = 0; i < order.length; i += 2) {
+      var a = order[i], c = order[i + 1];
+      if (c) res.push({ type: COMBO[[a, c].sort().join('+')] || a, parts: [a, c], amt: amt[a] + amt[c], bonus: bon[a] + bon[c] });
+      else res.push({ type: a, parts: [a], amt: amt[a], bonus: bon[a] });
+    }
+    return res;
+  }
+
   /* ---------- configuration: base weapon + ordered mod list -> numbers ---------- */
   function configure(base, mods, opts) {
     opts = opts || {};
@@ -79,22 +103,26 @@
       b.gs += m.dmgPerStatus || 0;
       if (m.elem) els.push({ el: m.element || 'Heat', amt: m.elem });
     });
-    // modded elements combine in pairs, in slot order (different elements only)
-    var modEl = {}, i = 0;
-    while (i < els.length) {
-      var a = els[i], c = els[i + 1];
-      if (c && a.el !== c.el) {
-        var key = [a.el, c.el].sort().join('+'), comb = COMBO[key] || a.el;
-        modEl[comb] = (modEl[comb] || 0) + a.amt + c.amt; i += 2;
-      } else { modEl[a.el] = (modEl[a.el] || 0) + a.amt; i += 1; }
+    // Semi-Pistol Cannonade locks fire rate (cannot be modified)
+    if (mods.some(function (m) { return m && m.name === 'Semi-Pistol Cannonade'; })) {
+      b.fr = 0;
     }
     var A = {}, bonus = {};
     TYPES.forEach(function (k) { A[k] = 0; bonus[k] = 0; });
+    var useNative = els.length > 0;          // innate elements only join the combination when mods add elements
+    var nativeEls = [];
     Object.keys(base.share).forEach(function (k) {
+      var native = base.B0 * base.share[k] * Math.max(0, 1 + b.dmg);
+      if (useNative && PRIMARY.indexOf(k) >= 0) { nativeEls.push({ el: k, amt: native, bonus: 0 }); return; }
       var extra = PHYS.indexOf(k) >= 0 ? b[k] : 0;
       A[k] = base.B0 * base.share[k] * Math.max(0, 1 + b.dmg + extra);
     });
-    Object.keys(modEl).forEach(function (k) { A[k] += base.B0 * modEl[k]; bonus[k] += modEl[k]; });
+    nativeEls.sort(function (x, y) { return PRIMARY.indexOf(x.el) - PRIMARY.indexOf(y.el); });
+    var elemResult = [];
+    if (useNative) {
+      elemResult = elementOutcome(els.map(function (x) { return { el: x.el, amt: base.B0 * x.amt, bonus: x.amt }; }), nativeEls);
+      elemResult.forEach(function (r) { A[r.type] += r.amt; bonus[r.type] += r.bonus; });
+    }
     PHYS.forEach(function (k) { bonus[k] += b[k]; });
     var sumA = 0; TYPES.forEach(function (k) { sumA += A[k]; });
     var w = {}; TYPES.forEach(function (k) { w[k] = sumA > 0 ? A[k] / sumA : 0; });
@@ -112,7 +140,7 @@
     TYPES.forEach(function (k) { lamT[k] = lam * w[k]; });
     return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs,
       cc: cc, cm: cm, sc: sc, p: p, P: P, rate: rate, r: r, mag: mag, reload: reload, h: h, lam: lam, lamT: lamT,
-      baseCritEff: 1 + cc * (cm - 1), ms: P, mods: mods, modEl: modEl };
+      baseCritEff: 1 + cc * (cm - 1), ms: P, mods: mods, elemResult: elemResult };
   }
 
   /* ---------- analytic engine ---------- */
@@ -168,12 +196,22 @@
     return out;
   }
 
-  /* distinct ways of pairing 3-4 elemental mods */
-  function orderings(mods) {
+  /* every distinct way the elemental mods can combine (all slot orders, de-duplicated by outcome) */
+  function orderings(mods, base) {
     var E = mods.filter(function (m) { return m.elem; }), N = mods.filter(function (m) { return !m.elem; }), k = E.length;
-    if (k < 3) return [mods];
-    var orders = k === 3 ? [[0, 1, 2], [0, 2, 1], [1, 2, 0]] : [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]];
-    return orders.map(function (o) { return N.concat(o.map(function (i) { return E[i]; })); });
+    if (k < 2) return [mods];
+    var nat = base ? PRIMARY.filter(function (x) { return base.share[x] > 0; }).map(function (x) { return { el: x, amt: 1, bonus: 0 }; }) : [];
+    var seen = {}, res = [];
+    (function perm(arr, rest) {
+      if (!rest.length) {
+        var out = elementOutcome(arr.map(function (m) { return { el: m.element || 'Heat', amt: 1, bonus: m.elem }; }), nat);
+        var sig = out.map(function (r) { return r.type + ':' + r.bonus.toFixed(4); }).sort().join('|');
+        if (!seen[sig]) { seen[sig] = 1; res.push(N.concat(arr)); }
+        return;
+      }
+      for (var i = 0; i < rest.length; i++) perm(arr.concat(rest[i]), rest.slice(0, i).concat(rest.slice(i + 1)));
+    })([], E);
+    return res;
   }
   function scoreOf(ev, goal) { return goal === 'crit' ? [ev.critDirect, ev.dps] : goal === 'status' ? [ev.procs, ev.dps] : [ev.dps]; }
   function better(a, b) {
@@ -187,7 +225,7 @@
   /* best elemental pairing for a mod set */
   function evaluateBuild(base, mods, env, goal, opts) {
     var best = null;
-    orderings(mods).forEach(function (ord) {
+    orderings(mods, base).forEach(function (ord) {
       var cfg = configure(base, ord, opts), ev = evaluate(cfg, env), sc = scoreOf(ev, goal);
       if (!best || better(sc, best.score)) best = { cfg: cfg, ev: ev, score: sc, mods: ord };
     });
@@ -277,7 +315,7 @@
       totalP10: pctl(totals, 0.1), totalP90: pctl(totals, 0.9), procs: procs, stacks: stk };
   }
 
-  window.WFSim = { TYPES: TYPES, DOT: DOT, DUR: DUR, prepare: prepare, configure: configure, evaluate: evaluate, evaluateBuild: evaluateBuild,
+  window.WFSim = { expMin: expMin, armorExpect: armorExpect, clamp: clamp, rng: rng, DOT_TICKS: DOT_TICKS, BLAST_K: BLAST_K, BLAST_DELAY: BLAST_DELAY, elementOutcome: elementOutcome, TYPES: TYPES, DOT: DOT, DUR: DUR, prepare: prepare, configure: configure, evaluate: evaluate, evaluateBuild: evaluateBuild,
     simulate: simulate, profile: profile, scoreOf: scoreOf, better: better, orderings: orderings,
     curves: { coldBonus: coldBonus, punctureCC: punctureCC, viralMult: viralMult, corrStrip: corrStrip, armorFactor: armorFactor } };
 })();
