@@ -24,6 +24,17 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - Si hay cambios manuales del usuario, revisarlos y documentarlos antes de tocar.
 - Preferir editar archivos existentes sobre crear nuevos.
 - Reportar errores de caché/navegador cuando el código está correcto pero no se ve.
+- **Al inicio de cada tarea, leer este AGENTS.md** para recordar convenciones, errores conocidos y soluciones.
+
+## Errores conocidos y soluciones (recordar siempre)
+- **PowerShell no soporta `&&`** como separador de comandos. Usar comandos separados o `;`.
+- **PowerShell no tiene `grep`, `head`, `sed`, `wc`**. Usar `Select-String`, `Select-Object`, `Get-Content`.
+- **Edit falla por indentación/espacios**: el `oldString` debe coincidir exactamente, incluyendo espacios. Si falla, acortar el match a una línea única o usar menos contexto.
+- **Edit falla por caracteres especiales** (×, acentos): reemplazar por ASCII equivalente (x) o buscar el substring exacto.
+- **Caché del navegador**: si el código está correcto pero no se ve, subir la versión del query string (`build.js?v=N`) en `build.html`.
+- **`git add -A` incluye `warframe-autobuild.zip`**: siempre hacer `git rm --cached warframe-autobuild.zip` antes de commitear, para dejarlo sin trackear.
+- **`evaluateBuild` argumentos**: firma es `(base, mods, enemy, env, goal, opts)` — 6 args. No cambiar el orden.
+- **Fight.js no incluye `arcFlatDps` automáticamente**: si un arcano da daño plano por proc, añadirlo manualmente en `engageOnce` (hd += arcFlatDps * dt).
 
 ## Estado actual (resumen)
 - Motor soporta: daño de estado (`sdmg`), duración de estado (`dur`), bono de facción (`fdmg`), punto débil (`wpd`/`wpcc`), locks (`locks`), procs forzados (`forceProc`), conversión de procs (`procConvert`), arcanes, enemigos con escalado, TTK.
