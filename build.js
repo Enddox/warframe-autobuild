@@ -112,7 +112,7 @@
   function currentArcane(w) {
     var a = arcaneOptions(w).filter(function (x) { return x.name === state.arc; })[0];
     if (!a) return null;
-    var r = a.ranks[Math.min(state.arcRank, a.ranks.length - 1)];
+    var r = a.ranks[0];   // max rank only
     if (a.kind === 'critStacks') return { name: a.name, kind: 'critStacks', bonus: a.critPerHit, reset: r.resetBigCrits };
     if (a.kind === 'flatOnProc') return { name: a.name, kind: 'flatOnProc', flat: r.flatDamage || 0 };
     if (a.kind === 'flareStacks') { var maxStacks = Math.ceil((r.maxDamage || 0) / Math.max(r.damagePerStack || 0.01, 0.01)); return { name: a.name, kind: 'flareStacks', per: r.damagePerStack || 0, max: maxStacks, dur: a.durationS || 10 }; }
