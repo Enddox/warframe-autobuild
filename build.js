@@ -255,7 +255,7 @@
   function context(w, idx) {
     var e = w.entries[idx];
     // Elemental Bonus (Kuva/Coda/Tenet): +60% of base damage of a chosen element, applied as base damage.
-    if (state.elemBonus && !state.autoElem) {
+    if (state.elemBonus) {
       var eb = Object.assign({}, e);
       var baseDmg = parseFloat(e.BaseDamage) || 0;
       var cur = parseFloat(eb[state.elemBonus]) || 0;
