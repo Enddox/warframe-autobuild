@@ -225,9 +225,9 @@
     });
     // Cascadia Flare: Heat procs add one stack of secondary damage for 10 s each. Estimated stacks = Heat procs/sec × duration.
     if (arcFlare && lamT.Heat > 0) {
-      var maxStacks = Math.ceil(arcFlare.max / arcFlare.per);
+      var maxStacks = arcFlare.max;                      // already computed as maxStacks in currentArcane
       var heatStacks = Math.min(maxStacks, lamT.Heat * arcFlare.dur);
-      arcFlarePct = Math.min(arcFlare.max, heatStacks * arcFlare.per);
+      arcFlarePct = heatStacks * arcFlare.per;           // capped naturally by maxStacks
     }
     return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc: arc, dmgB: b.dmg, forced: forced.map(function (fp) { return { type: fp.type, chance: fp.chance, on: fp.on }; }), pCrit: pCrit,
       weakRate: opts.weakRate || 0, wpMult: wpMult, ccWp: ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
