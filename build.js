@@ -758,7 +758,7 @@
   function choose(w, idx) {
     state.w = w; state.idx = idx; input.value = w.name;
     document.title = 'Autobuild · ' + w.name + ' · Warframe Autobuild';
-    sync(); state.simPending = true; renderIfPending();
+    sync(); state.simPending = true; // do NOT simulate: user must click Simular
   }
 
   /* ---------- controls ---------- */
@@ -823,17 +823,17 @@
   document.getElementById('rvEl').addEventListener('change', function (ev) { state.rv.el = ev.target.value; changed(); });
   document.getElementById('rvFac').addEventListener('change', function (ev) { state.rv.fac = ev.target.value; changed(); });
   document.getElementById('exhSwitch').addEventListener('change', function (ev) { state.exh = ev.target.checked; changed(); });
-  document.getElementById('exhBudget').addEventListener('change', function (ev) { state.budget = ev.target.value; sync(); state.simPending = true; renderIfPending(); });
+  document.getElementById('exhBudget').addEventListener('change', function (ev) { state.budget = ev.target.value; sync(); state.simPending = true; });
   document.getElementById('reloadSwitch').addEventListener('change', function (ev) { state.reload = ev.target.checked; changed(); });
   document.getElementById('condSwitch').addEventListener('change', function (ev) { state.cond = ev.target.checked; changed(); });
   document.getElementById('weakSel').addEventListener('change', function (ev) { state.weak = parseInt(ev.target.value, 10); changed(); });
 
   out.addEventListener('change', function (ev) {
-    if (ev.target.id === 'arcSel') { state.arc = ev.target.value; sync(); state.simPending = true; renderIfPending(); return; }
-     if (ev.target.id === 'autoArcChk') { state.autoArc = ev.target.checked; sync(); state.simPending = true; renderIfPending(); return; }
-     if (ev.target.id === 'elemBonusSel') { state.elemBonus = ev.target.value; sync(); state.simPending = true; renderIfPending(); return; }
-     if (ev.target.id === 'autoElemChk') { state.autoElem = ev.target.checked; sync(); state.simPending = true; renderIfPending(); return; }
-    if (ev.target.id === 'arcRank') { state.arcRank = parseInt(ev.target.value, 10); sync(); state.simPending = true; renderIfPending(); return; }
+    if (ev.target.id === 'arcSel') { state.arc = ev.target.value; sync(); state.simPending = true; return; }
+     if (ev.target.id === 'autoArcChk') { state.autoArc = ev.target.checked; sync(); state.simPending = true; return; }
+     if (ev.target.id === 'elemBonusSel') { state.elemBonus = ev.target.value; sync(); state.simPending = true; return; }
+     if (ev.target.id === 'autoElemChk') { state.autoElem = ev.target.checked; sync(); state.simPending = true; return; }
+    if (ev.target.id === 'arcRank') { state.arcRank = parseInt(ev.target.value, 10); sync(); state.simPending = true; return; }
     if (ev.target.id !== 'exilusSel') return;
     state.exilus = ev.target.value; sync();
     var fx = document.getElementById('exilusFx');
@@ -854,23 +854,23 @@
       if (a === 'disable') disabled.add(n);
       else if (a === 'enable') disabled.delete(n);
       else if (a === 'enable-all') disabled.clear();
-      saveDisabled(); renderIfPending();
+      saveDisabled(); state.simPending = true;
       return;
     }
     var chip = ev.target.closest('.chip');
     if (chip && chip.getAttribute('data-key')) { var cw = W.byKey.get(chip.getAttribute('data-key')); choose(cw, cw.mainIdx); }
   });
   W.combobox({ input: input, list: document.getElementById('weaponList'), onSelect: function (w) { choose(w, w.mainIdx); } });
-  document.getElementById('clearBtn').addEventListener('click', function () { input.value = ''; state.w = null; token++; state.simPending = true; renderIfPending(); input.focus(); });
+  document.getElementById('clearBtn').addEventListener('click', function () { input.value = ''; state.w = null; token++; state.simPending = true; input.focus(); });
   document.getElementById('simBtn').addEventListener('click', function () {
     var btn = document.getElementById('simBtn');
     btn.classList.remove('pending');
     renderIfPending();
   });
 
-  paintControls();
   if (W.missingData()) { out.innerHTML = '<div class="empty"><h2>Weapon data not found</h2><p>Make sure the data/ folder sits next to this page.</p></div>'; return; }
   var w0 = W.findFromParams(params);
-  if (w0) { var ai = parseInt(params.get('attack'), 10); choose(w0, isNaN(ai) ? w0.mainIdx : ai); } else { state.simPending = true; renderIfPending(); }
+  if (w0) { var ai = parseInt(params.get('attack'), 10); choose(w0, isNaN(ai) ? w0.mainIdx : ai); } else { state.simPending = true; }
+  paintControls();
   window.__WF_BUILD = { setSummary: setSummary, optimize: optimize, context: context, finish: finish, state: state, LIB: LIB, startExhaustive: startExhaustive };
 })();
