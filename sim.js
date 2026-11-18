@@ -161,10 +161,11 @@
     if (locks.fr) b.fr = 0;
     if (locks.ms) b.ms = 0;
     // Weapon arcane (opts.arcane = { per, max, dur, rl }): a passive reload bonus plus a kill-stack damage buff handled by fight.js
-    var arc = null, arcCrit = null, arcFlat = 0, arcFlare = null, arcFlarePct = 0;
+    var arc = null, arcCrit = null, arcFlat = 0, arcFlare = null, arcFlarePct = 0, arcCondCrit = 0;
     if (opts.arcane && opts.arcane.kind === 'critStacks') arcCrit = { bonus: opts.arcane.bonus || 0.1, reset: Math.max(1, opts.arcane.reset || 1) };
     else if (opts.arcane && opts.arcane.kind === 'flatOnProc') arcFlat = opts.arcane.flat || 0;
     else if (opts.arcane && opts.arcane.kind === 'flareStacks') arcFlare = { per: opts.arcane.per || 0, max: opts.arcane.max || 0, dur: opts.arcane.dur || 10 };
+    else if (opts.arcane && opts.arcane.kind === 'conditionalCrit') arcCondCrit = opts.arcane.bonus || 0;
     else if (opts.arcane) { arc = { per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4 }; b.rl += opts.arcane.rl || 0; }
     var A = {}, bonus = {};
     TYPES.forEach(function (k) { A[k] = 0; bonus[k] = 0; });
@@ -214,7 +215,7 @@
     // (e.g. Hunter Munitions) too, so count it at full stacks when the weapon can actually proc Puncture.
     var hasPuncture = !!(base.share && base.share.Puncture > 0);
     var punBonus = hasPuncture ? punctureCC(5) : 0;
-    var weakR = opts.weakRate || 0, pCrit = (1 - weakR) * hitCritProb(cc + punBonus, arcCrit) + weakR * hitCritProb(ccWp + punBonus, arcCrit);
+    var weakR = opts.weakRate || 0, pCrit = (1 - weakR) * hitCritProb(cc + punBonus + arcCondCrit, arcCrit) + weakR * hitCritProb(ccWp + punBonus + arcCondCrit, arcCrit);
     var srcByType = {};
     function addSrc(t, perHit) { (srcByType[t] = srcByType[t] || []).push(perHit); }
     if (conv && convChance > 0 && h > 0) addSrc(conv.to, (lamT[conv.from] / h) * convChance);

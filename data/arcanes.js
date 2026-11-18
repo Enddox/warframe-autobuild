@@ -15,6 +15,10 @@
  * kind "flareStacks" (Cascadia Flare): each Heat status proc adds one stack of secondary weapon damage for 10 s, up to maxStacks.
  * Damage per stack is additive with base damage mods. Stacks decay one by one when the timer expires.
  * Estimated stacks = Heat procs/sec × duration (capped at maxStacks).
+ *
+ * kind "conditionalCrit" (Cascadia Overcharge): absolute critical chance bonus while Overshields are active.
+ * Since Overshields depend on external conditions (Warframe abilities, shield charging…), the bonus is counted as always active,
+ * like other conditional mods in this project. Additive with crit chance mods such as Pistol Gambit / Creeping Bullseye.
  */
 window.WARFRAME_ARCANES = {
   "arcanes": [
@@ -80,6 +84,21 @@ window.WARFRAME_ARCANES = {
         { "damagePerStack": 0.12, "maxDamage": 4.80 }
       ],
       "note": "Each Heat proc adds one stack of secondary weapon damage for 10 s, up to " + (0.80/0.02).toFixed(0) + "-" + (4.80/0.12).toFixed(0) + " stacks (" + (0.80*100).toFixed(0) + "%-" + (4.80*100).toFixed(0) + "% base damage bonus). Stacks decay one by one when the 10 s timer expires.",
+      "verified": true
+    },
+    {
+      "name": "Cascadia Overcharge",
+      "slot": "Secondary",
+      "kind": "conditionalCrit",
+      "ranks": [
+        { "bonus": 0.50 },
+        { "bonus": 1.00 },
+        { "bonus": 1.50 },
+        { "bonus": 2.00 },
+        { "bonus": 2.50 },
+        { "bonus": 3.00 }
+      ],
+      "note": "+50% to +300% critical chance while Overshields are active. Counted as always active (Overshields assumed present). Stacks additively with crit chance mods such as Pistol Gambit and Creeping Bullseye.",
       "verified": true
     }
   ]
