@@ -4,6 +4,7 @@
   var W = WF, S = WFSim, F = WFFight, EN = WFEnemy, esc = W.esc, fmt = W.fmt, pct = W.pct;
   var params = new URLSearchParams(location.search);
   var out = document.getElementById('result');
+  var loadTimer = null;
   var input = document.getElementById('weaponSearch');
   var SLOT_COUNT = 8, MAX_ELEMENTS = 4;
 
@@ -555,6 +556,7 @@
   }
 
   function draw(R, head, loadMs) {
+    if (loadTimer) { clearInterval(loadTimer); loadTimer = null; }
     var w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, melee = w.slot === 'Melee', e = R.enemy;
     var loadHtml = loadMs ? '<p class="muted" style="font-size:.85rem; margin-top:6px">Calculated in ' + (loadMs / 1000).toFixed(1) + ' s</p>' : '';
     // Per-slot DPS contribution: rate of the full build vs. the build without that mod.
