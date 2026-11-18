@@ -365,3 +365,7 @@ details.how code { font-family: var(--mono); font-size: .85em; color: var(--text
 .riven-slot { border-color: var(--pink) !important; background: color-mix(in srgb, var(--pink) 10%, var(--surface-2)) !important; }
 .riven-slot .n { color: var(--pink); }
 .build-controls .levelbox .input { width: 130px; }
+
+/* ---------- Loading indicator ---------- */
+.loading { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 700; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

@@ -474,12 +474,13 @@
     var m0 = W.calc(w.entries[state.idx], w.slot);
     if (!m0.expDmg || !m0.rate) { out.innerHTML = head + '<div class="empty"><h2>Not enough data for this attack</h2><p>Pick another attack mode to build for.</p></div>'; return; }
     out.setAttribute('aria-busy', 'true');
-    out.innerHTML = head + '<div class="empty"><h2>Fighting ' + esc(currentEnemy().name) + '…</h2><p>Testing mod combinations against the enemy.</p></div>';
+    var loadStart = Date.now();
+    out.innerHTML = head + '<div class="empty"><h2>Fighting ' + esc(currentEnemy().name) + '…</h2><p><span class="loading">⟳ Calculating build…</span> <span id="loadElapsed" style="font-size:.9rem">0 s</span><br><span class="muted">Testing mod combinations against the enemy.</span></p></div>';
     if (activeJob) { activeJob.cancel(); activeJob = null; }
     setTimeout(function () {
       if (my !== token) return;
       var key = cacheKey(), R = cache.get(key);
-      if (R) { draw(R, head); out.removeAttribute('aria-busy'); return; }
+      if (R) { draw(R, head, Date.now() - loadStart); out.removeAttribute('aria-busy'); return; }
       var ctx = context(w, state.idx);
        // Auto elemental bonus: try each available element, keep the best.
        if (state.autoElem) {
@@ -493,10 +494,10 @@
            if (r2.built.ev.rate > bestRate2) { bestRate2 = r2.built.ev.rate; bestR2 = r2; bestR2._autoElem = el; }
          });
          state.elemBonus = bestR2._autoElem;
-         R = bestR2; remember(key, R); draw(R, head); out.removeAttribute('aria-busy'); return;
+         R = bestR2; remember(key, R); draw(R, head, Date.now() - loadStart); out.removeAttribute('aria-busy'); return;
        }
-       if (state.autoArc) { var arcOpts = [{ name: '', rank: 0 }].concat(arcaneOptions(w).map(function (a) { return { name: a.name, rank: state.arcRank || 5 }; })); var bestR = null, bestRate = -Infinity; arcOpts.forEach(function (ao) { state.arc = ao.name; state.arcRank = ao.rank; var c2 = context(w, state.idx); var h2 = optimize(c2, c2.lib, {}); var r2 = finish(c2, h2); if (r2.built.ev.rate > bestRate) { bestRate = r2.built.ev.rate; bestR = r2; bestR._autoArc = ao.name || 'None'; } }); state.arc = (bestR._autoArc === 'None') ? '' : bestR._autoArc; R = bestR; remember(key, R); draw(R, head); out.removeAttribute('aria-busy'); return; } var heur = optimize(ctx, ctx.lib, {});
-      if (!state.exh) { R = finish(ctx, heur); remember(key, R); draw(R, head); out.removeAttribute('aria-busy'); return; }
+       if (state.autoArc) { var arcOpts = [{ name: '', rank: 0 }].concat(arcaneOptions(w).map(function (a) { return { name: a.name, rank: state.arcRank || 5 }; })); var bestR = null, bestRate = -Infinity; arcOpts.forEach(function (ao) { state.arc = ao.name; state.arcRank = ao.rank; var c2 = context(w, state.idx); var h2 = optimize(c2, c2.lib, {}); var r2 = finish(c2, h2); if (r2.built.ev.rate > bestRate) { bestRate = r2.built.ev.rate; bestR = r2; bestR._autoArc = ao.name || 'None'; } }); state.arc = (bestR._autoArc === 'None') ? '' : bestR._autoArc; R = bestR; remember(key, R); draw(R, head, Date.now() - loadStart); out.removeAttribute('aria-busy'); return; } var heur = optimize(ctx, ctx.lib, {});
+      if (!state.exh) { R = finish(ctx, heur); remember(key, R); draw(R, head, Date.now() - loadStart); out.removeAttribute('aria-busy'); return; }
       var job = startExhaustive(ctx, heur, {
         progress: function (p) {
           if (my !== token) return;
@@ -512,7 +513,7 @@
           if (my !== token) return;
           var R2 = finish(ctx, mods, info);
           if (!info.cancelled) remember(key, R2);
-          draw(R2, head); out.removeAttribute('aria-busy');
+          draw(R2, head, Date.now() - loadStart); out.removeAttribute('aria-busy');
         }
       });
       activeJob = job; job.start();
@@ -553,8 +554,9 @@
       '<p class="muted" style="margin:0;font-size:.92rem">' + esc(e.faction || faction.scaling) + ' · Weak to: <strong style="color:var(--text)">' + esc(weak.join(', ') || 'nothing in particular') + '</strong> · Resists: <strong style="color:var(--text)">' + esc(res.join(', ') || 'nothing in particular') + '</strong></p></section>';
   }
 
-  function draw(R, head) {
+  function draw(R, head, loadMs) {
     var w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, melee = w.slot === 'Melee', e = R.enemy;
+    var loadHtml = loadMs ? '<p class="muted" style="font-size:.85rem; margin-top:6px">Calculated in ' + (loadMs / 1000).toFixed(1) + ' s</p>' : '';
     // Per-slot DPS contribution: rate of the full build vs. the build without that mod.
     var slotPct = [];
     var fullRate = (ev.dps || ev.rate) || 0;
@@ -688,7 +690,7 @@
       '<li>Armor reduces health damage linearly (90% × armor / 2700, capped at 2700 armor for 90%). Steel Path adds 100 levels and multiplies health and shields by 2.5.</li>' +
       '<li>Not modelled: shield gate, shield regeneration, area effects, enemy abilities, punch through and Steel Path. Conditional mods are counted as always active at full stacks unless you turn them off.</li></ul></details>';
 
-    out.innerHTML = head + exhBanner(R) + enemyPanel(R) +
+    out.innerHTML = head + loadHtml + exhBanner(R) + enemyPanel(R) +
       (w.entries.length > 1 ? '<div class="attack-picker"><label class="label" for="attackSel">Attack mode</label><select id="attackSel" class="select">' +
         w.entries.map(function (x, i) { return '<option value="' + i + '"' + (i === state.idx ? ' selected' : '') + '>' + esc(x.AttackName || 'Normal Attack') + '</option>'; }).join('') + '</select></div>' : '') +
       '<div class="build-layout one"><section class="panel"><h3>Elemental Bonus (Kuva/Coda/Tenet)</h3><div class="scenario"><label class="levelbox"><span>Element</span><select class="select" id="elemBonusSel"><option value="">— None —</option>' + ['Impact','Heat','Cold','Electricity','Toxin','Magnetic','Radiation'].map(function (el) { return '<option value="' + el + '"' + (state.elemBonus === el ? ' selected' : '') + '>' + el + '</option>'; }).join('') + '</select></label><label class="switch"><input type="checkbox" id="autoElemChk" ' + (state.autoElem ? 'checked' : '') + '><span class="track"></span>Auto elemental bonus</label>' + (state.elemBonus || state.autoElem ? ' <span class="muted" style="font-size:.78rem">(' + (ebPct >= 0 ? '+' : '') + ebPctStr + '% DPS)</span>' : '') + '</div></section>' +
