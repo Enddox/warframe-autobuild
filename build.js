@@ -35,7 +35,7 @@
   var state = {
     w: null, idx: 0, goal: GOALS[params.get('goal')] ? params.get('goal') : 'dps',
     T: TIMES.indexOf(intParam('time', 60, 1, 9999)) >= 0 ? intParam('time', 60, 1, 9999) : 60,
-    reload: params.get('reload') !== '0', autoArc: params.get('autoarc') === '1', seed: 1,
+    reload: params.get('reload') !== '0', autoArc: params.get('autoarc') === '1', autoElem: params.get('autoelem') === '1', elemBonus: params.get('elembonus') || '', seed: 1,
     exilus: params.get('exilus') || '', arc: params.get('arc') || '', arcRank: intParam('arcr', 5, 0, 5),
     weak: [0, 25, 50, 100].indexOf(intParam('weak', 0, 0, 100)) >= 0 ? intParam('weak', 0, 0, 100) : 0, cond: params.get('cond') !== '0',
     exh: params.get('exh') === '1', budget: BUDGETS[params.get('budget')] ? params.get('budget') : 'fast',
@@ -253,7 +253,16 @@
   }
 
   function context(w, idx) {
-    var e = w.entries[idx], m = W.calc(e, w.slot), base = S.prepare(e, m, w.slot);
+    var e = w.entries[idx];
+    // Elemental Bonus (Kuva/Coda/Tenet): +60% of base damage of a chosen element, applied as base damage.
+    if (state.elemBonus && !state.autoElem) {
+      var eb = Object.assign({}, e);
+      var baseDmg = parseFloat(e.BaseDamage) || 0;
+      var cur = parseFloat(eb[state.elemBonus]) || 0;
+      eb[state.elemBonus] = String(cur + baseDmg * 0.6);
+      e = eb;
+    }
+    var m = W.calc(e, w.slot), base = S.prepare(e, m, w.slot);
     var fam = familyFor(w), modelled = LIB[fam].mods.filter(function (x) { return x.modeled !== false; });
     var lib = modelled.filter(function (x) { return !disabled.has(x.name) && applicable(x, e) && (state.cond || !x.conditional); });
     var riven = rivenMod();
@@ -467,7 +476,22 @@
       if (my !== token) return;
       var key = cacheKey(), R = cache.get(key);
       if (R) { draw(R, head); out.removeAttribute('aria-busy'); return; }
-      var ctx = context(w, state.idx); if (state.autoArc) { var arcOpts = [{ name: '', rank: 0 }].concat(arcaneOptions(w).map(function (a) { return { name: a.name, rank: state.arcRank || 5 }; })); var bestR = null, bestRate = -Infinity; arcOpts.forEach(function (ao) { state.arc = ao.name; state.arcRank = ao.rank; var c2 = context(w, state.idx); var h2 = optimize(c2, c2.lib, {}); var r2 = finish(c2, h2); if (r2.built.ev.rate > bestRate) { bestRate = r2.built.ev.rate; bestR = r2; bestR._autoArc = ao.name || 'None'; } }); state.arc = (bestR._autoArc === 'None') ? '' : bestR._autoArc; R = bestR; remember(key, R); draw(R, head); out.removeAttribute('aria-busy'); return; } var heur = optimize(ctx, ctx.lib, {});
+      var ctx = context(w, state.idx);
+       // Auto elemental bonus: try each available element, keep the best.
+       if (state.autoElem) {
+         var ebOpts = ['Impact', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Magnetic', 'Radiation'];
+         var bestR2 = null, bestRate2 = -Infinity, savedElem = state.elemBonus;
+         ebOpts.forEach(function (el) {
+           state.elemBonus = el;
+           var c2 = context(w, state.idx);
+           var h2 = optimize(c2, c2.lib, {});
+           var r2 = finish(c2, h2);
+           if (r2.built.ev.rate > bestRate2) { bestRate2 = r2.built.ev.rate; bestR2 = r2; bestR2._autoElem = el; }
+         });
+         state.elemBonus = bestR2._autoElem;
+         R = bestR2; remember(key, R); draw(R, head); out.removeAttribute('aria-busy'); return;
+       }
+       if (state.autoArc) { var arcOpts = [{ name: '', rank: 0 }].concat(arcaneOptions(w).map(function (a) { return { name: a.name, rank: state.arcRank || 5 }; })); var bestR = null, bestRate = -Infinity; arcOpts.forEach(function (ao) { state.arc = ao.name; state.arcRank = ao.rank; var c2 = context(w, state.idx); var h2 = optimize(c2, c2.lib, {}); var r2 = finish(c2, h2); if (r2.built.ev.rate > bestRate) { bestRate = r2.built.ev.rate; bestR = r2; bestR._autoArc = ao.name || 'None'; } }); state.arc = (bestR._autoArc === 'None') ? '' : bestR._autoArc; R = bestR; remember(key, R); draw(R, head); out.removeAttribute('aria-busy'); return; } var heur = optimize(ctx, ctx.lib, {});
       if (!state.exh) { R = finish(ctx, heur); remember(key, R); draw(R, head); out.removeAttribute('aria-busy'); return; }
       var job = startExhaustive(ctx, heur, {
         progress: function (p) {
@@ -493,7 +517,7 @@
   function rivenKey() { return state.rv.on ? JSON.stringify([state.rv.el, state.rv.fac, state.rv.stats]) : ''; }
   function cacheKey() {
     var c = state.custom;
-    return [rivenKey(), state.w.key, state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.arcRank, state.autoArc, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp,
+    return [rivenKey(), state.w.key, state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.arcRank, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp,
       [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
   }
   function remember(key, R) { cache.set(key, R); if (cache.size > 12) cache.delete(cache.keys().next().value); }
@@ -648,7 +672,8 @@
     out.innerHTML = head + exhBanner(R) + enemyPanel(R) +
       (w.entries.length > 1 ? '<div class="attack-picker"><label class="label" for="attackSel">Attack mode</label><select id="attackSel" class="select">' +
         w.entries.map(function (x, i) { return '<option value="' + i + '"' + (i === state.idx ? ' selected' : '') + '>' + esc(x.AttackName || 'Normal Attack') + '</option>'; }).join('') + '</select></div>' : '') +
-      '<div class="build-layout one"><section class="panel"><h3>Recommended mods · ' + GOALS[state.goal].label + '</h3><div class="slots">' + slots + '</div>' + elemNote + '</section>' +
+      '<div class="build-layout one"><section class="panel"><h3>Elemental Bonus (Kuva/Coda/Tenet)</h3><div class="scenario"><label class="levelbox"><span>Element</span><select class="select" id="elemBonusSel"><option value="">— None —</option>' + ['Impact','Heat','Cold','Electricity','Toxin','Magnetic','Radiation'].map(function (el) { return '<option value="' + el + '"' + (state.elemBonus === el ? ' selected' : '') + '>' + el + '</option>'; }).join('') + '</select></label><label class="switch"><input type="checkbox" id="autoElemChk" ' + (state.autoElem ? 'checked' : '') + '><span class="track"></span>Auto elemental bonus</label></div></section>' +
+     '<section class="panel"><h3>Recommended mods · ' + GOALS[state.goal].label + '</h3><div class="slots">' + slots + '</div>' + elemNote + '</section>' +
       '<section class="panel"><h3>Stock vs. built</h3>' + cmp + headline + '</section></div>' +
       statusPanel + simPanel + offPanel +
       '<div class="notice"><strong>Estimate, not a game-accurate simulator.</strong> Uses max-rank standard mods only and ignores mod capacity, polarities, Rivens, arcanes and enemy abilities. Enemy base stats come from the wiki; the scaling formulas were derived by the community from in-game testing. Mod values marked ≈ were not re-checked against the wiki.</div>' +
@@ -691,6 +716,9 @@
         RV_FIELDS.forEach(function (f) { if (state.rv.stats[f[0]] !== '') p.set(f[1], state.rv.stats[f[0]]); });
       }
       if (state.arc) { p.set('arc', state.arc); p.set('arcr', state.arcRank); }
+      if (state.autoArc) p.set('autoarc', '1');
+      if (state.elemBonus) p.set('elembonus', state.elemBonus);
+      if (state.autoElem) p.set('autoelem', '1');
       if (!state.cond) p.set('cond', '0');
       if (state.exh) { p.set('exh', '1'); p.set('budget', state.budget); }
       if (state.idx !== state.w.mainIdx) p.set('attack', state.idx);
@@ -763,6 +791,8 @@
   out.addEventListener('change', function (ev) {
     if (ev.target.id === 'arcSel') { state.arc = ev.target.value; sync(); render(); return; }
      if (ev.target.id === 'autoArcChk') { state.autoArc = ev.target.checked; sync(); render(); return; }
+     if (ev.target.id === 'elemBonusSel') { state.elemBonus = ev.target.value; sync(); render(); return; }
+     if (ev.target.id === 'autoElemChk') { state.autoElem = ev.target.checked; sync(); render(); return; }
     if (ev.target.id === 'arcRank') { state.arcRank = parseInt(ev.target.value, 10); sync(); render(); return; }
     if (ev.target.id !== 'exilusSel') return;
     state.exilus = ev.target.value; sync();
