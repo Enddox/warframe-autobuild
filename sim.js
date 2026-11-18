@@ -193,7 +193,7 @@
     var sumA = 0; TYPES.forEach(function (k) { sumA += A[k]; });
     var w = {}; TYPES.forEach(function (k) { w[k] = sumA > 0 ? A[k] / sumA : 0; });
 
-    var cc = base.cc0 * (1 + b.cc), cm = base.cm0 * (1 + b.cd), sc = base.sc0 * (1 + b.sc);
+    var cc = base.cc0 * (1 + b.cc) + arcCondCrit, cm = base.cm0 * (1 + b.cd), sc = base.sc0 * (1 + b.sc);
     var P = base.melee ? 1 : base.ms0 * (1 + b.ms);
     var rate = Math.max(0, base.rate0 * (1 + b.fr));
     var r = rate, mag = null, reload = null;
@@ -207,7 +207,7 @@
     var convChance = 0;
     if (conv && lamT[conv.from] > 0) convChance = conv.slowBelow !== undefined && rate < conv.slowBelow ? conv.slowChance : conv.chance;
     // weak points: multiplier is the enemy's weak point multiplier plus 1.5 per +100% Weak Point Damage (wiki: Pistol Acuity); weak point crit chance is additive with crit chance mods
-    var weakMult = opts.weakMult || 3, wpMult = weakMult + 1.5 * b.wpd, ccWp = base.cc0 * (1 + b.cc + b.wpcc);
+    var weakMult = opts.weakMult || 3, wpMult = weakMult + 1.5 * b.wpd, ccWp = base.cc0 * (1 + b.cc + b.wpcc) + arcCondCrit;
     // Extra (forced) status procs. Two sources: Hemorrhage-style conversion (a share of one status's procs) and forced procs on critical hits
     // (Hunter Munitions: a chance per critical hit, independent of status chance). A single hit applies at most one forced proc of each type,
     // so the sources are independent draws that combine as 1 - (1-a)(1-b) per hit instead of adding up.
@@ -215,7 +215,7 @@
     // (e.g. Hunter Munitions) too, so count it at full stacks when the weapon can actually proc Puncture.
     var hasPuncture = !!(base.share && base.share.Puncture > 0);
     var punBonus = hasPuncture ? punctureCC(5) : 0;
-    var weakR = opts.weakRate || 0, pCrit = (1 - weakR) * hitCritProb(cc + punBonus + arcCondCrit, arcCrit) + weakR * hitCritProb(ccWp + punBonus + arcCondCrit, arcCrit);
+    var weakR = opts.weakRate || 0, pCrit = (1 - weakR) * hitCritProb(cc + punBonus, arcCrit) + weakR * hitCritProb(ccWp + punBonus, arcCrit);
     var srcByType = {};
     function addSrc(t, perHit) { (srcByType[t] = srcByType[t] || []).push(perHit); }
     if (conv && convChance > 0 && h > 0) addSrc(conv.to, (lamT[conv.from] / h) * convChance);
