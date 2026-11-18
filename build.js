@@ -134,7 +134,7 @@
         '<span class="fx" id="arcFx">' + esc(arcaneInfo(w)) + '</span>' : '');
     var autoToggle = '<label style="margin-left:8px;font-size:.85rem"><input type="checkbox" id="autoArcChk" ' + (state.autoArc ? 'checked' : '') + '> Auto arcanes</label>';
      return '<div class="slot exilus-slot arcane-slot"><span class="n">ARCANE SLOT</span>' + body + autoToggle + (pctStr ? ' <span class="muted" style="font-size:.78rem">' + pctStr + '</span>' : '') +
-      '<span class="muted exilus-note">Needs an Arcane Adapter. Secondary Merciless: each kill adds a damage stack (additive with damage mods) and you lose one when the 4 s timer runs out, so the result depends on how fast you kill. Secondary Enervate: each hit adds crit chance and the stacks reset after a number of big crits, which only appear above 100% crit chance.</span></div>';
+      '<span class="muted exilus-note">Needs an Arcane Adapter.</span></div>';
   }
 
   /* Exilus slot: every weapon has 8 general slots plus 1 Exilus slot; only Exilus mods fit in it. */
