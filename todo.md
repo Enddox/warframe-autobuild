@@ -2,34 +2,55 @@
 
 Seguimiento de **modelado pendiente** y **features pendientes** (verificación mod-por-mod en curso).
 
-## Features / motor pendientes
-- [x] **Daño de estado (Status Damage)** como multiplicador global de DoTs/procs (soporte `sdmg`/`statusDamage` en `sim.js`, aplicado a DoT/Blast; usado por *Pistol Elementalist*).
-- [ ] **Efectos de punto débil (weak point / headshot)**: daño a punto débil y prob. crítica en punto débil (p. ej. *Pistol Acuity*).
-- [ ] **Restricción “el multishot no puede modificarse”** (Acuity): el autobuild no impide añadir mods de multishot cuando aplica esta regla.
-- [ ] **Restricción “solo semi-auto / cadencia de fuego no modificable”** (p. ej. *Semi-Pistol Cannonade*): aplicabilidad por `Trigger` implementada en `build.js` (`requiresTrigger`, coincidencia por inclusión); **bloqueo de `fr`** aún no aplicado.
-- [ ] **Perforación (Punch Through)**: sin efecto en el cálculo de daño (anotado en mods relevantes).
-- [ ] **Conversión/procs condicionales** (p. ej. *Hemorrhage*: Impacto → proc de Cortante, condicionado a cadencia).
-- [ ] **Bonos de facción condicionales** (Expel/Primed Expel): `modeled: false`, sin multiplicador por facción objetivo.
-- [ ] **Duración de estado** (Augur Seeker, Perpetual Agony): `modeled: false` / no afecta el modelo actual.
-- [ ] **Mods de utilidad/Exilus sin impacto en daño** (munición, zoom, retroceso, ruido, movimiento, etc.): presentes como referencia, `modeled: false` cuando aplica.
-- [ ] **Mods específicos de arma**: *Ruinous Extension* (beam, alcance), *Concealed Explosives* (arrojadizas), canticles/invocaciones de Tomo — `modeled: false`.
-- [ ] **Mods PvP exclusivos**: no agregados a la librería (Blind Shot, Calculated Victory, Full Capacity, Heavy Warhead, Hydraulic Barrel, Impaler Munitions, Loose Magazine, Meteor Munitions, Night Stalker, Razor Munitions, Recuperate, Secondary Wind).
-- [ ] **Interacción de elementos combinados directos** en mods (p. ej. *Accelerated Isotope* → Radiation, *Magnetic Might* → Magnetic): la magnitud se aplica, pero el emparejado/jerarquía con la lógica de combinación por slots (`sim.js`) puede no reflejar exactamente todas las reglas del juego. Revisar/validar.
-- [ ] **Condicionales “siempre activas / stacks al máximo”** (Galvanized, Hydraulic Crosshairs, Sharpened Bullets, Pressurized Magazine, etc.): modeladas como supuesto fijo; podría añadirse modo condicional configurable.
-- [ ] Revisar `verificado`/valores restantes en toda la librería (muchos mods siguen `verified: false` o con notas de valor no verificado).
+## Features / motor
+- [x] **Daño de estado (Status Damage)** como multiplicador de DoTs y procs (`sdmg`/`statusDamage`). *Corrección:* antes solo estaba en el modelo antiguo de `sim.js`; el motor real (`fight.js`: análisis y simulación) lo ignoraba. Ahora multiplica Slash/Heat/Toxin/Electricity/Gas y Blast en ambos. Usado por *Pistol Elementalist*.
+- [x] **Efectos de punto débil (weak point / headshot)**: control «Weak point hits» (0/25/50/100%). Multiplicador de punto débil del enemigo (3× por defecto, `weakMult` en `data/enemies.js`) + `wpd` (1.5× por cada +100%, fórmula de la wiki: 3 + 1.5 × 3.5 = 8.25) y `wpcc` (suma a la probabilidad crítica junto con los demás mods). Usado por *Pistol Acuity*.
+- [x] **Restricción «el multishot no puede modificarse»** (Acuity): campo `locks: ["ms"]`; se ignoran todos los bonos y penalizaciones de multishot mientras esté equipada.
+- [x] **Restricción «solo semi-auto / cadencia no modificable»** (*Semi-Pistol Cannonade*): `requiresTrigger` ahora **sí está implementado** (`build.js`: `applicable()`; el `Trigger` del ataque debe ser `Semi-Auto` o `Semi` exacto, no `Semi / Charge` ni modos mixtos) y `locks: ["fr"]` en datos (antes estaba hardcodeado por nombre en `sim.js`).
+- [x] **Bonos de set** (Augur, Carnis, Jugulus, Saxum): investigados en la wiki y registrados en `data/mods.js` (`set` en cada mod y tabla `sets` con el texto del bonus por número de piezas). La página muestra cuántas piezas del set lleva la build y qué da cada nivel. **No se suman al cálculo porque ninguno cambia el daño del arma:** Augur convierte energía en escudos, Carnis da evasión tras matar con ataque pesado, Jugulus lanza tentáculos con ataques de golpe en el suelo (slam) y Saxum hace explotar enemigos levantados. Pendiente: sets con bonus de daño que aún no están en la librería (p. ej. Gladiator y Vigilante).
+- [x] **Slot Exilus**: toda arma primaria, secundaria o melee tiene 8 slots generales + 1 Exilus (requiere un *Exilus Weapon Adapter*; los mods Exilus caben en cualquier slot, pero solo ellos caben en el Exilus). Añadido como noveno slot en la build: selector de mods compatibles (`exilus: true` en `data/mods.js`; Ruinous Extension solo con armas de rayo, `Trigger: Held`), guardado en la URL (`exilus`). **No cambia el tiempo de muerte:** la propia wiki indica que en la lista de mods Exilus de armas solo hay mods de utilidad ("anything not included was deemed DPS affecting"), así que el slot es informativo. Hoy solo hay mods Exilus cargados para secundarias; rifle, escopeta y melee no tienen (pendiente).
+- [ ] **Munición**: el combate simulado ignora la reserva de munición, por lo que mods como *Trick Mag* o *Ammo Drum* no tienen efecto medible. Modelarla requeriría reserva (`AmmoMax`), coste por disparo y recogidas de munición.
+- [x] **Enemigo siempre personalizado**: se quitó el selector de enemigos predefinidos. El usuario elige la facción y escribe las estadísticas base (vida, escudo, armadura, nivel base), el nivel y Eximus. `data/enemies.js` conserva la lista `enemies` solo como referencia; los enlaces antiguos con `enemy=` prellenan los campos.
+- [x] **Slot de arcano** con **Secondary Merciless** (solo secundarias, rango 0-5): daño por stack aditivo con los mods, +30% de recarga en rango máximo, stacks que se pierden de uno en uno cuando expira el temporizador de 4 s. Cálculo por punto fijo en `fight.js` (los stacks se conservan entre enemigos). *Suposición:* la mecánica de decaimiento se tomó de Secondary Dexterity y los Galvanized, porque las notas de Merciless no estaban en el texto original. Pendiente: más arcanos (Primary Merciless, Dexterity, Deadhead…); la reserva de munición que da la pre-versión del arcano no se modela.
+- [x] **Secondary Enervate** (`critStacks`, rangos 0-5): +10% de crítico absoluto por golpe, reinicio tras 1-6 críticos grandes. Crítico medio calculado con un modelo de ciclos y verificado contra la fórmula AFCC de la wiki (exacto desde 190% de crítico base, +0,76 puntos como máximo en el resto). Pendiente: perdigones de escopeta como un solo golpe, límite de 30 activaciones por segundo y golpes múltiples en el mismo tick.
+- [x] **Corrección: reducción de daño de enemigos lineal.** La wiki (página *Armor*) indica que los enemigos tienen DR = 90% × armadura / 2700 (tope 2700 = 90%). El proyecto usaba armadura / (armadura + 300), que es la fórmula de los Warframes, y sobrestimaba la armadura media (p. ej. 1000 de armadura: 77% en vez de 33%). Corregido en `sim.js` (`armorFactor`) y `enemy.js`; afecta a todos los cálculos contra enemigos con armadura.
+- [x] **Modo Steel Path**: interruptor en la página. +100 niveles, vida y escudo ×2.5 (sin bonus de armadura, según la wiki actual). Se muestra como «level N + 100 Steel Path = N+100». Pendiente: confirmar si Overguard y el daño de los enemigos cambian en Steel Path.
+- [x] **Aclaración de campos de enemigo**: se piden estadísticas *base* (Butcher: vida 50, armadura 5, nivel base 1), no valores escalados. Texto de ayuda añadido bajo los campos.
+- [x] **Tope de armadura por unidad** (`armorCap`): campo opcional «Armor cap» (el Butcher: 360). Se aplica sobre la armadura escalada y gana sobre el mínimo de 200; no puede superar el tope general de 2700. Pendiente: confirmar en la wiki o el juego los topes de otras unidades; el 360 del Butcher es el valor que indica el responsable del proyecto (no figuraba en el texto de la wiki que se leyó).
+- [x] **Riven como mod personalizado**: se define aparte (daño, críticos, estado, multishot, cadencia, recarga, cargador, duración, Impact/Puncture/Slash, un elemento y daño contra facción) y un interruptor lo aplica. Ocupa un slot fijo y el autobuild optimiza los otros 7 mods y elige dónde colocarlo (relevante para el orden de elementos). Funciona con la búsqueda rápida y la exhaustiva. Pendiente: varios elementos en el mismo Riven, y otros efectos de riven que el motor no modela (p. ej. daño de punto débil, alcance).
+- [x] **Disposición de rivens eliminada (Hotfix 44.1.3, 22-oct-2026)**: todos los rivens usan el rango equivalente a 1.2. Se quitó la columna «Disposition» de la tabla de armas y el detalle muestra «Fixed range»/«Not available». El Riven personalizado no necesitaba cambios (no depende de la disposición). Pendiente opcional: mostrar los máximos posibles de cada estadística con ese rango fijo. Nota relacionada: la eficiencia de munición queda limitada al 75%; no se modela (no hay simulación de munición).
+- [x] **Mods de armas primarias — empezando por Hunter Munitions** (rifle y escopeta): proc de Slash forzado en críticos (`forceProc`), independiente del estado y combinado con Hemorrhage/Internal Bleeding como sorteos independientes (54,5% / 79% según la wiki). Set *Hunter* registrado (6 piezas; su bonus es de compañero y no cuenta). Pendiente: el resto de mods de primarias (las listas de rifle y escopeta siguen siendo las cortas originales), Hunter Track (duración de estado) y Internal Bleeding.
+- [x] **Perforación (Punch Through)**: decisión → fuera de alcance (el modelo es de un solo enemigo). Anotado en las mods.
+- [x] **Conversión/procs condicionales** (*Hemorrhage*): `procConvert` — 35% de los procs de Impact también aplican Slash; 70% si la cadencia modificada es < 2.5.
+- [x] **Bonos de facción** (Expel / Primed Expel): `faction` + `fdmg` (×1.30 y ×1.55, multiplican todo el daño). Solo actúan contra su facción (`bonus` en `data/enemies.js`). Pendiente: *Expel The Murmur* sin verificar; Scaldra, Sentient y Techrot no tienen grupo de bono conocido.
+- [x] **Duración de estado** (*Perpetual Agony*, *Augur Seeker*, +90% cada uno): `dur` alarga Puncture, Cold, Magnetic, Corrosive, Viral y Heat, y añade ticks a Slash, Heat, Toxin y Gas (no a Electricity, según la wiki).
+- [x] **Mods de utilidad/Exilus sin impacto en daño**: decisión → se quedan como referencia con `modeled: false`.
+- [x] **Mods específicos de arma** (*Ruinous Extension*, *Concealed Explosives*, canticles/invocaciones de Tomo): decisión → `modeled: false`.
+- [x] **Mods PvP exclusivos**: decisión → no se agregan a la librería (Blind Shot, Calculated Victory, Full Capacity, Heavy Warhead, Hydraulic Barrel, Impaler Munitions, Loose Magazine, Meteor Munitions, Night Stalker, Razor Munitions, Recuperate, Secondary Wind).
+- [x] **Elementos combinados directos** (*Accelerated Isotope* → Radiation, *Magnetic Might* → Magnetic): *Corrección:* antes entraban en la lista de emparejado y la rompían (p. ej. Heat + Radiation se contaba como «Heat» con el daño de ambos). Ahora suman su daño directamente al tipo, **sin participar en el emparejado** de Heat/Cold/Electricity/Toxin; si ese mismo elemento se forma por pares, los valores se suman. *Por confirmar en el juego:* que esos mods realmente no se emparejen.
+- [x] **Condicionales «siempre activas / stacks al máximo»**: ahora configurable. Campo `conditional: true` en las mods afectadas y el interruptor «Count conditional mods» de la página (activado por defecto).
+- [ ] Revisar `verified`/valores restantes (ver abajo).
 
-## Modelado pendiente por mod (parcial / no modelado)
-> Mods con `modeled: false` o con efectos importantes fuera del motor. Actualizar al verificar cada mod.
+## Modelado por mod
+- [x] **Pistol Acuity** — `wpd`, `wpcc` y bloqueo de multishot modelados.
+- [x] **Semi-Pistol Cannonade** — `dmg` +300%, bloqueo de cadencia y restricción de `Trigger` modelados; perforación no modelada.
+- [x] **Hemorrhage** — conversión Impact→Slash modelada.
+- [x] **Pistol Elementalist** — `rl` y `sdmg` modelados (ahora sí en el motor real).
+- [x] **Accelerated Isotope** — `elem` (Radiation directo) y `fr` modelados.
+- [x] **Magnetic Might** — `elem` (Magnetic directo) y `cd` modelados.
+- [x] **Galvanized Shot** — *Corrección:* `dmgPerStatus` vuelve a `1.2`. Según la wiki son +40% por tipo de estado **por stack**, hasta 3 stacks (+120% por tipo único); el «3» es el número de stacks, no un tope de tipos de estado (la tabla de la wiki llega a 16 tipos). La etiqueta que decía «max 3 unique types» era incorrecta.
+- [x] **Stunning Speed** — modelado: +30% estado, +40% recarga (verificado).
+- [x] **Expel / Primed Expel** (Corpus, Grineer, Infested, Orokin) y **The Murmur** — modelados (Murmur sin verificar).
+- [x] **Perpetual Agony** (+90%, no +30%) y **Augur Seeker** (+90%) — modelados.
+- [ ] **Mods `modeled: false` restantes (32, todas de secundarias):** *Embedded Catalyzer* (condición de habilidad), *Slip Magazine*, *Primed Slip Magazine*, *Eject Magazine* (valores sin verificar), 14 de Exilus (munición, zoom, retroceso, movimiento…), *Ruinous Extension*, *Concealed Explosives*, 8 de Tomo, *Fulmination*, *Primed Fulmination*, *Seeker*, *Synth Charge*. Las de utilidad se quedan así por decisión; faltan verificar y, si aplica, modelar las de cargador/recarga.
+- [ ] **Verificación de valores** mod-por-mod (en curso, guiada por el usuario). **30 mods modeladas siguen con `verified: false`:** casi todas las de rifle, escopeta y melee (listas cortas originales), y en secundarias *Bore*, *Concussion Rounds*, *Maim*, *Razor Shot*, *Convulsion*, *Deep Freeze*, *Heated Charge*, *Primed Heated Charge*, *Pathogen Rounds* y *Expel The Murmur*.
 
-- [ ] **Pistol Acuity** — daño/crit de punto débil no modelado; bloqueo de multishot no aplicado.
-- [ ] **Semi-Pistol Cannonade** — `dmg` modelado; restringido a armas cuyo `Trigger` incluye `Semi-Auto` (`requiresTrigger`); bloqueo de cadencia aún no aplicado; perforación no modelada.
-- [ ] **Hemorrhage** — conversión Impacto→Cortante condicional no modelada.
-- [x] **Pistol Elementalist** — `rl` y +90% daño de estado (`sdmg`) modelados.
-- [ ] **Accelerated Isotope** — `elem`/`fr` modelados; matiz de elemento combinado directo (ver features).
-- [ ] **Magnetic Might** — `elem`/`cd` modelados; matiz de elemento combinado directo.
-- [ ] **Todos los `modeled: false` en `data/mods.js`** (actualmente ~48 entradas, todas las familias): facción, utilidad/Exilus, duración de estado, Tomo/beam/arrojadizas, etc. — verificar caso por caso.
-- [ ] **Verificación de valores** mod-por-mod (en curso, guiada por el usuario).
+## Decisiones y correcciones registradas
+- `Quickdraw` (+48%), `Primed Steady Hands` (−85%), `Primed Convulsion` (+165%), `Ice Storm` (+40% Cold y +40% cargador), `Merciless Gunfight` (+45% daño crítico), `Accelerated Isotope`, `Magnetic Might` y `Pistol Elementalist` se contrastaron con la wiki: los valores de tus cambios eran correctos.
+- Las notas de `mods.js` que estaban en español se tradujeron al inglés (se muestran en la interfaz, que es en inglés).
+- El orden de los elementos innatos (Heat → Cold → Electricity → Toxin, después del slot 8) está confirmado por la wiki.
+- Optimizador: se añadió una preselección de conjuntos de elementales (con 63 mods modeladas había ~1.100 conjuntos). Tarda 0,3–3 s en vez de 6–24 s, y en las pruebas nunca queda por debajo de la versión completa.
 
 ## Notas
-- El autobuild usa `sim.js` (modelo analítico + Monte Carlo) y restricciones simples (p. ej. máx. 2 mods `type:"elem"` en `build.js`). Ver `README.md` para convenciones de campos.
+- El autobuild usa `sim.js` (armas, estados, elementos), `enemy.js` (escalado), `fight.js` (combate contra el enemigo) y `build.js` (interfaz y optimizador). Máximo 4 mods elementales por build. Ver `README.md` para convenciones de campos.
 - Registrar aquí cada corrección/decisión tomada durante la verificación.

@@ -73,7 +73,7 @@
     return {
       total: total, cc: cc, cm: cm, sc: sc, ms: ms, rate: rate, reload: reload, mag: mag,
       critEff: critEff, expDmg: expDmg, baseShot: baseShot, baseDps: baseDps, expDps: expDps,
-      critBonus: expDps - baseDps, procs: procsShot * rate, procsShot: procsShot,
+      critBonus: expDps - baseDps, procs: procsShot * rate, procsShot: procsShot, crits: Math.min(1, cc) * ms * rate,
       burst: burst, sustained: sustained, magDmg: mag ? expDmg * mag : null, lifetime: lifetime
     };
   }

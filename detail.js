@@ -20,6 +20,7 @@
     ['Expected DPS', 'expDps', function (v) { return fmt(v, 0); }],
     ['Crit DPS bonus', 'critBonus', function (v) { return fmt(v, 0); }],
     ['Status procs per second', 'procs', function (v) { return fmt(v, 2); }],
+     ['Critical hits per second', 'crits', function (v) { return fmt(v, 2); }],
     ['Burst DPS', 'burst', function (v) { return fmt(v, 0); }, '', true],
     ['Sustained DPS', 'sustained', function (v) { return fmt(v, 0); }, '', true],
     ['Magazine damage', 'magDmg', function (v) { return fmt(v, 0); }, '', true],
@@ -111,7 +112,7 @@
     // 5 General
     h += panel('General information',
       row('Slot', esc(w.slot)) + row('Class', text(e.Class)) + row('Family', text(e.Family)) +
-      row('Disposition', numText(e.Disposition, 2)) + row('Mastery rank', numText(e.Mastery)) +
+      row('Riven', /exalted/i.test(w.cls) ? '<span class="muted">Not available</span>' : 'Fixed range (like the old 1.2 disposition)') + row('Mastery rank', numText(e.Mastery)) +
       (melee ? '' : row('Silent', e.IsSilent === 'true' ? 'Yes' : 'No')) +
       row('Introduced', text(e.Introduced) + (W.clean(e.IntroducedDate) ? ' <span class="muted">(' + esc(e.IntroducedDate) + ')</span>' : '')) +
       row('Internal name', text(e.InternalName), 'mono'));

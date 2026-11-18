@@ -1,0 +1,48 @@
+/* Weapon arcanes for the Mod Autobuild (slot: needs an Arcane Adapter on the weapon).
+ *
+ * kind "killStacks": each kill adds one stack of damage (up to maxStacks). When the buff times out (durationS without a kill),
+ * one stack is lost and the timer restarts (the wiki documents this for Secondary Dexterity and the Galvanized mods; assumed
+ * here for Merciless too). The bonus is ADDITIVE with damage mods such as Hornet Strike and applies to all damage types.
+ * ranks[i].damagePerStack is the damage bonus per stack at rank i; ranks[i].reloadSpeed is a passive bonus (max rank only).
+ *
+ * kind "critStacks" (Secondary Enervate): every hit adds a stack worth +critPerHit ABSOLUTE critical chance (added after mods).
+ * The stacks reset after ranks[i].resetBigCrits "big" critical hits (critical tier 2 or more, i.e. orange/red numbers; they only
+ * appear when the weapon's critical chance is above 100%). The average critical chance over many hits is computed in sim.js.
+ */
+window.WARFRAME_ARCANES = {
+  "arcanes": [
+    {
+      "name": "Secondary Merciless",
+      "slot": "Secondary",
+      "kind": "killStacks",
+      "durationS": 4,
+      "maxStacks": 12,
+      "ranks": [
+        { "damagePerStack": 0.05 },
+        { "damagePerStack": 0.10 },
+        { "damagePerStack": 0.15 },
+        { "damagePerStack": 0.20 },
+        { "damagePerStack": 0.25 },
+        { "damagePerStack": 0.30, "reloadSpeed": 0.30 }
+      ],
+      "note": "On kill: +damage for 4 s, stacking up to 12 times (+30% per stack at max rank = +360% at 12 stacks). At max rank it also passively gives +30% reload speed.",
+      "verified": true
+    },
+    {
+      "name": "Secondary Enervate",
+      "slot": "Secondary",
+      "kind": "critStacks",
+      "critPerHit": 0.10,
+      "ranks": [
+        { "resetBigCrits": 1 },
+        { "resetBigCrits": 2 },
+        { "resetBigCrits": 3 },
+        { "resetBigCrits": 4 },
+        { "resetBigCrits": 5 },
+        { "resetBigCrits": 6 }
+      ],
+      "note": "Each hit adds +10% absolute critical chance (a Lato with 7 stacks has 10% + 70% = 80%). The stacks reset after 1 to 6 big critical hits, depending on rank.",
+      "verified": true
+    }
+  ]
+};

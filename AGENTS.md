@@ -1,0 +1,41 @@
+# AGENTS.md — Warframe Autobuild
+
+Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza conforme evoluciona el proyecto.
+
+## Proyecto
+- App estática (HTML/CSS/JS) para optimizar builds de mods de armas de Warframe.
+- Motor: `sim.js` (modelo analítico + Monte Carlo), `build.js` (optimizador), `fight.js` (combate contra enemigo), `enemy.js` (escalado de enemigos).
+- Datos: `data/mods.js`, `data/primary_weapons.js`, `data/secondary_weapons.js`, `data/melee_weapons.js`, `data/enemies.js`, `data/arcanes.js`.
+- Repo git en `warframe-autobuild/`. `warframe-autobuild.zip` se deja **sin trackear**.
+
+## Convenciones de trabajo
+- Verificar mods **uno por uno** cuando el usuario lo pida; reportar qué campos están modelados y cuáles no.
+- `modeled: false` marca mods/utilidades no puntuados por el autobuild.
+- `requiresTrigger` filtra mods por el trigger del arma (coincidencia por inclusión).
+- Commits locales para cambios de datos/código; `warframe-autobuild.zip` sin trackear.
+- Mantener `todo.md` actualizado con brechas de modelado y features.
+- Commits en español/inglés descriptivos, uno por cambio lógico.
+
+## Estilo de trabajo del agente (preferencias del usuario)
+- Explicar en español, claro y directo, sin jerga innecesaria.
+- Cambios mínimos y enfocados; no refactorizar de más.
+- Documentar lo hecho y lo pendiente.
+- Cuando el usuario pregunta "verifica", revisar código real antes de responder.
+- Si hay cambios manuales del usuario, revisarlos y documentarlos antes de tocar.
+- Preferir editar archivos existentes sobre crear nuevos.
+- Reportar errores de caché/navegador cuando el código está correcto pero no se ve.
+
+## Estado actual (resumen)
+- Motor soporta: daño de estado (`sdmg`), duración de estado (`dur`), bono de facción (`fdmg`), punto débil (`wpd`/`wpcc`), locks (`locks`), procs forzados (`forceProc`), conversión de procs (`procConvert`), arcanes, enemigos con escalado, TTK.
+- Mods verificados/modelados: Pistol Elementalist, Galvanized Shot, Semi-Pistol Cannonade, Quickdraw/Primed Quickdraw, Accelerated Isotope, Magnetic Might, Merciless Gunfight, Air Recon, Ice Storm, Hemorrhage, Primed Steady Hands, Primed Convulsion, etc.
+- Pendiente: ~30 mods con `verified: false`, munición máxima (no modelada), más arcanes, sets con bonus de daño, PvP mods, topes de armadura por unidad.
+
+## Historial de cambios recientes
+- feat: model status damage (sdmg) + Pistol Elementalist.
+- fix: Semi-Pistol Cannonade locks fire rate.
+- fix: Galvanized Shot per-unique-type bonus.
+- fix: include Puncture crit bonus in forced-proc crit chance.
+- fix: evaluateBuild argument order (enemy/env/goal/opts) + T in env.
+- feat: per-slot DPS contribution % in build UI.
+- feat: Critical hits / s in weapons, detail, build comparison.
+- fix: cache bust build.js?v=2.

@@ -7,6 +7,7 @@
   var input = document.getElementById('weaponSearch');
   var SLOT_COUNT = 8, MAX_ELEMENTS = 4;
 
+  var ARC = (window.WARFRAME_ARCANES && window.WARFRAME_ARCANES.arcanes) || [];
   var LIB = (window.WARFRAME_MODS && window.WARFRAME_MODS.families) || null;
   var ED = window.WARFRAME_ENEMIES || null;
   if (!LIB || !ED) {
@@ -23,36 +24,50 @@
     fast: { label: 'Fast', combos: 3e5 }, deep: { label: 'Deep', combos: 3e6 },
     max: { label: 'Maximum', combos: 3e7 }, all: { label: 'Complete', combos: Infinity }
   };
-  var CUSTOM = '__custom';
   var STORE_KEY = 'wf-disabled-mods';
   var disabled = new Set();
   try { JSON.parse(localStorage.getItem(STORE_KEY) || '[]').forEach(function (n) { disabled.add(n); }); } catch (e) { /* storage unavailable */ }
   function saveDisabled() { try { localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(disabled))); } catch (e) { /* storage unavailable */ } }
 
   function intParam(k, d, lo, hi) { var v = parseInt(params.get(k), 10); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; }
-  var enemyNames = ED.enemies.map(function (e) { return e.name; });
+  // Old links used ?enemy=<preset name>: use that preset's numbers as the starting custom stats
+  var legacy = ED.enemies.filter(function (e) { return e.name === params.get('enemy'); })[0] || null;
   var state = {
     w: null, idx: 0, goal: GOALS[params.get('goal')] ? params.get('goal') : 'dps',
     T: TIMES.indexOf(intParam('time', 60, 1, 9999)) >= 0 ? intParam('time', 60, 1, 9999) : 60,
-    reload: params.get('reload') !== '0', seed: 1,
+    reload: params.get('reload') !== '0', autoArc: params.get('autoarc') === '1', seed: 1,
+    exilus: params.get('exilus') || '', arc: params.get('arc') || '', arcRank: intParam('arcr', 5, 0, 5),
+    weak: [0, 25, 50, 100].indexOf(intParam('weak', 0, 0, 100)) >= 0 ? intParam('weak', 0, 0, 100) : 0, cond: params.get('cond') !== '0',
     exh: params.get('exh') === '1', budget: BUDGETS[params.get('budget')] ? params.get('budget') : 'fast',
-    enemy: (enemyNames.indexOf(params.get('enemy')) >= 0 || params.get('enemy') === CUSTOM) ? params.get('enemy') : 'Heavy Gunner',
-    level: intParam('level', 60, 1, 9999), eximus: params.get('eximus') === '1',
-    custom: { faction: ED.factions[params.get('cf')] ? params.get('cf') : 'Grineer', health: intParam('ch', 300, 1, 1e9), shield: intParam('cs', 0, 0, 1e9),
-      armor: intParam('ca', 500, 0, 1e9), base: intParam('cb', 1, 1, 9999) }
+    level: intParam('level', 60, 1, 9999), eximus: params.get('eximus') === '1', sp: params.get('sp') === '1',
+    custom: { faction: ED.factions[params.get('cf')] ? params.get('cf') : (legacy ? legacy.faction : 'Grineer'), health: intParam('ch', legacy ? legacy.health : 300, 1, 1e9),
+      shield: intParam('cs', legacy ? legacy.shield : 0, 0, 1e9), armor: intParam('ca', legacy ? legacy.armor : 500, 0, 1e9), cap: intParam('cc', legacy ? (legacy.armorCap || 0) : 0, 0, 1e9), base: intParam('cb', legacy ? legacy.baseLevel : 8, 1, 9999) }
   };
+  // Riven: a custom mod made by the user (outside the slots). When applied it always takes one of the 8 slots;
+  // the autobuild builds the best 7 other mods around it and chooses where it goes (only matters for elemental order).
+  var RV_FIELDS = [['dmg', 'rvdmg'], ['cc', 'rvcc'], ['cd', 'rvcd'], ['sc', 'rvsc'], ['ms', 'rvms'], ['fr', 'rvfr'], ['rl', 'rvrl'], ['mag', 'rvmag'],
+    ['dur', 'rvdur'], ['impact', 'rvimp'], ['puncture', 'rvpun'], ['slash', 'rvsla'], ['elv', 'rvelv'], ['facv', 'rvfacv']];
+  state.rv = { on: params.get('rv') === '1', el: ['Heat', 'Cold', 'Electricity', 'Toxin'].indexOf(params.get('rvel')) >= 0 ? params.get('rvel') : '',
+    fac: ['Grineer', 'Corpus', 'Infested'].indexOf(params.get('rvfac')) >= 0 ? params.get('rvfac') : '', stats: {} };
+  RV_FIELDS.forEach(function (f) { var v = params.get(f[1]); state.rv.stats[f[0]] = v !== null && isFinite(parseFloat(v)) ? v : ''; });
+  function rvNum(k) { var v = parseFloat(state.rv.stats[k]); return isFinite(v) ? v / 100 : 0; }
+  function rivenMod() {
+    if (!state.rv.on) return null;
+    var m = { name: 'Your Riven', category: 'Riven', verified: true, isRiven: true };
+    [['dmg', 'dmg'], ['cc', 'cc'], ['cd', 'cd'], ['sc', 'sc'], ['ms', 'ms'], ['fr', 'fr'], ['rl', 'rl'], ['mag', 'mag'], ['dur', 'dur'], ['impact', 'impact'], ['puncture', 'puncture'], ['slash', 'slash']]
+      .forEach(function (p) { if (rvNum(p[0])) m[p[1]] = rvNum(p[0]); });
+    if (state.rv.el && rvNum('elv')) { m.elem = rvNum('elv'); m.element = state.rv.el; m.type = 'elem'; }
+    if (state.rv.fac && rvNum('facv')) { m.faction = state.rv.fac; m.fdmg = rvNum('facv'); }
+    return m;
+  }
+  var RV_IDS = { dmg: 'rvDmg', cc: 'rvCc', cd: 'rvCd', sc: 'rvSc', ms: 'rvMs', fr: 'rvFr', rl: 'rvRl', mag: 'rvMag', dur: 'rvDur', impact: 'rvImp', puncture: 'rvPun', slash: 'rvSla', elv: 'rvElv', facv: 'rvFacV' };
   var token = 0, cache = new Map(), activeJob = null;
 
+  /* The enemy is always user-defined: a faction (scaling formulas + weaknesses) and base stats at the base level. */
   function currentEnemy() {
-    var def, faction;
-    if (state.enemy === CUSTOM) {
-      var c = state.custom; faction = ED.factions[c.faction];
-      def = { name: 'Custom enemy', factionName: c.faction, health: c.health, shield: c.shield, armor: c.armor, baseLevel: c.base };
-    } else {
-      def = ED.enemies.filter(function (e) { return e.name === state.enemy; })[0]; faction = ED.factions[def.faction];
-      def = Object.assign({ factionName: def.faction }, def);
-    }
-    return EN.build(def, faction, state.level, state.eximus);
+    var c = state.custom, faction = ED.factions[c.faction];
+    var def = { name: c.faction + ' enemy', factionName: c.faction, health: c.health, shield: c.shield, armor: c.armor, armorCap: c.cap, baseLevel: c.base };
+    return EN.build(def, faction, state.level, state.eximus, state.sp);
   }
 
   function familyFor(w) {
@@ -65,19 +80,83 @@
     function add(v, label) { if (v) p.push((v > 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + '% ' + label); }
     add(m.dmg, 'damage'); add(m.elem, m.element ? m.element.toLowerCase() : 'elemental');
     add(m.impact, 'impact'); add(m.puncture, 'puncture'); add(m.slash, 'slash');
-    if (m.name === 'Galvanized Shot') {
-      if (m.sc) p.push('+' + Math.round(m.sc * 100) + '% status chance');
-      if (m.dmgPerStatus) p.push('+' + Math.round(m.dmgPerStatus * 100) + '% direct hit damage per unique status type affecting target (max 3 unique types)');
-    } else {
-      add(m.dmgPerStatus, 'damage per status type');
-      add(m.sc, 'status chance');
-    }
-    add(m.sdmg, 'status damage');
+    add(m.dmgPerStatus, 'direct damage per unique status type');
     add(m.cc, 'crit chance'); add(m.cd, 'crit damage');
+    add(m.sc, 'status chance'); add(m.sdmg || m.statusDamage, 'status damage'); add(m.dur, 'status duration');
     add(m.ms, 'multishot');
     add(m.fr, state.w && state.w.slot === 'Melee' ? 'attack speed' : 'fire rate');
     add(m.mag, 'magazine'); add(m.rl, 'reload speed');
+    add(m.wpd, 'weak point damage'); add(m.wpcc, 'weak point crit chance');
+    if (m.fdmg && m.faction) p.push('×' + (1 + m.fdmg).toFixed(2) + ' damage to ' + m.faction);
+    if (m.forceProc) p.push(Math.round(m.forceProc.chance * 100) + '% chance on each ' + (m.forceProc.on === 'crit' ? 'critical hit' : 'hit') + ' to force a ' + m.forceProc.type + ' status');
+    if (m.procConvert) p.push(Math.round(m.procConvert.chance * 100) + '% of ' + m.procConvert.from + ' procs also proc ' + m.procConvert.to + (m.procConvert.slowChance ? ' (' + Math.round(m.procConvert.slowChance * 100) + '% below ' + m.procConvert.slowBelow + ' fire rate)' : ''));
+    (m.locks || []).forEach(function (l) { p.push(l === 'fr' ? 'fire rate locked' : l === 'ms' ? 'multishot locked' : l + ' locked'); });
     return p.join(' · ');
+  }
+
+  /* set bonuses: how many pieces of each set the build uses (weapon pieces only; Warframe/companion pieces would add to the count) */
+  function setSummary(mods) {
+    var sets = (window.WARFRAME_MODS && window.WARFRAME_MODS.sets) || {}, count = {}, out = [];
+    mods.forEach(function (m) { if (m.set) count[m.set] = (count[m.set] || 0) + 1; });
+    Object.keys(count).forEach(function (name) {
+      var s = sets[name]; if (!s) return;
+      var t = s.tiers[Math.min(count[name], s.tiers.length) - 1];
+      out.push({ name: name, n: count[name], of: s.pieces, text: s.tierText.replace('{t}', t), affects: !!s.affectsWeaponDamage, why: s.why });
+    });
+    return out;
+  }
+
+  /* Arcane slot (needs an Arcane Adapter): arcanes whose slot matches the weapon's slot */
+  function arcaneOptions(w) { return ARC.filter(function (a) { return a.slot === w.slot; }); }
+  function currentArcane(w) {
+    var a = arcaneOptions(w).filter(function (x) { return x.name === state.arc; })[0];
+    if (!a) return null;
+    var r = a.ranks[Math.min(state.arcRank, a.ranks.length - 1)];
+    if (a.kind === 'critStacks') return { name: a.name, kind: 'critStacks', bonus: a.critPerHit, reset: r.resetBigCrits };
+    return { name: a.name, kind: 'killStacks', per: r.damagePerStack, max: a.maxStacks, dur: a.durationS, rl: r.reloadSpeed || 0 };
+  }
+  function arcaneInfo(w) {
+    var c = currentArcane(w);
+    if (!c) return '';
+    if (c.kind === 'critStacks') return '+' + Math.round(c.bonus * 100) + '% absolute crit chance per hit; the stacks reset after ' + c.reset + ' big critical hit' + (c.reset > 1 ? 's' : '') + ' (orange or red crits)';
+    return '+' + Math.round(c.per * 100) + '% damage per kill stack (up to ' + c.max + ' stacks = +' + Math.round(c.per * c.max * 100) + '%), ' + c.dur + ' s timer' + (c.rl ? '; passive +' + Math.round(c.rl * 100) + '% reload speed' : '; the passive reload bonus needs max rank');
+  }
+  function arcaneCard(w) {
+    var opts = arcaneOptions(w), cur = currentArcane(w);
+    if (!cur && state.arc) state.arc = '';
+    var body;
+    if (!opts.length) body = '<span class="muted" style="font-size:.88rem">No arcanes in the library for this weapon type yet. Add them to data/arcanes.js.</span>';
+    else body = '<label class="sr-only" for="arcSel">Arcane</label><select id="arcSel" class="select"><option value="">— None —</option>' +
+      opts.map(function (a) { return '<option value="' + esc(a.name) + '"' + (cur && cur.name === a.name ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select>' +
+      (cur ? '<label class="sr-only" for="arcRank">Arcane rank</label><select id="arcRank" class="select" style="min-width:110px">' + [0, 1, 2, 3, 4, 5].map(function (r) { return '<option value="' + r + '"' + (r === state.arcRank ? ' selected' : '') + '>Rank ' + r + (r === 5 ? ' (max)' : '') + '</option>'; }).join('') + '</select>' +
+        '<span class="fx" id="arcFx">' + esc(arcaneInfo(w)) + '</span>' : '');
+    var autoToggle = '<label style="margin-left:8px;font-size:.85rem"><input type="checkbox" id="autoArcChk" ' + (state.autoArc ? 'checked' : '') + '> Auto arcanes</label>';
+     return '<div class="slot exilus-slot arcane-slot"><span class="n">ARCANE SLOT</span>' + body + autoToggle +
+      '<span class="muted exilus-note">Needs an Arcane Adapter. Secondary Merciless: each kill adds a damage stack (additive with damage mods) and you lose one when the 4 s timer runs out, so the result depends on how fast you kill. Secondary Enervate: each hit adds crit chance and the stacks reset after a number of big crits, which only appear above 100% crit chance.</span></div>';
+  }
+
+  /* Exilus slot: every weapon has 8 general slots plus 1 Exilus slot; only Exilus mods fit in it. */
+  function exilusOptions(w, entry) {
+    return LIB[familyFor(w)].mods.filter(function (m) { return m.exilus && applicable(m, entry); });
+  }
+  function exilusCard(w, entry) {
+    var opts = exilusOptions(w, entry), cur = opts.filter(function (m) { return m.name === state.exilus; })[0] || null;
+    if (!cur) state.exilus = '';
+    var body;
+    if (!opts.length) body = '<span class="muted" style="font-size:.88rem">No Exilus mods in the library for this weapon type yet. Add mods with <code>"exilus": true</code> to data/mods.js.</span>';
+    else body = '<label class="sr-only" for="exilusSel">Exilus mod</label><select id="exilusSel" class="select"><option value="">— Empty —</option>' +
+      opts.map(function (m) { return '<option value="' + esc(m.name) + '"' + (cur === m ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select>' +
+      '<span class="fx" id="exilusFx">' + exilusInfo(cur) + '</span>';
+    return '<div class="slot exilus-slot"><span class="n">EXILUS SLOT</span>' + body +
+      '<span class="muted exilus-note">Needs an Exilus Weapon Adapter. Only Exilus mods fit here, and the wiki lists only utility mods (ammo, recoil, zoom, projectile speed…), so this slot does not change the time to kill.</span></div>';
+  }
+  function exilusInfo(m) { return m ? esc(m.note || 'Utility mod.') : ''; }
+
+  /* weapon trigger required by a mod (Semi-Pistol Cannonade): matches plain semi-auto triggers only */
+  function normTrigger(t) { return String(t || '').toLowerCase().replace(/\s+/g, '').replace(/-auto$/, ''); }
+  function applicable(mod, entry) {
+    if (!mod.requiresTrigger) return true;
+    return normTrigger(entry.Trigger) === normTrigger(mod.requiresTrigger);
   }
 
   /* ---------- optimisation ---------- */
@@ -94,15 +173,18 @@
    *     weak until its partners are present. So every conflict-free set of up to 4 elementals is tried explicitly.
    *  2. For each elemental set, the remaining slots are filled greedily from the non-elemental mods.
    *  3. The best candidates are polished with swap moves over the whole library. */
-  function optimize(ctx, lib, env) {
+  function optimize(ctx, lib, env, flags) {
+    env = env || {}; if (!env.T) env.T = state.T || 60;
+    flags = flags || {};
+    var fixed = ctx.fixed || [], slotsFree = SLOT_COUNT - fixed.length, maxEl = MAX_ELEMENTS - elemCount(fixed);
     var base = ctx.base, goal = state.goal;
-    function score(mods) { return F.evaluateBuild(base, mods, ctx.enemy, env, goal, ctx.opts).score; }
-    function scoreCoarse(mods) { return F.evaluateBuild(base, mods, ctx.enemy, { coarse: true }, goal, ctx.opts).score; }
+    function score(mods) { return F.evaluateBuild(base, fixed.concat(mods), ctx.enemy, env, goal, ctx.opts).score; }
+    function scoreCoarse(mods) { return F.evaluateBuild(base, fixed.concat(mods), ctx.enemy, { T: state.T || 60, coarse: true }, goal, ctx.opts).score; }
     var elems = lib.filter(function (m) { return m.elem; }), plain = lib.filter(function (m) { return !m.elem; });
     function fill(fixed, pool, sc0) {
       var score = sc0 || scoreCoarse;
       var chosen = fixed.slice(), cur = score(chosen);
-      while (chosen.length < SLOT_COUNT) {
+      while (chosen.length < slotsFree) {
         var best = null, bestScore = cur;
         for (var k = 0; k < pool.length; k++) {
           var mod = pool[k];
@@ -125,13 +207,13 @@
             var cand = lib[c];
             if (chosen.indexOf(cand) >= 0 || conflicts(cand, chosen, chosen[i])) continue;
             var trial = chosen.slice(); trial[i] = cand;
-            if (elemCount(trial) > MAX_ELEMENTS) continue;
+            if (elemCount(trial) > maxEl) continue;
             var sc2 = score(trial);
             if (S.better(sc2, swapScore)) { bestSwap = cand; swapScore = sc2; }
           }
           if (bestSwap) { chosen[i] = bestSwap; cur = swapScore; improved = true; }
         }
-        if (chosen.length < SLOT_COUNT) {
+        if (chosen.length < slotsFree) {
           var f = fill(chosen, lib, score);
           if (S.better(f.score, cur)) { chosen = f.mods; cur = f.score; improved = true; }
         }
@@ -142,48 +224,62 @@
     var subsets = [];
     (function rec(start, cur) {
       subsets.push(cur.slice());
-      if (cur.length >= MAX_ELEMENTS) return;
+      if (cur.length >= maxEl) return;
       for (var j = start; j < elems.length; j++) {
         if (conflicts(elems[j], cur)) continue;
         cur.push(elems[j]); rec(j + 1, cur); cur.pop();
       }
     })(0, []);
-    var cands = subsets.map(function (E) { return fill(E, plain, scoreCoarse); });
+    // Stage 1 (cheap): score every elemental set on top of a fixed plain-mod base; stage 2: fill + polish only the best sets.
+    // flags.thorough skips the pre-selection and fills every set (slow; used to check the shortcut loses nothing).
+    var chosenSets = subsets;
+    if (!flags.thorough && subsets.length > 60) {
+      var p0 = fill([], plain, scoreCoarse).mods;
+      chosenSets = subsets.map(function (E) {
+        var mods = E.concat(p0.filter(function (m) { return !conflicts(m, E); }).slice(0, slotsFree - E.length));
+        return { E: E, score: scoreCoarse(mods) };
+      }).sort(function (a, c) { return S.better(a.score, c.score) ? -1 : S.better(c.score, a.score) ? 1 : 0; }).slice(0, 40).map(function (o) { return o.E; });
+    }
+    var cands = chosenSets.map(function (E) { return fill(E, plain, scoreCoarse); });
     cands.sort(function (a, b) { return S.better(a.score, b.score) ? -1 : S.better(b.score, a.score) ? 1 : 0; });
     var best = null;
     cands.slice(0, 12).forEach(function (c) {
       var p = polish(c.mods, c.score);
       if (!best || S.better(p.score, best.score)) best = p;
     });
-    return best.mods;
+    return fixed.concat(best.mods);
   }
 
   function context(w, idx) {
     var e = w.entries[idx], m = W.calc(e, w.slot), base = S.prepare(e, m, w.slot);
     var fam = familyFor(w), modelled = LIB[fam].mods.filter(function (x) { return x.modeled !== false; });
-    var lib = modelled.filter(function (x) { return !disabled.has(x.name); });
-    return { w: w, e: e, m: m, base: base, fam: fam, modelled: modelled, lib: lib, opts: { reload: state.reload }, enemy: currentEnemy() };
+    var lib = modelled.filter(function (x) { return !disabled.has(x.name) && applicable(x, e) && (state.cond || !x.conditional); });
+    var riven = rivenMod();
+    return { w: w, e: e, m: m, base: base, fam: fam, modelled: modelled, lib: lib, fixed: riven ? [riven] : [], opts: { reload: state.reload, weakRate: state.weak / 100, arcane: currentArcane(w) }, enemy: currentEnemy() };
   }
   function finish(ctx, chosen, exh) {
-    var base = ctx.base, opts = ctx.opts, enemy = ctx.enemy, env = {};
+    var base = ctx.base, opts = ctx.opts, enemy = ctx.enemy, env = { T: state.T || 60 };
     var built = F.evaluateBuild(base, chosen, enemy, env, state.goal, opts);
     var stock = F.evaluateBuild(base, [], enemy, env, state.goal, opts);
     var noProcs = Object.assign({}, built.cfg); noProcs.lamT = {}; S.TYPES.forEach(function (k) { noProcs.lamT[k] = 0; });
     var evNone = F.engage(noProcs, enemy, env);
+    var evNoArc = null;
+    if (opts.arcane) evNoArc = F.evaluateBuild(base, chosen, enemy, env, state.goal, Object.assign({}, opts, { arcane: null })).ev;
     var contrib = {};
     S.TYPES.forEach(function (k) {
       if (built.cfg.lamT[k] > 1e-6) { var r0 = F.engage(without(built.cfg, k), enemy, env).rate; contrib[k] = r0 > 0 ? built.ev.rate / r0 - 1 : 0; }
     });
     var steady = S.evaluate(built.cfg, { armor: enemy.armor, T: 60, steps: 48, detail: true }).steady;
     return { w: ctx.w, e: ctx.e, m: ctx.m, base: base, modelled: ctx.modelled, lib: ctx.lib, chosen: built.mods, built: built, stock: stock,
-      evNone: evNone, contrib: contrib, steady: steady, enemy: enemy, fam: ctx.fam, exh: exh || null };
+      evNone: evNone, evNoArc: evNoArc, contrib: contrib, steady: steady, enemy: enemy, fam: ctx.fam, exh: exh || null };
   }
 
   /* ---------- exhaustive search ---------- */
   function binom(n, k) { if (k < 0 || k > n) return 0; var r = 1; for (var i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); }
 
   /* iterates every conflict-free combination of r mods from pool (at most MAX_ELEMENTS elementals) */
-  function Enumerator(pool, r) {
+  function Enumerator(pool, r, maxEl) {
+    maxEl = maxEl === undefined ? MAX_ELEMENTS : maxEl;
     var n = pool.length, chosen = [], ptr = [], depth = 0, ne = 0, started = false;
     ptr[0] = 0;
     this.next = function () {
@@ -194,7 +290,7 @@
         var j = ptr[depth], maxJ = n - (r - depth), placed = false;
         while (j <= maxJ) {
           var mod = pool[j];
-          if (!conflicts(mod, chosen) && !(mod.elem && ne >= MAX_ELEMENTS)) {
+          if (!conflicts(mod, chosen) && !(mod.elem && ne >= maxEl)) {
             chosen.push(mod); if (mod.elem) ne++;
             ptr[depth] = j; ptr[depth + 1] = j + 1; depth++; placed = true; break;
           }
@@ -214,17 +310,19 @@
     };
   }
 
-  function startExhaustive(ctx, heurMods, ui) {
-    var base = ctx.base, lib = ctx.lib, goal = state.goal, enemy = ctx.enemy, size = Math.min(SLOT_COUNT, lib.length);
+  function startExhaustive(ctx, heurAll, ui) {
+    var fixed = ctx.fixed || [], slotsFree = SLOT_COUNT - fixed.length, maxEl = MAX_ELEMENTS - elemCount(fixed);
+    var heurMods = heurAll.filter(function (m) { return fixed.indexOf(m) < 0; });                  // the Riven is fixed: only the free slots are searched
+    var base = ctx.base, lib = ctx.lib, goal = state.goal, enemy = ctx.enemy, size = Math.min(slotsFree, lib.length);
     var budget = BUDGETS[state.budget].combos, K = lib.length;
     while (K > Math.max(size, heurMods.length) && binom(K, size) > budget) K--;
-    function ev(mods, env) { return F.evaluateBuild(base, mods, enemy, env, goal, ctx.opts); }
+    function ev(mods, env) { return F.evaluateBuild(base, fixed.concat(mods), enemy, env, goal, ctx.opts); }
     var heurScore = ev(heurMods, {}).score;
     var pool = heurMods.slice(), rest = lib.filter(function (x) { return pool.indexOf(x) < 0; });
     if (pool.length + rest.length > K) {
       var ranked = rest.map(function (cand) {
         var bestSc = null;
-        if (heurMods.length < SLOT_COUNT && !conflicts(cand, heurMods)) bestSc = ev(heurMods.concat(cand), {}).score;
+        if (heurMods.length < slotsFree && !conflicts(cand, heurMods)) bestSc = ev(heurMods.concat(cand), {}).score;
         heurMods.forEach(function (x) {
           if (conflicts(cand, heurMods, x)) return;
           var sc = ev(heurMods.map(function (y) { return y === x ? cand : y; }), {}).score;
@@ -235,8 +333,8 @@
       rest = ranked.map(function (o) { return o.m; });
     }
     pool = pool.concat(rest.slice(0, Math.max(0, K - pool.length)));
-    var r = Math.min(size, pool.length), en = new Enumerator(pool, r);
-    var scanEnv = { coarse: true };                                   // coarse pass; finalists are re-scored precisely
+    var r = Math.min(size, pool.length), en = new Enumerator(pool, r, maxEl);
+    var scanEnv = { T: state.T || 60, coarse: true };                                   // coarse pass; finalists are re-scored precisely
     var top = [], TOP = 80, tested = 0, t0 = performance.now(), lastUi = 0, cancelled = false;
     var job = { upper: binom(pool.length, r) };
 
@@ -254,7 +352,7 @@
         var e2 = ev(t.mods, {});
         if (S.better(e2.score, best.score)) { best = { mods: t.mods, score: e2.score }; improved = true; }
       });
-      ui.done(best.mods, { complete: !cancelled && pool.length === lib.length, cancelled: cancelled, tested: tested, pool: pool.length, lib: lib.length, r: r,
+      ui.done(fixed.concat(best.mods), { complete: !cancelled && pool.length === lib.length, cancelled: cancelled, tested: tested, pool: pool.length, lib: lib.length, r: r,
         seconds: (performance.now() - t0) / 1000, improved: improved, gain: improved ? (best.score[0] / heurScore[0] - 1) * 100 : 0, fullSpace: binom(lib.length, size) });
     }
     function tick() {
@@ -321,7 +419,7 @@
   function libTable(list) {
     return '<table class="lib"><thead><tr><th>Mod</th><th>Group</th><th>Max-rank effect</th><th>Source</th><th>Owned</th></tr></thead><tbody>' + list.map(function (x) {
       var fx = fxText(x), note = x.note ? '<span class="muted">' + esc(x.note) + '</span>' : '';
-      var own = x.modeled === false ? '<span class="muted">—</span>' : disabled.has(x.name)
+      var own = x.modeled === false ? '<span class="muted">—</span>' : !applicable(x, state.w.entries[state.idx]) ? '<span class="muted">Not usable on this weapon</span>' : (!state.cond && x.conditional) ? '<span class="muted">Conditional mods are off</span>' : disabled.has(x.name)
         ? '<button type="button" class="own-btn on" data-act="enable" data-mod="' + esc(x.name) + '">I have it now</button>'
         : '<button type="button" class="own-btn" data-act="disable" data-mod="' + esc(x.name) + '">I don’t have this</button>';
       return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.category || '') + '</td><td>' + fx + (fx && note ? '<br>' : '') + note + '</td><td>' + (x.verified ? 'Checked' : 'Not re-checked') + '</td><td>' + own + '</td></tr>';
@@ -367,7 +465,7 @@
       if (my !== token) return;
       var key = cacheKey(), R = cache.get(key);
       if (R) { draw(R, head); out.removeAttribute('aria-busy'); return; }
-      var ctx = context(w, state.idx), heur = optimize(ctx, ctx.lib, {});
+      var ctx = context(w, state.idx); if (state.autoArc) { var arcOpts = [{ name: '', rank: 0 }].concat(arcaneOptions(w).map(function (a) { return { name: a.name, rank: state.arcRank || 5 }; })); var bestR = null, bestRate = -Infinity; arcOpts.forEach(function (ao) { state.arc = ao.name; state.arcRank = ao.rank; var c2 = context(w, state.idx); var h2 = optimize(c2, c2.lib, {}); var r2 = finish(c2, h2); if (r2.built.ev.rate > bestRate) { bestRate = r2.built.ev.rate; bestR = r2; bestR._autoArc = ao.name || 'None'; } }); state.arc = (bestR._autoArc === 'None') ? '' : bestR._autoArc; R = bestR; remember(key, R); draw(R, head); out.removeAttribute('aria-busy'); return; } var heur = optimize(ctx, ctx.lib, {});
       if (!state.exh) { R = finish(ctx, heur); remember(key, R); draw(R, head); out.removeAttribute('aria-busy'); return; }
       var job = startExhaustive(ctx, heur, {
         progress: function (p) {
@@ -390,10 +488,11 @@
       activeJob = job; job.start();
     }, 30);
   }
+  function rivenKey() { return state.rv.on ? JSON.stringify([state.rv.el, state.rv.fac, state.rv.stats]) : ''; }
   function cacheKey() {
     var c = state.custom;
-    return [state.w.key, state.idx, state.goal, state.T, state.reload, state.exh ? state.budget : 'quick', state.enemy, state.level, state.eximus,
-      state.enemy === CUSTOM ? [c.faction, c.health, c.shield, c.armor, c.base].join(',') : '', Array.from(disabled).sort().join('|')].join('#');
+    return [rivenKey(), state.w.key, state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.arcRank, state.autoArc, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp,
+      [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
   }
   function remember(key, R) { cache.set(key, R); if (cache.size > 12) cache.delete(cache.keys().next().value); }
 
@@ -409,7 +508,7 @@
   }
 
   function enemyPanel(R) {
-    var e = R.enemy, ev = R.built.ev, faction = ED.factions[state.enemy === CUSTOM ? state.custom.faction : ED.enemies.filter(function (x) { return x.name === state.enemy; })[0].faction];
+    var e = R.enemy, ev = R.built.ev, faction = ED.factions[state.custom.faction];
     var weak = [], res = [];
     Object.keys(faction.mods).forEach(function (k) { (faction.mods[k] > 0 ? weak : res).push(k + ' ' + (faction.mods[k] > 0 ? '+' : '−') + Math.abs(faction.mods[k] * 100) + '%'); });
     function cell(label, v, sub) { return '<div><span>' + label + '</span><strong>' + v + '</strong>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
@@ -417,21 +516,40 @@
     if (e.overguard > 0) cells += cell('Overguard', fmt(e.overguard, 0), ev.tOverguard ? 'gone in ' + fmtTime(ev.tOverguard) : '');
     if (e.shield > 0) cells += cell('Shield', fmt(e.shield, 0), ev.tShield ? 'gone in ' + fmtTime(ev.tShield) : '');
     cells += cell('Health', fmt(e.health, 0));
-    cells += cell('Armor', e.armor > 0 ? fmt(e.armor, 0) : '0', e.armor > 0 ? fmt(e.dr * 100, 0) + '% damage reduction' : 'no reduction');
+    cells += cell('Armor', e.armor > 0 ? fmt(e.armor, 0) : '0', e.armor > 0 ? fmt(e.dr * 100, 0) + '% damage reduction' + (e.armorCapped ? ' · capped (would be ' + fmt(e.armorUncapped, 0) + ')' : (e.armorCap ? ' · unit cap ' + fmt(e.armorCap, 0) : '')) : 'no reduction');
     cells += cell('Total to remove', fmt(e.pool, 0));
-    return '<section class="panel" style="margin-bottom:20px"><h3>Target · ' + esc(e.name) + ' · level ' + e.level + (e.eximus ? ' · Eximus' : '') + '</h3>' +
+    return '<section class="panel" style="margin-bottom:20px"><h3>Target · ' + esc(e.name) + ' · level ' + (e.steelPath ? e.inputLevel + ' + 100 Steel Path = ' + e.level : e.level) + (e.eximus ? ' · Eximus' : '') + '</h3>' +
       '<div class="simstats enemystats">' + cells + '</div>' +
       '<p class="muted" style="margin:0;font-size:.92rem">' + esc(e.faction || faction.scaling) + ' · Weak to: <strong style="color:var(--text)">' + esc(weak.join(', ') || 'nothing in particular') + '</strong> · Resists: <strong style="color:var(--text)">' + esc(res.join(', ') || 'nothing in particular') + '</strong></p></section>';
   }
 
   function draw(R, head) {
     var w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, melee = w.slot === 'Melee', e = R.enemy;
+    // Per-slot DPS contribution: rate of the full build vs. the build without that mod.
+    var slotPct = [];
+    var fullRate = ev.rate || 0;
+    var opts = { reload: state.reload, weakRate: state.weak / 100, arcane: currentArcane(w) };
+    for (var si = 0; si < SLOT_COUNT; si++) {
+      var cc = R.chosen[si];
+      if (!cc || cc.isRiven) { slotPct.push(null); continue; }
+      var without = R.chosen.filter(function (m, idx) { return idx !== si; });
+      var wBuild = F.evaluateBuild(R.base, without, R.enemy, { T: state.T || 60 }, state.goal, opts);
+      var wRate = (wBuild && wBuild.ev) ? wBuild.ev.rate : 0;
+      var baseRate = (R.stock && R.stock.ev && R.stock.ev.rate) ? R.stock.ev.rate : (fullRate || 1);
+      var p = (fullRate - wRate) / baseRate * 100;
+      slotPct.push(p);
+    }
     var slots = '';
     for (var i = 0; i < SLOT_COUNT; i++) {
       var c = R.chosen[i];
-      slots += c ? '<div class="slot"><span class="n">SLOT ' + (i + 1) + '</span><span class="name">' + esc(c.name) + (c.verified ? '' : ' <span class="muted" title="Value not re-checked against the wiki">≈</span>') + '</span><span class="fx">' + fxText(c) + '</span><button type="button" class="own-btn" data-act="disable" data-mod="' + esc(c.name) + '">I don’t have this</button></div>'
+      var _p = slotPct[i];
+      var _ps = (_p >= 1000 || _p <= -1000) ? ((_p/1000).toFixed(1) + 'k') : _p.toFixed(1);
+      var pctStr = (slotPct[i] != null) ? ' <span class="muted" style="font-size:.78rem">(' + (_p >= 0 ? '+' : '') + _ps + '% DPS)</span>' : '';
+      slots += c && c.isRiven ? '<div class="slot riven-slot"><span class="n">SLOT ' + (i + 1) + ' · RIVEN</span><span class="name">Your Riven</span><span class="fx">' + (fxText(c) || 'no stats yet') + '</span><span class="muted" style="font-size:.78rem">Locked in. Turn the Riven off above to remove it.</span></div>'
+        : c ? '<div class="slot"><span class="n">SLOT ' + (i + 1) + '</span><span class="name">' + esc(c.name) + (c.verified ? '' : ' <span class="muted" title="Value not re-checked against the wiki">≈</span>') + pctStr + '</span><span class="fx">' + fxText(c) + '</span><button type="button" class="own-btn" data-act="disable" data-mod="' + esc(c.name) + '">I don’t have this</button></div>'
         : '<div class="slot empty-slot"><span class="n">SLOT ' + (i + 1) + '</span><span class="name">Free — no further gain from the mod library</span></div>';
     }
+    slots += exilusCard(w, R.e) + arcaneCard(w);
     var elOrder = R.chosen.filter(function (x) { return x.elem; });
     var elems = cfg.elemResult.map(function (r) { return r.parts.length > 1 ? r.type + ' (' + r.parts.join(' + ') + ')' : r.type; });
     var natives = ['Heat', 'Cold', 'Electricity', 'Toxin'].filter(function (k) { return R.base.share[k] > 0; });
@@ -440,6 +558,11 @@
       'Resulting elements: <strong style="color:var(--text)">' + esc(elems.join(' · ')) + '</strong>.' +
       (natives.length ? ' This weapon’s innate ' + esc(natives.join(' + ')) + ' counts as a 9th slot and joins the combination.' : '') + '</p>' : '';
 
+    var setLines = setSummary(R.chosen).map(function (x) {
+      return '<p class="muted" style="margin-top:10px;font-size:.9rem"><strong style="color:var(--text)">' + esc(x.name) + ' set</strong> · ' + x.n + ' of ' + x.of + ' pieces on this weapon (Warframe pieces add to the count): ' + esc(x.text) + '. ' +
+        (x.affects ? 'This bonus is included in the calculation.' : 'Not counted: ' + esc(x.why)) + '</p>';
+    }).join('');
+    elemNote += setLines;
     var f0 = function (v) { return fmt(v, 0); }, t = function (v) { return fmtTime(v, false); };
     var sT = fmtTime(sEv.ttk, sEv.capped), bT = fmtTime(ev.ttk, ev.capped);
     var cmp = '<table class="cmp"><thead><tr><th scope="col">Stat</th><th scope="col">Stock</th><th scope="col">Built</th><th scope="col">Change</th></tr></thead><tbody>' +
@@ -447,6 +570,7 @@
       line('Kills per minute', 60 * sEv.rate, 60 * ev.rate, function (v) { return fmt(v, v < 10 ? 2 : 1); }) +
       line('Effective DPS vs this enemy', e.pool * sEv.rate, e.pool * ev.rate, f0) +
       line('Status procs / s', sCfg.lam, cfg.lam, function (v) { return fmt(v, 2); }) +
+       line('Critical hits / s', Math.min(1, sCfg.cc) * sCfg.rate * sCfg.P, Math.min(1, cfg.cc) * cfg.rate * cfg.P, function (v) { return fmt(v, 2); }) +
       line('Crit chance', sCfg.cc, cfg.cc, function (v) { return pct(v, 1); }) +
       line('Crit multiplier', sCfg.cm, cfg.cm, function (v) { return fmt(v, 2) + '×'; }) +
       line('Status chance', sCfg.sc, cfg.sc, function (v) { return pct(v, 1); }) +
@@ -458,6 +582,16 @@
     var headline = '<p class="muted" style="margin:14px 0 0;font-size:.92rem">Status effects make this build kill <strong style="color:var(--text)">' + fmt(lift, 0) + '%</strong> faster (' + fmtTime(R.evNone.ttk, R.evNone.capped) + ' → ' + bT + ').' +
       (ev.capped ? ' This enemy is too tough to kill in 10 minutes with this weapon, so the time is an extrapolation.' : '') + '</p>';
 
+    if (R.evNoArc) {
+      var gainArc = R.evNoArc.rate > 0 ? (ev.rate / R.evNoArc.rate - 1) * 100 : 0, arcTxt;
+      if (cfg.arcCrit) {
+        arcTxt = ' ' + esc(state.arc) + ' raises this build’s average crit chance from <strong style="color:var(--text)">' + pct(cfg.cc, 0) + '</strong> to <strong style="color:var(--text)">' + pct(cfg.ccAvg, 0) + '</strong> and makes it kill <strong style="color:var(--text)">' + fmt(gainArc, 0) + '%</strong> faster (' + fmtTime(R.evNoArc.ttk, R.evNoArc.capped) + ' → ' + bT + ').' +
+          ' Its gain is largest when your own crit chance is low and shrinks as it rises, so it can replace crit chance mods.';
+      } else {
+        arcTxt = ' ' + esc(state.arc) + ' makes it kill <strong style="color:var(--text)">' + fmt(gainArc, 0) + '%</strong> faster (' + fmtTime(R.evNoArc.ttk, R.evNoArc.capped) + ' → ' + bT + '); you keep about <strong style="color:var(--text)">' + fmt(ev.arcStart || 0, 1) + '</strong> stacks when each fight starts (' + fmt((ev.arcAvg || 0), 1) + ' on average during it).';
+      }
+      headline = headline.replace(/<\/p>$/, '') + arcTxt + '</p>';
+    }
     var types = S.TYPES.filter(function (k) { return cfg.lamT[k] > 1e-6; }).sort(function (a, b) { return (R.contrib[b] || 0) - (R.contrib[a] || 0); });
     var per = R.steady ? R.steady.perType : {};
     var rows = types.map(function (k) {
@@ -483,13 +617,19 @@
       (unused.length ? '<h4 style="margin:18px 0 10px">Listed but not used (' + unused.length + ')</h4><p class="muted" style="margin:0 0 10px;font-size:.9rem">Utility mods or mods without a verified value. They can’t be scored reliably, so the autobuild ignores them.</p><div class="table-scroll" style="max-height:420px">' + libTable(unused) + '</div>' : '');
 
     var how = '<details class="how"><summary>How the simulation works</summary><ul>' +
-      '<li>The enemy’s stats come from the wiki’s base values and its Enemy Level Scaling formulas (health, shield, armor, Eximus bonus, Overguard). Weaknesses and resistances are the faction’s damage type modifiers.</li>' +
-      '<li>Damage hits Overguard first, then shields, then health. Armor only reduces health damage; Toxin skips shields; Slash status damage ignores armor and weaknesses; Magnetic boosts shield and Overguard damage; Viral boosts health damage.</li>' +
+      '<li>The enemy is defined by you: its faction and its base stats at the base level. They scale with the wiki’s Enemy Level Scaling formulas (health, shield, armor, Eximus bonus, Overguard). Weaknesses and resistances are the faction’s damage type modifiers.</li>' +
+      '<li>Damage hits Overguard first, then shields, then health. Armor only reduces health damage (90% × armor / 2700); Toxin skips shields; Slash status damage ignores armor and weaknesses; Magnetic boosts shield and Overguard damage; Viral boosts health damage.</li>' +
       '<li>Every pellet rolls crit and status. The status type is chosen by each damage type’s share of the modded damage, so a mostly-Heat weapon mostly procs Heat.</li>' +
       '<li>Bleed, Burn, Poison, Shock and Gas deal their per-tick damage for 6 ticks and stack. Corrosive and Heat strip armor, Cold adds crit multiplier and Puncture adds crit chance, each with its stack cap.</li>' +
       '<li>Elements combine like in the game: mods are read left to right, top to bottom; only the first mod of each element sets its position; the weapon’s innate elements count as a 9th slot; the distinct elements then combine in pairs (1st + 2nd, 3rd + 4th).</li>' +
       '<li>The optimiser uses an analytic expected-value model (stacks are Poisson-distributed, and they build up from the moment the enemy spawns). The chart is a separate shot-by-shot simulation of the final build: when the enemy dies it respawns at once with fresh stacks, and kills are counted.</li>' +
-      '<li>Not modelled: shield gate, shield regeneration, area effects, headshots, enemy abilities and Steel Path. Conditional mods are counted as always active at full stacks.</li></ul></details>';
+      '<li>Weak point hits (set with “Weak point hits”) multiply damage by the enemy’s weak point multiplier (3× unless stated) and use weak point crit chance. Pistol Acuity adds 1.5× per +100% weak point damage and locks multishot.</li>' +
+      '<li>Faction mods (Expel…) multiply all damage against their faction only. Status damage multiplies the damage of status procs. Status duration lengthens debuff stacks and adds DoT ticks. Hemorrhage turns a share of Impact procs into extra Slash procs.</li>' +
+      '<li>Weapon arcanes (Arcane Adapter slot): Secondary Merciless adds damage per kill stack (additive with damage mods) and, at max rank, +30% reload speed; because stacks depend on how fast you kill, the model fights the enemy over and over until the stack count settles. Secondary Enervate adds +10% absolute crit chance per hit and resets after a number of big crits; its average crit chance is computed from that cycle (it matches the wiki’s formula within 0.8 percentage points).</li>' +
+      '<li>Weapons have 8 general slots plus one Exilus slot (it needs an Exilus Weapon Adapter). Only Exilus mods fit in the Exilus slot, and the wiki lists only utility mods there, so the slot does not change the time to kill; pick the one you prefer.</li>' +
+      '<li>Cannonade mods only fit semi-auto triggers and lock fire rate; Acuity mods lock multishot. Locked stats ignore every bonus and penalty.</li>' +
+      '<li>Armor reduces health damage linearly (90% × armor / 2700, capped at 2700 armor for 90%). Steel Path adds 100 levels and multiplies health and shields by 2.5.</li>' +
+      '<li>Not modelled: shield gate, shield regeneration, area effects, enemy abilities, punch through and Steel Path. Conditional mods are counted as always active at full stacks unless you turn them off.</li></ul></details>';
 
     out.innerHTML = head + exhBanner(R) + enemyPanel(R) +
       (w.entries.length > 1 ? '<div class="attack-picker"><label class="label" for="attackSel">Attack mode</label><select id="attackSel" class="select">' +
@@ -525,10 +665,19 @@
   function sync() {
     if (!state.w) return;
     try {
-      var p = new URLSearchParams({ weapon: state.w.name, slot: state.w.slot, goal: state.goal, time: state.T, enemy: state.enemy, level: state.level });
+      var p = new URLSearchParams({ weapon: state.w.name, slot: state.w.slot, goal: state.goal, time: state.T, level: state.level });
       if (state.eximus) p.set('eximus', '1');
-      if (state.enemy === CUSTOM) { var c = state.custom; p.set('cf', c.faction); p.set('ch', c.health); p.set('cs', c.shield); p.set('ca', c.armor); p.set('cb', c.base); }
+      if (state.sp) p.set('sp', '1');
+      var c = state.custom; p.set('cf', c.faction); p.set('ch', c.health); p.set('cs', c.shield); p.set('ca', c.armor); if (c.cap) p.set('cc', c.cap); p.set('cb', c.base);
       if (!state.reload) p.set('reload', '0');
+      if (state.weak) p.set('weak', state.weak);
+      if (state.exilus) p.set('exilus', state.exilus);
+      if (state.rv.on) {
+        p.set('rv', '1'); if (state.rv.el) p.set('rvel', state.rv.el); if (state.rv.fac) p.set('rvfac', state.rv.fac);
+        RV_FIELDS.forEach(function (f) { if (state.rv.stats[f[0]] !== '') p.set(f[1], state.rv.stats[f[0]]); });
+      }
+      if (state.arc) { p.set('arc', state.arc); p.set('arcr', state.arcRank); }
+      if (!state.cond) p.set('cond', '0');
       if (state.exh) { p.set('exh', '1'); p.set('budget', state.budget); }
       if (state.idx !== state.w.mainIdx) p.set('attack', state.idx);
       history.replaceState(null, '', location.pathname + '?' + p.toString());
@@ -541,13 +690,8 @@
   }
 
   /* ---------- controls ---------- */
-  var enemySel = document.getElementById('enemySel'), levelIn = document.getElementById('levelIn');
+  var levelIn = document.getElementById('levelIn');
   (function fillEnemyControls() {
-    var groups = {};
-    ED.enemies.forEach(function (e) { (groups[e.faction] = groups[e.faction] || []).push(e); });
-    enemySel.innerHTML = Object.keys(ED.factions).filter(function (f) { return groups[f]; }).map(function (f) {
-      return '<optgroup label="' + esc(f) + '">' + groups[f].map(function (e) { return '<option value="' + esc(e.name) + '">' + esc(e.name) + '</option>'; }).join('') + '</optgroup>';
-    }).join('') + '<optgroup label="Other"><option value="' + CUSTOM + '">Custom enemy…</option></optgroup>';
     document.getElementById('cFaction').innerHTML = Object.keys(ED.factions).map(function (f) { return '<option value="' + esc(f) + '">' + esc(f) + '</option>'; }).join('');
     document.getElementById('levelChips').innerHTML = [30, 60, 100, 150, 200, 300].map(function (l) { return '<button type="button" class="chip" data-level="' + l + '">Level ' + l + '</button>'; }).join('');
   })();
@@ -556,37 +700,62 @@
     Array.prototype.forEach.call(document.querySelectorAll('#timeSeg .seg'), function (b) { b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-time'), 10) === state.T)); });
     document.getElementById('goalHint').textContent = GOALS[state.goal].hint;
     document.getElementById('reloadSwitch').checked = state.reload;
+    document.getElementById('condSwitch').checked = state.cond;
+    document.getElementById('rvSwitch').checked = state.rv.on; document.getElementById('rvFields').hidden = !state.rv.on;
+    Object.keys(RV_IDS).forEach(function (k) { document.getElementById(RV_IDS[k]).value = state.rv.stats[k]; });
+    document.getElementById('rvEl').value = state.rv.el; document.getElementById('rvFac').value = state.rv.fac;
+    var rvEmpty = state.rv.on && !RV_FIELDS.some(function (f) { return state.rv.stats[f[0]] !== '' && rvNum(f[0]) !== 0; });
+    document.getElementById('rvHint').style.color = rvEmpty ? 'var(--pink)' : '';
+    document.getElementById('rvHint').textContent = rvEmpty ? 'Your Riven has no stats yet, so it only takes up a slot. Type its numbers above.' : 'Make your Riven here, outside the slots. When applied, it always takes one of the 8 slots and the autobuild finds the best 7 other mods around it, choosing where it goes. Type the numbers exactly as the game shows them (negative values are fine, blank counts as 0). Since Hotfix 44.1.3 every Riven uses the same stat range (the old 1.2 disposition), so no weapon-specific multiplier is involved.';
+    document.getElementById('weakSel').value = String(state.weak);
     document.getElementById('exhSwitch').checked = state.exh;
     var bs = document.getElementById('exhBudget'); bs.hidden = !state.exh; bs.value = state.budget;
-    enemySel.value = state.enemy; levelIn.value = state.level; document.getElementById('eximusSwitch').checked = state.eximus;
-    var cb = document.getElementById('customBox'); cb.hidden = state.enemy !== CUSTOM;
+    levelIn.value = state.level; document.getElementById('eximusSwitch').checked = state.eximus; document.getElementById('spSwitch').checked = state.sp;
     var c = state.custom;
     document.getElementById('cFaction').value = c.faction; document.getElementById('cHealth').value = c.health; document.getElementById('cShield').value = c.shield;
-    document.getElementById('cArmor').value = c.armor; document.getElementById('cBase').value = c.base;
-    var def = state.enemy === CUSTOM ? null : ED.enemies.filter(function (e) { return e.name === state.enemy; })[0];
-    document.getElementById('enemyHint').textContent = def
-      ? def.faction + ' · base ' + fmt(def.health) + ' health' + (def.shield ? ', ' + fmt(def.shield) + ' shield' : '') + (def.armor ? ', ' + fmt(def.armor) + ' armor' : '') + ' at level ' + def.baseLevel + (def.verified ? '.' : ' (health not re-checked on the wiki).') + ' Stats scale with the level you choose.'
-      : 'Enter the enemy’s base stats at its base level; they scale with the faction’s formulas.';
+    document.getElementById('cArmor').value = c.armor; document.getElementById('cCap').value = c.cap || ''; document.getElementById('cBase').value = c.base;
+    var fac = ED.factions[c.faction], weak = [], res = [];
+    Object.keys(fac.mods).forEach(function (k) { (fac.mods[k] > 0 ? weak : res).push(k); });
+    document.getElementById('enemyHint').textContent = c.faction + ' · weak to ' + (weak.join(', ') || 'nothing in particular') + ' · resists ' + (res.join(', ') || 'nothing in particular') + '. Enter the BASE stats from the enemy’s wiki page (for example the Butcher: health 50, armor 5, base level 1), not the values shown at a high level: they scale with the level you choose, and armor is capped at 2700. If the unit has its own lower armor cap (the Butcher: 360), enter it in “Armor cap”.';
     Array.prototype.forEach.call(document.querySelectorAll('#levelChips .chip'), function (b) { b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-level'), 10) === state.level)); });
   }
   function changed() { paintControls(); sync(); render(); }
   document.getElementById('goalSeg').addEventListener('click', function (ev) { var b = ev.target.closest('.seg'); if (!b) return; state.goal = b.getAttribute('data-goal'); changed(); });
   document.getElementById('timeSeg').addEventListener('click', function (ev) { var b = ev.target.closest('.seg'); if (!b) return; state.T = parseInt(b.getAttribute('data-time'), 10); changed(); });
-  enemySel.addEventListener('change', function () { state.enemy = enemySel.value; changed(); });
   levelIn.addEventListener('change', function () { var v = parseInt(levelIn.value, 10); state.level = isFinite(v) ? Math.min(9999, Math.max(1, v)) : state.level; changed(); });
   document.getElementById('levelChips').addEventListener('click', function (ev) { var b = ev.target.closest('[data-level]'); if (!b) return; state.level = parseInt(b.getAttribute('data-level'), 10); changed(); });
   document.getElementById('eximusSwitch').addEventListener('change', function (ev) { state.eximus = ev.target.checked; changed(); });
-  [['cFaction', 'faction', false], ['cHealth', 'health', true], ['cShield', 'shield', true], ['cArmor', 'armor', true], ['cBase', 'base', true]].forEach(function (f) {
+  document.getElementById('spSwitch').addEventListener('change', function (ev) { state.sp = ev.target.checked; changed(); });
+  [['cFaction', 'faction', false], ['cHealth', 'health', true], ['cShield', 'shield', true], ['cArmor', 'armor', true], ['cCap', 'cap', true], ['cBase', 'base', true]].forEach(function (f) {
     document.getElementById(f[0]).addEventListener('change', function (ev) {
+      if (f[1] === 'cap' && ev.target.value.trim() === '') { state.custom.cap = 0; changed(); return; }   // blank = no unit cap
       var v = f[2] ? parseInt(ev.target.value, 10) : ev.target.value;
       if (f[2]) v = isFinite(v) ? Math.max(f[1] === 'health' || f[1] === 'base' ? 1 : 0, v) : state.custom[f[1]];
       state.custom[f[1]] = v; changed();
     });
   });
+  document.getElementById('rvSwitch').addEventListener('change', function (ev) { state.rv.on = ev.target.checked; changed(); });
+  Object.keys(RV_IDS).forEach(function (k) {
+    document.getElementById(RV_IDS[k]).addEventListener('change', function (ev) { state.rv.stats[k] = ev.target.value.trim(); changed(); });
+  });
+  document.getElementById('rvEl').addEventListener('change', function (ev) { state.rv.el = ev.target.value; changed(); });
+  document.getElementById('rvFac').addEventListener('change', function (ev) { state.rv.fac = ev.target.value; changed(); });
   document.getElementById('exhSwitch').addEventListener('change', function (ev) { state.exh = ev.target.checked; changed(); });
   document.getElementById('exhBudget').addEventListener('change', function (ev) { state.budget = ev.target.value; sync(); render(); });
   document.getElementById('reloadSwitch').addEventListener('change', function (ev) { state.reload = ev.target.checked; changed(); });
+  document.getElementById('condSwitch').addEventListener('change', function (ev) { state.cond = ev.target.checked; changed(); });
+  document.getElementById('weakSel').addEventListener('change', function (ev) { state.weak = parseInt(ev.target.value, 10); changed(); });
 
+  out.addEventListener('change', function (ev) {
+    if (ev.target.id === 'arcSel') { state.arc = ev.target.value; sync(); render(); return; }
+     if (ev.target.id === 'autoArcChk') { state.autoArc = ev.target.checked; sync(); render(); return; }
+    if (ev.target.id === 'arcRank') { state.arcRank = parseInt(ev.target.value, 10); sync(); render(); return; }
+    if (ev.target.id !== 'exilusSel') return;
+    state.exilus = ev.target.value; sync();
+    var fx = document.getElementById('exilusFx');
+    var m = state.exilus ? exilusOptions(state.w, state.w.entries[state.idx]).filter(function (x) { return x.name === state.exilus; })[0] : null;
+    if (fx) fx.innerHTML = exilusInfo(m);
+  });
   out.addEventListener('click', function (ev) {
     var act = ev.target.closest('[data-act]');
     if (act) {
@@ -614,5 +783,5 @@
   if (W.missingData()) { out.innerHTML = '<div class="empty"><h2>Weapon data not found</h2><p>Make sure the data/ folder sits next to this page.</p></div>'; return; }
   var w0 = W.findFromParams(params);
   if (w0) { var ai = parseInt(params.get('attack'), 10); choose(w0, isNaN(ai) ? w0.mainIdx : ai); } else render();
-  window.__WF_BUILD = { optimize: optimize, context: context, finish: finish, state: state, LIB: LIB, startExhaustive: startExhaustive };
+  window.__WF_BUILD = { setSummary: setSummary, optimize: optimize, context: context, finish: finish, state: state, LIB: LIB, startExhaustive: startExhaustive };
 })();
