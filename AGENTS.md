@@ -36,6 +36,7 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - **`evaluateBuild` argumentos**: firma es `(base, mods, enemy, env, goal, opts)` — 6 args. No cambiar el orden.
 - **Fight.js no incluye `arcFlatDps` automáticamente**: si un arcano da daño plano por proc, añadirlo manualmente en `engageOnce` (hd += arcFlatDps * dt).
 - **Cascadia Flare NaN/undefined bug**: `flareStacks` arcanes no tienen `maxStacks` (solo `maxDamage` en ranks). `currentArcane` debe calcular `maxStacks = Math.ceil(maxDamage / damagePerStack)`. También `arcaneInfo` debe usar `c.max` directamente, no `Math.round(c.max / c.per)`.
+- **Conditional arcanes (Cascadia Overcharge)**: counted as always active (external condition assumed present). Add `arcCondCrit` to cc/ccWp in `sim.js` pCrit. Handle kind `conditionalCrit` in `currentArcane` and `arcaneInfo`.
 
 ## Estado actual (resumen)
 - Motor soporta: daño de estado (`sdmg`), duración de estado (`dur`), bono de facción (`fdmg`), punto débil (`wpd`/`wpcc`), locks (`locks`), procs forzados (`forceProc`), conversión de procs (`procConvert`), arcanes, enemigos con escalado, TTK.
