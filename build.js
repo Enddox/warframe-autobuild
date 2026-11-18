@@ -554,7 +554,6 @@
     // Arcane contribution % (relative to base weapon).
     var arcPctStr = '';
     var curArc = currentArcane(w);
-    console.log('DEBUG arcane:', curArc && curArc.name, '| arcFlatDps:', R.built.cfg.arcFlatDps, '| rate with:', R.built.ev.rate, '| baseRate:', (R.stock.ev.dps || R.stock.ev.rate));
     if (curArc) {
       var optsNoArc = { reload: state.reload, weakRate: state.weak / 100, arcane: null };
       var noArcBuild = F.evaluateBuild(R.base, R.chosen, R.enemy, { T: state.T || 60 }, state.goal, optsNoArc);
