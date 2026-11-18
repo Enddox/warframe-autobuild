@@ -565,6 +565,21 @@
       var p = (fullRate - wRate) / baseRate * 100;
       slotPct.push(p);
     }
+    // Elemental bonus contribution % (relative to base weapon).
+    var ebPct = 0, ebPctStr = '0.0';
+    if (state.elemBonus || state.autoElem) {
+      var optsNoEb = Object.assign({}, { reload: state.reload, weakRate: state.weak / 100, arcane: currentArcane(w) });
+      // remove elemBonus by forcing empty
+      var savedEb = state.elemBonus, savedAuto = state.autoElem;
+      state.elemBonus = ''; state.autoElem = false;
+      var noEbCtx = context(w, state.idx);
+      var noEbBuild = F.evaluateBuild(noEbCtx.base, R.chosen, noEbCtx.enemy, { T: state.T || 60 }, state.goal, optsNoEb);
+      state.elemBonus = savedEb; state.autoElem = savedAuto;
+      var noEbRate = (noEbBuild && noEbBuild.ev) ? (noEbBuild.ev.dps || noEbBuild.ev.rate) : 0;
+      var baseRate2 = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
+      ebPct = (fullRate - noEbRate) / baseRate2 * 100;
+      ebPctStr = (ebPct >= 1000 || ebPct <= -1000) ? ((ebPct/1000).toFixed(1) + 'k') : ebPct.toFixed(1);
+    }
     var slots = '';
     for (var i = 0; i < SLOT_COUNT; i++) {
       var c = R.chosen[i];
@@ -672,7 +687,7 @@
     out.innerHTML = head + exhBanner(R) + enemyPanel(R) +
       (w.entries.length > 1 ? '<div class="attack-picker"><label class="label" for="attackSel">Attack mode</label><select id="attackSel" class="select">' +
         w.entries.map(function (x, i) { return '<option value="' + i + '"' + (i === state.idx ? ' selected' : '') + '>' + esc(x.AttackName || 'Normal Attack') + '</option>'; }).join('') + '</select></div>' : '') +
-      '<div class="build-layout one"><section class="panel"><h3>Elemental Bonus (Kuva/Coda/Tenet)</h3><div class="scenario"><label class="levelbox"><span>Element</span><select class="select" id="elemBonusSel"><option value="">— None —</option>' + ['Impact','Heat','Cold','Electricity','Toxin','Magnetic','Radiation'].map(function (el) { return '<option value="' + el + '"' + (state.elemBonus === el ? ' selected' : '') + '>' + el + '</option>'; }).join('') + '</select></label><label class="switch"><input type="checkbox" id="autoElemChk" ' + (state.autoElem ? 'checked' : '') + '><span class="track"></span>Auto elemental bonus</label></div></section>' +
+      '<div class="build-layout one"><section class="panel"><h3>Elemental Bonus (Kuva/Coda/Tenet)</h3><div class="scenario"><label class="levelbox"><span>Element</span><select class="select" id="elemBonusSel"><option value="">— None —</option>' + ['Impact','Heat','Cold','Electricity','Toxin','Magnetic','Radiation'].map(function (el) { return '<option value="' + el + '"' + (state.elemBonus === el ? ' selected' : '') + '>' + el + '</option>'; }).join('') + '</select></label><label class="switch"><input type="checkbox" id="autoElemChk" ' + (state.autoElem ? 'checked' : '') + '><span class="track"></span>Auto elemental bonus</label>' + (state.elemBonus || state.autoElem ? ' <span class="muted" style="font-size:.78rem">(' + (ebPct >= 0 ? '+' : '') + ebPctStr + '% DPS)</span>' : '') + '</div></section>' +
      '<section class="panel"><h3>Recommended mods · ' + GOALS[state.goal].label + '</h3><div class="slots">' + slots + '</div>' + elemNote + '</section>' +
       '<section class="panel"><h3>Stock vs. built</h3>' + cmp + headline + '</section></div>' +
       statusPanel + simPanel + offPanel +
