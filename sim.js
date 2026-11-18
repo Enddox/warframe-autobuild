@@ -161,9 +161,10 @@
     if (locks.fr) b.fr = 0;
     if (locks.ms) b.ms = 0;
     // Weapon arcane (opts.arcane = { per, max, dur, rl }): a passive reload bonus plus a kill-stack damage buff handled by fight.js
-    var arc = null, arcCrit = null, arcFlat = 0;
+    var arc = null, arcCrit = null, arcFlat = 0, arcFlare = null, arcFlarePct = 0;
     if (opts.arcane && opts.arcane.kind === 'critStacks') arcCrit = { bonus: opts.arcane.bonus || 0.1, reset: Math.max(1, opts.arcane.reset || 1) };
     else if (opts.arcane && opts.arcane.kind === 'flatOnProc') arcFlat = opts.arcane.flat || 0;
+    else if (opts.arcane && opts.arcane.kind === 'flareStacks') arcFlare = { per: opts.arcane.per || 0, max: opts.arcane.max || 0, dur: opts.arcane.dur || 10 };
     else if (opts.arcane) { arc = { per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4 }; b.rl += opts.arcane.rl || 0; }
     var A = {}, bonus = {};
     TYPES.forEach(function (k) { A[k] = 0; bonus[k] = 0; });
@@ -222,9 +223,15 @@
       var keep = 1; srcByType[t].forEach(function (pr) { keep *= 1 - clamp(pr, 0, 1); });
       var extra = h * (1 - keep); lamT[t] += extra; lam += extra;
     });
+    // Cascadia Flare: Heat procs add one stack of secondary damage for 10 s each. Estimated stacks = Heat procs/sec × duration.
+    if (arcFlare && lamT.Heat > 0) {
+      var maxStacks = Math.ceil(arcFlare.max / arcFlare.per);
+      var heatStacks = Math.min(maxStacks, lamT.Heat * arcFlare.dur);
+      arcFlarePct = Math.min(arcFlare.max, heatStacks * arcFlare.per);
+    }
     return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc: arc, dmgB: b.dmg, forced: forced.map(function (fp) { return { type: fp.type, chance: fp.chance, on: fp.on }; }), pCrit: pCrit,
       weakRate: opts.weakRate || 0, wpMult: wpMult, ccWp: ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
-      cc: cc, cm: cm, sc: sc, p: p, P: P, rate: rate, r: r, mag: mag, reload: reload, h: h, lam: lam, lamT: lamT, arcFlatDps: (arcFlat ? arcFlat * lam * (1 + b.fm) : 0),
+      cc: cc, cm: cm, sc: sc, p: p, P: P, rate: rate, r: r, mag: mag, reload: reload, h: h, lam: lam, lamT: lamT, arcFlatDps: (arcFlat ? arcFlat * lam * (1 + b.fm) : 0), arcFlarePct: arcFlarePct,
       baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1), arcCrit: arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, mods: mods, elemResult: elemResult };
   }
 
@@ -246,19 +253,20 @@
   function dpsAt(cfg, env, t, out) {
     var s = stateAt(cfg, env, t), L = cfg.lamT;
     var sumAt = cfg.sumA + cfg.B0 * cfg.gs * s.U;
-    var direct = cfg.h * sumAt * s.critE * s.armE * s.viralE, dot = 0, perType = out ? {} : null;
+    var flareMult = 1 + (cfg.arcFlarePct || 0);
+    var direct = cfg.h * sumAt * s.critE * s.armE * s.viralE * flareMult, dot = 0, perType = out ? {} : null;
     Object.keys(DOT).forEach(function (k) {
       var d = DOT[k];
       if (!(L[k] > 0)) return;
       var win = clamp(t - d.delay, 0, ticksOf(cfg, k));
       var stacks = d.cap === Infinity ? L[k] * win : expMin(L[k] * win, d.cap, function (n) { return n; });
-      var v = d.k * cfg.modBase * (1 + cfg.bonus[k]) * s.critE * s.viralE * (d.armor ? s.armE : 1) * stacks;
+      var v = d.k * cfg.modBase * (1 + cfg.bonus[k]) * s.critE * s.viralE * (d.armor ? s.armE : 1) * stacks * flareMult;
       dot += v;
-      if (out) perType[k] = { dps: v, stacks: d.cap === Infinity ? L[k] * Math.min(t, durOf(cfg, k)) : expMin(L[k] * Math.min(t, durOf(cfg, k)), d.cap, function (n) { return n; }) };
+      if (out) perType[k] = { dps: v * flareMult, stacks: d.cap === Infinity ? L[k] * Math.min(t, durOf(cfg, k)) : expMin(L[k] * Math.min(t, durOf(cfg, k)), d.cap, function (n) { return n; }) };
     });
     if (L.Blast > 0 && t >= BLAST_DELAY) {
-      var bv = L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * s.critE * s.armE * s.viralE;
-      dot += bv; if (out) perType.Blast = { dps: bv, stacks: L.Blast * DUR.Blast };
+      var bv = L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * s.critE * s.armE * s.viralE * flareMult;
+      dot += bv; if (out) perType.Blast = { dps: bv * flareMult, stacks: L.Blast * DUR.Blast };
     }
     if (cfg.sdmg) dot *= (1 + cfg.sdmg);
     if (out && perType) {

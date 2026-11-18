@@ -39,14 +39,16 @@
   }
 
   /* damage rates onto each layer (in that layer's HP) for a given time since spawn */
-  function layerRates(cfg, enemy, t, n) {
+  function layerRates(cfg, enemy, t, n, flarePct) {
     n = n || 0;                                   // arcane kill stacks active at this time
+    flarePct = flarePct || 0;                     // Cascadia Flare: bonus damage multiplier from Heat stacks
     var st = stateAt(cfg, enemy, t), L = cfg.lamT, r = { o: 0, s: 0, hTox: 0, hNon: 0 };
     var f = cfg.sumA > 0 ? (cfg.sumA + cfg.B0 * (cfg.gs * st.U + (cfg.arc ? cfg.arc.per * n : 0))) / cfg.sumA : 1;
     // the arcane's damage is additive with damage mods, so it also raises the base damage of status procs
     var arcDot = cfg.arc ? Math.max(0, 1 + cfg.dmgB + cfg.arc.per * n) / Math.max(1e-9, 1 + cfg.dmgB) : 1;
     function add(raw, type, tru, armor) {
       if (!(raw > 0)) return;
+      raw *= (1 + flarePct);
       var m = tru ? 1 : mod(enemy, type);
       r.o += raw * st.magE;
       var h = raw * m * (armor ? st.armE : 1) * st.viralE;
@@ -73,7 +75,7 @@
     while (t < maxT) {
       var dt = coarse ? clamp(0.3 + 0.2 * t, 0.3, 10) : clamp(0.1 + 0.08 * t, 0.1, 5);
       var tm = t + dt / 2, nStk = cfg.arc ? Math.max(0, (env.stack0 || 0) - Math.floor(tm / cfg.arc.dur)) : 0;
-      var r = layerRates(cfg, enemy, tm, nStk), carry = 1;
+      var r = layerRates(cfg, enemy, tm, nStk, cfg.arcFlarePct), carry = 1;
       if (O > 0) {
         var ro = r.o * dt;
         if (ro <= O) { O -= ro; carry = 0; } else { carry = (ro - O) / ro; O = 0; tO = t + dt * (1 - carry); }
@@ -177,6 +179,7 @@
           raw *= 1 - O / eo; O = 0;
         }
         var m = tru ? 1 : mod(enemy, type);
+        raw *= (1 + (cfg.arcFlarePct || 0));
         if (Sh > 0 && type !== 'Toxin') {
           var es = raw * m * C.viralMult(cnt('Magnetic', t));
           if (es <= Sh) { Sh -= es; return false; }
@@ -191,7 +194,7 @@
         var st = stacks[ty], capN = capOf[ty] || Infinity;
         if (st.length >= capN) st.shift();
         st.push(t + S.durOf(cfg, ty));
-        var dmgMult = critMult * cfg.fm * (1 + (cfg.sdmg || 0)) * (cfg.arc ? Math.max(0, 1 + cfg.dmgB + cfg.arc.per * arcNow(t)) / Math.max(1e-9, 1 + cfg.dmgB) : 1);
+        var dmgMult = critMult * cfg.fm * (1 + (cfg.sdmg || 0)) * (cfg.arc ? Math.max(0, 1 + cfg.dmgB + cfg.arc.per * arcNow(t)) / Math.max(1e-9, 1 + cfg.dmgB) : 1) * (1 + (cfg.arcFlarePct || 0));
         if (DOT[ty]) {
           var gasFull = ty === 'Gas' && dots.filter(function (x) { return x.type === 'Gas'; }).length >= 10;
           if (!gasFull) {

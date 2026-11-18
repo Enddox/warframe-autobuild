@@ -11,6 +11,10 @@
  *
  * kind "flatOnProc" (Cascadia Empowered): deals flat damage on every status proc, matching the proc's damage type.
  * Not affected by damage mods, crit, or Galvanized Shot stacks; affected by faction mods once. Indirectly scales with proc rate.
+ *
+ * kind "flareStacks" (Cascadia Flare): each Heat status proc adds one stack of secondary weapon damage for 10 s, up to maxStacks.
+ * Damage per stack is additive with base damage mods. Stacks decay one by one when the timer expires.
+ * Estimated stacks = Heat procs/sec × duration (capped at maxStacks).
  */
 window.WARFRAME_ARCANES = {
   "arcanes": [
@@ -60,6 +64,22 @@ window.WARFRAME_ARCANES = {
         { "flatDamage": 750 }
       ],
       "note": "Deals flat damage (250-750 at ranks 0-5) on every status proc, matching the proc's damage type. Not affected by damage mods, crit, or Galvanized Shot stacks; affected by faction mods once. Indirectly scales with proc rate (fire rate × multishot × status chance).",
+      "verified": true
+    },
+    {
+      "name": "Cascadia Flare",
+      "slot": "Secondary",
+      "kind": "flareStacks",
+      "durationS": 10,
+      "ranks": [
+        { "damagePerStack": 0.02, "maxDamage": 0.80 },
+        { "damagePerStack": 0.04, "maxDamage": 1.60 },
+        { "damagePerStack": 0.06, "maxDamage": 2.40 },
+        { "damagePerStack": 0.08, "maxDamage": 3.20 },
+        { "damagePerStack": 0.10, "maxDamage": 4.00 },
+        { "damagePerStack": 0.12, "maxDamage": 4.80 }
+      ],
+      "note": "Each Heat proc adds one stack of secondary weapon damage for 10 s, up to " + (0.80/0.02).toFixed(0) + "-" + (4.80/0.12).toFixed(0) + " stacks (" + (0.80*100).toFixed(0) + "%-" + (4.80*100).toFixed(0) + "% base damage bonus). Stacks decay one by one when the 10 s timer expires.",
       "verified": true
     }
   ]
