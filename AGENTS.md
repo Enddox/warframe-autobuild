@@ -35,6 +35,7 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - **`git add -A` incluye `warframe-autobuild.zip`**: siempre hacer `git rm --cached warframe-autobuild.zip` antes de commitear, para dejarlo sin trackear.
 - **`evaluateBuild` argumentos**: firma es `(base, mods, enemy, env, goal, opts)` — 6 args. No cambiar el orden.
 - **Fight.js no incluye `arcFlatDps` automáticamente**: si un arcano da daño plano por proc, añadirlo manualmente en `engageOnce` (hd += arcFlatDps * dt).
+- **Cascadia Flare NaN/undefined bug**: `flareStacks` arcanes no tienen `maxStacks` (solo `maxDamage` en ranks). `currentArcane` debe calcular `maxStacks = Math.ceil(maxDamage / damagePerStack)`. También `arcaneInfo` debe usar `c.max` directamente, no `Math.round(c.max / c.per)`.
 
 ## Estado actual (resumen)
 - Motor soporta: daño de estado (`sdmg`), duración de estado (`dur`), bono de facción (`fdmg`), punto débil (`wpd`/`wpcc`), locks (`locks`), procs forzados (`forceProc`), conversión de procs (`procConvert`), arcanes, enemigos con escalado, TTK.
