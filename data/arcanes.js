@@ -8,6 +8,9 @@
  * kind "critStacks" (Secondary Enervate): every hit adds a stack worth +critPerHit ABSOLUTE critical chance (added after mods).
  * The stacks reset after ranks[i].resetBigCrits "big" critical hits (critical tier 2 or more, i.e. orange/red numbers; they only
  * appear when the weapon's critical chance is above 100%). The average critical chance over many hits is computed in sim.js.
+ *
+ * kind "flatOnProc" (Cascadia Empowered): deals flat damage on every status proc, matching the proc's damage type.
+ * Not affected by damage mods, crit, or Galvanized Shot stacks; affected by faction mods once. Indirectly scales with proc rate.
  */
 window.WARFRAME_ARCANES = {
   "arcanes": [
@@ -42,6 +45,21 @@ window.WARFRAME_ARCANES = {
         { "resetBigCrits": 6 }
       ],
       "note": "Each hit adds +10% absolute critical chance (a Lato with 7 stacks has 10% + 70% = 80%). The stacks reset after 1 to 6 big critical hits, depending on rank.",
+      "verified": true
+    },
+    {
+      "name": "Cascadia Empowered",
+      "slot": "Secondary",
+      "kind": "flatOnProc",
+      "ranks": [
+        { "flatDamage": 250 },
+        { "flatDamage": 350 },
+        { "flatDamage": 450 },
+        { "flatDamage": 550 },
+        { "flatDamage": 650 },
+        { "flatDamage": 750 }
+      ],
+      "note": "Deals flat damage (250-750 at ranks 0-5) on every status proc, matching the proc's damage type. Not affected by damage mods, crit, or Galvanized Shot stacks; affected by faction mods once. Indirectly scales with proc rate (fire rate × multishot × status chance).",
       "verified": true
     }
   ]
