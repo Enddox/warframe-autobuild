@@ -123,7 +123,7 @@
     if (c.kind === 'flatOnProc') return 'Deals ' + c.flat + ' flat damage on every status proc (matches the proc type). Not affected by damage mods or crit; scales with proc rate.';
     return '+' + Math.round(c.per * 100) + '% damage per kill stack (up to ' + c.max + ' stacks = +' + Math.round(c.per * c.max * 100) + '%), ' + c.dur + ' s timer' + (c.rl ? '; passive +' + Math.round(c.rl * 100) + '% reload speed' : '; the passive reload bonus needs max rank');
   }
-  function arcaneCard(w) {
+  function arcaneCard(w, pctStr) { pctStr = pctStr || '';
     var opts = arcaneOptions(w), cur = currentArcane(w);
     if (!cur && state.arc) state.arc = '';
     var body;
@@ -133,7 +133,7 @@
       (cur ? '<label class="sr-only" for="arcRank">Arcane rank</label><select id="arcRank" class="select" style="min-width:110px">' + [0, 1, 2, 3, 4, 5].map(function (r) { return '<option value="' + r + '"' + (r === state.arcRank ? ' selected' : '') + '>Rank ' + r + (r === 5 ? ' (max)' : '') + '</option>'; }).join('') + '</select>' +
         '<span class="fx" id="arcFx">' + esc(arcaneInfo(w)) + '</span>' : '');
     var autoToggle = '<label style="margin-left:8px;font-size:.85rem"><input type="checkbox" id="autoArcChk" ' + (state.autoArc ? 'checked' : '') + '> Auto arcanes</label>';
-     return '<div class="slot exilus-slot arcane-slot"><span class="n">ARCANE SLOT</span>' + body + autoToggle +
+     return '<div class="slot exilus-slot arcane-slot"><span class="n">ARCANE SLOT</span>' + body + autoToggle + (pctStr ? ' <span class="muted" style="font-size:.78rem">' + pctStr + '</span>' : '') +
       '<span class="muted exilus-note">Needs an Arcane Adapter. Secondary Merciless: each kill adds a damage stack (additive with damage mods) and you lose one when the 4 s timer runs out, so the result depends on how fast you kill. Secondary Enervate: each hit adds crit chance and the stacks reset after a number of big crits, which only appear above 100% crit chance.</span></div>';
   }
 
@@ -551,7 +551,19 @@
         : c ? '<div class="slot"><span class="n">SLOT ' + (i + 1) + '</span><span class="name">' + esc(c.name) + (c.verified ? '' : ' <span class="muted" title="Value not re-checked against the wiki">≈</span>') + pctStr + '</span><span class="fx">' + fxText(c) + '</span><button type="button" class="own-btn" data-act="disable" data-mod="' + esc(c.name) + '">I don’t have this</button></div>'
         : '<div class="slot empty-slot"><span class="n">SLOT ' + (i + 1) + '</span><span class="name">Free — no further gain from the mod library</span></div>';
     }
-    slots += exilusCard(w, R.e) + arcaneCard(w);
+    // Arcane contribution % (relative to base weapon).
+    var arcPctStr = '';
+    var curArc = currentArcane(w);
+    if (curArc) {
+      var optsNoArc = { reload: state.reload, weakRate: state.weak / 100, arcane: null };
+      var noArcBuild = F.evaluateBuild(R.base, R.chosen, R.enemy, { T: state.T || 60 }, state.goal, optsNoArc);
+      var noArcRate = (noArcBuild && noArcBuild.ev) ? noArcBuild.ev.rate : 0;
+      var baseRate = (R.stock && R.stock.ev && R.stock.ev.rate) ? R.stock.ev.rate : (fullRate || 1);
+      var ap = (fullRate - noArcRate) / baseRate * 100;
+      var aps = (ap >= 1000 || ap <= -1000) ? ((ap/1000).toFixed(1) + 'k') : ap.toFixed(1);
+      arcPctStr = '(' + (ap >= 0 ? '+' : '') + aps + '% DPS)';
+    }
+    slots += exilusCard(w, R.e) + arcaneCard(w, arcPctStr);
     var elOrder = R.chosen.filter(function (x) { return x.elem; });
     var elems = cfg.elemResult.map(function (r) { return r.parts.length > 1 ? r.type + ' (' + r.parts.join(' + ') + ')' : r.type; });
     var natives = ['Heat', 'Cold', 'Electricity', 'Toxin'].filter(function (k) { return R.base.share[k] > 0; });
