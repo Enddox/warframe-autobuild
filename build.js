@@ -133,9 +133,17 @@
     var body;
     if (!opts.length) body = '<span class="muted" style="font-size:.88rem">No arcanes in the library for this weapon type yet. Add them to data/arcanes.js.</span>';
     else body = '<label class="sr-only" for="arcSel">Arcane</label><select id="arcSel" class="select"><option value="">— None —</option>' +
-      opts.map(function (a) { return '<option value="' + esc(a.name) + '"' + (cur && cur.name === a.name ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select>' +
-      (cur ? '<label class="sr-only" for="arcRank">Arcane rank</label><select id="arcRank" class="select" style="min-width:110px">' + (function () { var opts2 = []; for (var rr = 0; rr < a.ranks.length; rr++) opts2.push(rr); return opts2.map(function (r) { return '<option value="' + r + '"' + (r === Math.min(state.arcRank, a.ranks.length - 1) ? ' selected' : '') + '>Rank ' + r + '</option>'; }).join(''); })() + '</select>' +
-        '<span class="fx" id="arcFx">' + esc(arcaneInfo(w)) + '</span>' : '');
+      opts.map(function (a) { return '<option value="' + esc(a.name) + '"' + (cur && cur.name === a.name ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select>';
+    var rankHtml = '';
+    if (cur) {
+      var arc0 = opts.filter(function (x) { return x.name === cur.name; })[0];
+      var nR = arc0 ? arc0.ranks.length : 1;
+      var rankOpts = [];
+      for (var rr = 0; rr < nR; rr++) rankOpts.push(rr);
+      rankHtml = '<label class="sr-only" for="arcRank">Arcane rank</label><select id="arcRank" class="select" style="min-width:110px">' + rankOpts.map(function (r) { return '<option value="' + r + '"' + (r === Math.min(state.arcRank, nR - 1) ? ' selected' : '') + '>Rank ' + r + '</option>'; }).join('') + '</select>';
+    }
+    body += rankHtml +
+      '<span class="fx" id="arcFx">' + esc(arcaneInfo(w)) + '</span>';
     var autoToggle = '<label style="margin-left:8px;font-size:.85rem"><input type="checkbox" id="autoArcChk" ' + (state.autoArc ? 'checked' : '') + '> Auto arcanes</label>';
      return '<div class="slot exilus-slot arcane-slot"><span class="n">ARCANE SLOT</span>' + body + autoToggle + (pctStr ? ' <span class="muted" style="font-size:.78rem">' + pctStr + '</span>' : '') +
       '<span class="muted exilus-note">Needs an Arcane Adapter.</span></div>';
