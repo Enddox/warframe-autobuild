@@ -276,7 +276,8 @@
   function finish(ctx, chosen, exh) {
     var base = ctx.base, opts = ctx.opts, enemy = ctx.enemy, env = { T: state.T || 60 };
     var built = F.evaluateBuild(base, chosen, enemy, env, state.goal, opts);
-    var stock = F.evaluateBuild(base, [], enemy, env, state.goal, opts);
+    var stockOpts = Object.assign({}, opts, { arcane: null });
+    var stock = F.evaluateBuild(base, [], enemy, env, state.goal, stockOpts);
     var noProcs = Object.assign({}, built.cfg); noProcs.lamT = {}; S.TYPES.forEach(function (k) { noProcs.lamT[k] = 0; });
     var evNone = F.engage(noProcs, enemy, env);
     var evNoArc = null;
@@ -497,7 +498,21 @@
          state.elemBonus = bestR2._autoElem;
          R = bestR2; remember(key, R); draw(R, head, Date.now() - loadStart); out.removeAttribute('aria-busy'); return;
        }
-       if (state.autoArc) { var arcOpts = [{ name: '', rank: 0 }].concat(arcaneOptions(w).map(function (a) { return { name: a.name, rank: state.arcRank || 5 }; })); var bestR = null, bestRate = -Infinity; arcOpts.forEach(function (ao) { state.arc = ao.name; state.arcRank = ao.rank; var c2 = context(w, state.idx); var h2 = optimize(c2, c2.lib, {}); var r2 = finish(c2, h2); console.log('DEBUG autoArc:', ao.name, 'rate:', r2.built.ev.rate, 'arc:', r2.built.cfg.arc && r2.built.cfg.arc.name); if (r2.built.ev.rate > bestRate) { bestRate = r2.built.ev.rate; bestR = r2; bestR._autoArc = ao.name || 'None'; } }); console.log('DEBUG autoArc best:', bestR._autoArc, 'rate:', bestRate); state.arc = (bestR._autoArc === 'None') ? '' : bestR._autoArc; R = bestR; remember(key, R); draw(R, head, Date.now() - loadStart); out.removeAttribute('aria-busy'); return; } var heur = optimize(ctx, ctx.lib, {});
+       if (state.autoArc) {
+          var arcOpts = [{ name: '', rank: 0 }].concat(arcaneOptions(w).map(function (a) { return { name: a.name, rank: 0 }; }));
+          var bestR = null, bestRate = -Infinity;
+          arcOpts.forEach(function (ao) {
+            state.arc = ao.name;
+            var c2 = context(w, state.idx);
+            var h2 = optimize(c2, c2.lib, {});
+            var r2 = finish(c2, h2);
+            var rate = (r2 && r2.built && r2.built.ev) ? r2.built.ev.rate : 0;
+            if (rate > bestRate) { bestRate = rate; bestR = r2; bestR._autoArc = ao.name || 'None'; }
+          });
+          state.arc = (bestR._autoArc === 'None') ? '' : bestR._autoArc;
+          R = bestR; remember(key, R); draw(R, head, Date.now() - loadStart); out.removeAttribute('aria-busy'); return;
+        }
+        var heur = optimize(ctx, ctx.lib, {});
       if (!state.exh) { R = finish(ctx, heur); remember(key, R); draw(R, head, Date.now() - loadStart); out.removeAttribute('aria-busy'); return; }
       var job = startExhaustive(ctx, heur, {
         progress: function (p) {
