@@ -37,7 +37,7 @@
     simPending: true,
     T: TIMES.indexOf(intParam('time', 60, 1, 9999)) >= 0 ? intParam('time', 60, 1, 9999) : 60,
     reload: params.get('reload') !== '0', autoArc: params.get('autoarc') === '1', autoElem: params.get('autoelem') === '1', elemBonus: params.get('elembonus') || '', seed: 1,
-    exilus: params.get('exilus') || '', arc: params.get('arc') || '', arcRank: intParam('arcr', 5, 0, 5),
+    exilus: params.get('exilus') || '', arc: params.get('arc') || '',
     weak: [0, 25, 50, 100].indexOf(intParam('weak', 0, 0, 100)) >= 0 ? intParam('weak', 0, 0, 100) : 0, cond: params.get('cond') !== '0',
     exh: params.get('exh') === '1', budget: BUDGETS[params.get('budget')] ? params.get('budget') : 'fast',
     level: intParam('level', 60, 1, 9999), eximus: params.get('eximus') === '1', sp: params.get('sp') === '1',
@@ -135,16 +135,7 @@
     if (!opts.length) body = '<span class="muted" style="font-size:.88rem">No arcanes in the library for this weapon type yet. Add them to data/arcanes.js.</span>';
     else body = '<label class="sr-only" for="arcSel">Arcane</label><select id="arcSel" class="select"><option value="">— None —</option>' +
       opts.map(function (a) { return '<option value="' + esc(a.name) + '"' + (cur && cur.name === a.name ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select>';
-    var rankHtml = '';
-    if (cur) {
-      var arc0 = opts.filter(function (x) { return x.name === cur.name; })[0];
-      var nR = arc0 ? arc0.ranks.length : 1;
-      var rankOpts = [];
-      for (var rr = 0; rr < nR; rr++) rankOpts.push(rr);
-      rankHtml = '<label class="sr-only" for="arcRank">Arcane rank</label><select id="arcRank" class="select" style="min-width:110px">' + rankOpts.map(function (r) { return '<option value="' + r + '"' + (r === Math.min(state.arcRank, nR - 1) ? ' selected' : '') + '>Rank ' + r + '</option>'; }).join('') + '</select>';
-    }
-    body += rankHtml +
-      '<span class="fx" id="arcFx">' + esc(arcaneInfo(w)) + '</span>';
+    body += '<span class="fx" id="arcFx">' + esc(arcaneInfo(w)) + '</span>';
     var autoToggle = '<label style="margin-left:8px;font-size:.85rem"><input type="checkbox" id="autoArcChk" ' + (state.autoArc ? 'checked' : '') + '> Auto arcanes</label>';
      return '<div class="slot exilus-slot arcane-slot"><span class="n">ARCANE SLOT</span>' + body + autoToggle + (pctStr ? ' <span class="muted" style="font-size:.78rem">' + pctStr + '</span>' : '') +
       '<span class="muted exilus-note">Needs an Arcane Adapter.</span></div>';
@@ -531,7 +522,7 @@
   function rivenKey() { return state.rv.on ? JSON.stringify([state.rv.el, state.rv.fac, state.rv.stats]) : ''; }
   function cacheKey() {
     var c = state.custom;
-    return [rivenKey(), state.w.key, state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.arcRank, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp,
+    return [rivenKey(), state.w.key, state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp,
       [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
   }
   function remember(key, R) { cache.set(key, R); if (cache.size > 12) cache.delete(cache.keys().next().value); }
@@ -745,7 +736,7 @@
         p.set('rv', '1'); if (state.rv.el) p.set('rvel', state.rv.el); if (state.rv.fac) p.set('rvfac', state.rv.fac);
         RV_FIELDS.forEach(function (f) { if (state.rv.stats[f[0]] !== '') p.set(f[1], state.rv.stats[f[0]]); });
       }
-      if (state.arc) { p.set('arc', state.arc); p.set('arcr', state.arcRank); }
+      if (state.arc) { p.set('arc', state.arc); }
       if (state.autoArc) p.set('autoarc', '1');
       if (state.elemBonus) p.set('elembonus', state.elemBonus);
       if (state.autoElem) p.set('autoelem', '1');
@@ -833,7 +824,7 @@
      if (ev.target.id === 'autoArcChk') { state.autoArc = ev.target.checked; sync(); state.simPending = true; return; }
      if (ev.target.id === 'elemBonusSel') { state.elemBonus = ev.target.value; sync(); state.simPending = true; return; }
      if (ev.target.id === 'autoElemChk') { state.autoElem = ev.target.checked; sync(); state.simPending = true; return; }
-    if (ev.target.id === 'arcRank') { state.arcRank = parseInt(ev.target.value, 10); sync(); state.simPending = true; return; }
+
     if (ev.target.id !== 'exilusSel') return;
     state.exilus = ev.target.value; sync();
     var fx = document.getElementById('exilusFx');
