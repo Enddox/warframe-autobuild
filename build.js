@@ -529,7 +529,7 @@
     var w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, melee = w.slot === 'Melee', e = R.enemy;
     // Per-slot DPS contribution: rate of the full build vs. the build without that mod.
     var slotPct = [];
-    var fullRate = ev.rate || 0;
+    var fullRate = (ev.dps || ev.rate) || 0;
     var opts = { reload: state.reload, weakRate: state.weak / 100, arcane: currentArcane(w) };
     for (var si = 0; si < SLOT_COUNT; si++) {
       var cc = R.chosen[si];
@@ -537,7 +537,7 @@
       var without = R.chosen.filter(function (m, idx) { return idx !== si; });
       var wBuild = F.evaluateBuild(R.base, without, R.enemy, { T: state.T || 60 }, state.goal, opts);
       var wRate = (wBuild && wBuild.ev) ? wBuild.ev.rate : 0;
-      var baseRate = (R.stock && R.stock.ev && R.stock.ev.rate) ? R.stock.ev.rate : (fullRate || 1);
+      var baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
       var p = (fullRate - wRate) / baseRate * 100;
       slotPct.push(p);
     }
@@ -554,12 +554,11 @@
     // Arcane contribution % (relative to base weapon).
     var arcPctStr = '';
     var curArc = currentArcane(w);
-    console.log('curArc:', curArc, 'arcFlatDps:', R.built.cfg.arcFlatDps, 'fullRate:', fullRate);
     if (curArc) {
       var optsNoArc = { reload: state.reload, weakRate: state.weak / 100, arcane: null };
       var noArcBuild = F.evaluateBuild(R.base, R.chosen, R.enemy, { T: state.T || 60 }, state.goal, optsNoArc);
       var noArcRate = (noArcBuild && noArcBuild.ev) ? noArcBuild.ev.rate : 0;
-      var baseRate = (R.stock && R.stock.ev && R.stock.ev.rate) ? R.stock.ev.rate : (fullRate || 1);
+      var baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
       var ap = (fullRate - noArcRate) / baseRate * 100;
       var aps = (ap >= 1000 || ap <= -1000) ? ((ap/1000).toFixed(1) + 'k') : ap.toFixed(1);
       arcPctStr = '(' + (ap >= 0 ? '+' : '') + aps + '% DPS)';
