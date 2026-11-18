@@ -369,3 +369,18 @@ details.how code { font-family: var(--mono); font-size: .85em; color: var(--text
 /* ---------- Loading indicator ---------- */
 .loading { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 700; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Floating Simular button ---------- */
+.sim-float {
+  position: fixed; bottom: 24px; right: 24px;
+  z-index: 1000;
+  padding: 12px 20px;
+  font-size: 1rem; font-weight: 700;
+  background: var(--accent); color: #fff;
+  border: none; border-radius: 8px; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35);
+}
+.sim-float:hover { background: color-mix(in srgb, var(--accent) 85%, #000); }
+.sim-float.pending { background: var(--pink); animation: pulse 1.5s infinite; }
+.sim-fault.pending { background: var(--pink); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .7; } }
