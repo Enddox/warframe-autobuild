@@ -24,7 +24,8 @@ window.WARFRAME_ENEMIES = {
     "Orokin (Corrupted)": { "bonus": "Orokin", "scaling": "corrupted", "mods": { "Puncture": 0.5, "Viral": 0.5, "Radiation": -0.5 } },
     "Sentient": { "scaling": "murmur", "mods": { "Cold": 0.5, "Radiation": 0.5, "Corrosive": -0.5 } },
     "The Murmur": { "bonus": "Murmur", "scaling": "murmur", "mods": { "Electricity": 0.5, "Radiation": 0.5, "Viral": -0.5 } },
-    "Techrot": { "scaling": "techrot", "mods": { "Magnetic": 0.5, "Cold": -0.5 } }
+    "Techrot": { "scaling": "techrot", "mods": { "Magnetic": 0.5, "Cold": -0.5 } },
+    "Neutralyst": { "scaling": "corpus", "mods": {} }
   },
   "enemies": [
     { "name": "Lancer", "faction": "Grineer", "health": 100, "shield": 0, "armor": 100, "baseLevel": 1, "verified": false },
