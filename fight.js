@@ -85,7 +85,8 @@
           if (rs <= Sh) { Sh -= rs; hd = byp; }
           else { var c2 = (rs - Sh) / rs; Sh = 0; tS = t + dt; hd = byp + carry * c2 * r.hNon * dt; }
         } else hd = carry * (r.hTox + r.hNon) * dt;
-        if (hd >= H) {
+        hd += (cfg.arcFlatDps || 0) * dt;
+         if (hd >= H) {
           var ttk = t + dt * (H / hd);
           return { ttk: ttk, rate: 1 / ttk, progress: 1, tOverguard: tO, tShield: tS };
         }
