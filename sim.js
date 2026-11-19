@@ -166,6 +166,7 @@
     else if (opts.arcane && opts.arcane.kind === 'flatOnProc') arcFlat = opts.arcane.flat || 0;
     else if (opts.arcane && opts.arcane.kind === 'flareStacks') arcFlare = { per: opts.arcane.per || 0, max: opts.arcane.max || 0, dur: opts.arcane.dur || 10 };
     else if (opts.arcane && opts.arcane.kind === 'conditionalCrit') arcCondCrit = opts.arcane.bonus || 0;
+    else if (opts.arcane && opts.arcane.kind === 'ammoEfficiency') { /* NOT MODELED: ammo reserves not simulated, no DPS effect */ }
     else if (opts.arcane) { arc = { per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4 }; b.rl += opts.arcane.rl || 0; }
     var A = {}, bonus = {};
     TYPES.forEach(function (k) { A[k] = 0; bonus[k] = 0; });

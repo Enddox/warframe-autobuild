@@ -118,6 +118,7 @@
     if (a.kind === 'flatOnProc') return { name: a.name, kind: 'flatOnProc', flat: r.flatDamage || 0 };
     if (a.kind === 'flareStacks') { var maxStacks = Math.ceil((r.maxDamage || 0) / Math.max(r.damagePerStack || 0.01, 0.01)); return { name: a.name, kind: 'flareStacks', per: r.damagePerStack || 0, max: maxStacks, dur: a.durationS || 10 }; }
     if (a.kind === 'conditionalCrit') return { name: a.name, kind: 'conditionalCrit', bonus: r.bonus || 0 };
+    if (a.kind === 'ammoEfficiency') return { name: a.name, kind: 'ammoEfficiency', ammoEff: r.ammoEfficiency || 0, modeled: a.modeled || false };
     return { name: a.name, kind: 'killStacks', per: r.damagePerStack, max: a.maxStacks, dur: a.durationS, rl: r.reloadSpeed || 0 };
   }
   function arcaneInfo(w) {
@@ -127,6 +128,7 @@
     if (c.kind === 'flatOnProc') return 'Deals ' + c.flat + ' flat damage on every status proc (matches the proc type). Not affected by damage mods or crit; scales with proc rate.';
     if (c.kind === 'flareStacks') return 'Each Heat proc adds 1 stack of secondary damage for ' + c.dur + ' s, up to ' + c.max + ' stacks (' + Math.round(c.per * 100) + '% per stack, max ' + Math.round(c.per * c.max * 100) + '% base damage). Estimated from Heat proc rate.';
     if (c.kind === 'conditionalCrit') return '+' + Math.round(c.bonus * 100) + '% critical chance while Overshields are active. Counted as always active (Overshields assumed present). Multiplicative: base crit × ' + c.bonus + '.';
+    if (c.kind === 'ammoEfficiency') return '+' + Math.round(c.ammoEff * 100) + '% Ammo Efficiency while sliding or aim gliding with Dual Pistols. NOT MODELED: ammo reserves are not simulated, so this arcane has no effect on DPS calculations yet.';
     return '+' + Math.round(c.per * 100) + '% damage per kill stack (up to ' + c.max + ' stacks = +' + Math.round(c.per * c.max * 100) + '%), ' + c.dur + ' s timer' + (c.rl ? '; passive +' + Math.round(c.rl * 100) + '% reload speed' : '; the passive reload bonus needs max rank');
   }
   function arcaneCard(w, pctStr) { pctStr = pctStr || '';

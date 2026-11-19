@@ -29,6 +29,7 @@ Seguimiento de **modelado pendiente** y **features pendientes** (verificación m
 - [x] **Mods PvP exclusivos**: decisión → no se agregan a la librería (Blind Shot, Calculated Victory, Full Capacity, Heavy Warhead, Hydraulic Barrel, Impaler Munitions, Loose Magazine, Meteor Munitions, Night Stalker, Razor Munitions, Recuperate, Secondary Wind).
 - [x] **Elementos combinados directos** (*Accelerated Isotope* → Radiation, *Magnetic Might* → Magnetic): *Corrección:* antes entraban en la lista de emparejado y la rompían (p. ej. Heat + Radiation se contaba como «Heat» con el daño de ambos). Ahora suman su daño directamente al tipo, **sin participar en el emparejado** de Heat/Cold/Electricity/Toxin; si ese mismo elemento se forma por pares, los valores se suman. *Por confirmar en el juego:* que esos mods realmente no se emparejen.
 - [x] **Condicionales «siempre activas / stacks al máximo»**: ahora configurable. Campo `conditional: true` en las mods afectadas y el interruptor «Count conditional mods» de la página (activado por defecto).
+- [ ] **Exalted Weapons (ej. Dex Pixia)**: necesitan ser modeables. Pendiente: determinar en qué categoría encajan (primary, bow, melee, o algo específico) antes de poder agregarles mods/arcanos adecuados. Algunos arcanos (p. ej. Akimbo Slip Shot) no se pueden equipar en Exalted Weapons.
 - [ ] Revisar `verified`/valores restantes (ver abajo).
 
 ## Modelado por mod

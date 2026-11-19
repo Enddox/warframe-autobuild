@@ -77,6 +77,17 @@ window.WARFRAME_ARCANES = {
       ],
       "note": "+300% critical chance while Overshields are active (base crit × 3.0). Counted as always active (Overshields assumed present). Multiplicative with base crit chance.",
       "verified": true
+    },
+    {
+      "name": "Akimbo Slip Shot",
+      "slot": "Secondary",
+      "kind": "ammoEfficiency",
+      "ranks": [
+        { "ammoEfficiency": 0.65 }
+      ],
+      "note": "+65% Ammo Efficiency while sliding or aim gliding with Dual Pistols (rank 5, +15% per rank). NOT MODELED: the combat engine does not simulate ammo reserves, so this arcane has no effect on DPS calculations yet. Cannot be equipped on Exalted Weapons.",
+      "verified": false,
+      "modeled": false
     }
   ]
 };
