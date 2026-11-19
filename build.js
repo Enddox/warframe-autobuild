@@ -802,27 +802,26 @@ function paintForcedMods(w) {
     setTimeout(function () {
       if (my !== token) return;
       var t0 = Date.now(), runs = state.T >= 120 ? 60 : 120, sim = F.fightSim(R.built.cfg, R.enemy, { T: state.T }, runs, state.seed), ms = Date.now() - t0;
-      var sc = R.stock.cfg, sev = R.stock.ev, bc = R.built.cfg, bev = R.built.ev, enemy = R.enemy, melee = R.w.slot === 'Melee';
-      var ttk = bev.ttk, killsModel = state.T / ttk;
+      var ttk = R.built.ev.ttk, killsModel = state.T / ttk;
       var changed = '';
-      // Stock vs. Built comparison (mirrors the cmp table in draw).
-      var f0 = function (v) { return fmt(v, 0); }, t = function (v) { return fmtTime(v, false); };
-      var sT = t(sev.ttk), bT = t(bev.ttk);
-      var rows = '<table class="cmp"><thead><tr><th scope="col">Stat</th><th scope="col">Stock</th><th scope="col">Built</th><th scope="col">Change</th></tr></thead><tbody>' +
-        '<tr class="key"><td>Time to kill</td><td>' + sT + '</td><td>' + bT + '</td><td>' + (isFinite(sev.ttk) && isFinite(bev.ttk) && sev.ttk > bev.ttk * 1.0005 ? '<span class="up">' + fmt((bev.ttk / sev.ttk - 1) * 100, 0) + '%</span>' : '<span class="muted">—</span>') + '</td></tr>' +
-        line('Kills per minute', 60 * sev.rate, 60 * bev.rate, function (v) { return fmt(v, v < 10 ? 2 : 1); }) +
-        line('Effective DPS vs this enemy', enemy.pool * sev.rate, enemy.pool * bev.rate, f0) +
-        line('Status procs / s', sc.lam, bc.lam, function (v) { return fmt(v, 2); }) +
-        line('Critical hits / s', Math.min(1, sc.cc) * sc.rate * sc.P, Math.min(1, bc.cc) * bc.rate * bc.P, function (v) { return fmt(v, 2); }) +
-        line('Crit chance', sc.cc, bc.cc, function (v) { return pct(v, 1); }) +
-        line('Crit multiplier', sc.cm, bc.cm, function (v) { return fmt(v, 2) + '×'; }) +
-        line('Status chance', sc.sc, bc.sc, function (v) { return pct(v, 1); }) +
-        (melee ? '' : line('Pellets per shot', sc.P, bc.P, function (v) { return fmt(v, 2); })) +
-        line(melee ? 'Attack speed' : 'Fire rate', sc.rate, bc.rate, function (v) { return fmt(v, 2); }) +
-        (bc.mag ? line('Magazine', sc.mag, bc.mag, f0) + line('Reload time (s)', sc.reload, bc.reload, function (v) { return fmt(v, 2); }, '', 'lower') : '') +
-        '</tbody></table>';
-      if (rows.length > 0) {
-        changed = '<div class="stackstats"><span style="font-weight:bold">Stats during simulation:</span> ' + rows + '</div>';
+      // Max reached during simulation for each stat that actually varied (from fightSim changedStats).
+      var rows = [];
+      if (sim.changedStats) {
+        var statLabel = {
+          flareStacks: 'Cascadia Flare',
+          gsN: 'Galvanized Shot',
+          gcN: 'Galvanized Crosshairs',
+          gdN: 'Galvanized Diffusion',
+          arcN: 'Secondary Merciless',
+          enS: 'Secondary Enervate'
+        };
+        Object.keys(sim.changedStats).sort().forEach(function (k) {
+          var s = sim.changedStats[k];
+          rows.push('<span class="stack">' + esc(statLabel[k] || k) + ': ' + s.max + '</span>');
+        });
+      }
+      if (rows.length) {
+        changed = '<div class="stackstats"><span style="font-weight:bold">Stats during simulation:</span> ' + rows.join('  ') + '</div>';
       }
       box.innerHTML = '<div class="simstats"><div><span>Kills in ' + (state.T >= 120 ? state.T / 60 + ' min' : state.T + ' s') + '</span><strong>' + fmt(sim.kills, 1) + '</strong><small>' + sim.killsP10 + '–' + sim.killsP90 + ' typical</small></div>' +
         '<div><span>Time to kill (simulated)</span><strong>' + (sim.ttk === null ? 'no kills' : fmtTime(sim.ttk)) + '</strong>' + (sim.killedRuns < 1 && sim.ttk !== null ? '<small>only in ' + fmt(sim.killedRuns * 100, 0) + '% of runs</small>' : '') + '</div>' +

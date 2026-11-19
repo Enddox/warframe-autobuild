@@ -195,7 +195,7 @@ Debajo de los 8 slots y del Exilus hay un **slot de arcano** (requiere un Arcane
 - **Galvanized Crosshairs** (máx. 5 stacks de golpe en punto débil, +40% daño crítico por stack, temporizador 20 s): empieza en 0, cada muerte en punto débil añade un stack.
 - **Galvanized Diffusion** (máx. 4 stacks de muerte, +30% multishot por stack, temporizador 20 s): empieza en 0, cada muerte añade un stack.
 
-Todos los arcanes basados en stacks empiezan en 0 al inicio de la pelea y se acumulan durante la simulación. La página muestra bajo «Stats during simulation» una comparación Stock vs. Built de las estadísticas (tiempo de matar, kills por minuto, DPS, procs/s, críticos/s, crítico, multishot, cadencia, cargador, recarga…).
+Todos los arcanes basados en stacks empiezan en 0 al inicio de la pelea y se acumulan durante la simulación. La página muestra bajo «Stats during simulation» el valor máximo que alcanzó cada arcano basado en stacks durante la simulación (solo los que variaron).
 
 **Cómo decae** (suposición, tomada de la wiki para Secondary Dexterity y los mods Galvanized): cuando el temporizador expira sin refrescarse, se pierden los stacks. Para Cascadia Flare se pierden todos a la vez; para Galvanized y Secondary Merciless se pierde uno por cada intervalo de temporizador transcurrido. Los stacks del jugador se conservan cuando el enemigo reaparece.
 
