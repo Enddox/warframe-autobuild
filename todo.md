@@ -50,6 +50,7 @@ Seguimiento de **modelado pendiente** y **features pendientes** (verificación m
 
 ## Decisiones y correcciones registradas
 - `Quickdraw` (+48%), `Primed Steady Hands` (−85%), `Primed Convulsion` (+165%), `Ice Storm` (+40% Cold y +40% cargador), `Merciless Gunfight` (+45% daño crítico), `Accelerated Isotope`, `Magnetic Might` y `Pistol Elementalist` se contrastaron con la wiki: los valores de tus cambios eran correctos.
+- Real-time stack tracking in fight.js: Cascadia Flare, Galvanized Shot/Crosshairs/Diffusion all start at 0 stacks and accumulate during simulation. Heat procs refresh flareStacks (single shared 10s timer, all-or-nothing decay). Kills increment gsN/gdN; headshot-kills (via weakRate) increment gcN. Stack multipliers applied to direct damage, crit damage, and multishot in the hit path.
 - Las notas de `mods.js` que estaban en español se tradujeron al inglés (se muestran en la interfaz, que es en inglés).
 - El orden de los elementos innatos (Heat → Cold → Electricity → Toxin, después del slot 8) está confirmado por la wiki.
 - Optimizador: se añadió una preselección de conjuntos de elementales (con 63 mods modeladas había ~1.100 conjuntos). Tarda 0,3–3 s en vez de 6–24 s, y en las pruebas nunca queda por debajo de la versión completa.
