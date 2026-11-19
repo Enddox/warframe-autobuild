@@ -85,7 +85,7 @@ window.WARFRAME_ARCANES = {
       "ranks": [
         { "ammoEfficiency": 0.65 }
       ],
-      "note": "+65% Ammo Efficiency while sliding or aim gliding with Dual Pistols (rank 5, +15% per rank). NOT MODELED: the combat engine does not simulate ammo reserves, so this arcane has no effect on DPS calculations yet. Cannot be equipped on Exalted Weapons.",
+      "note": "+65% Ammo Efficiency while sliding or aim gliding with Dual Pistols (rank 5, +15% per rank). Each shot has a 65% chance to NOT consume ammo from reserve. NOT MODELED: the combat engine does not simulate ammo reserves, so this arcane has no effect on DPS calculations yet. Cannot be equipped on Exalted Weapons.",
       "verified": false,
       "modeled": false
     }
