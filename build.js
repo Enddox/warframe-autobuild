@@ -803,10 +803,19 @@ function paintForcedMods(w) {
       if (my !== token) return;
       var t0 = Date.now(), runs = state.T >= 120 ? 60 : 120, sim = F.fightSim(R.built.cfg, R.enemy, { T: state.T }, runs, state.seed), ms = Date.now() - t0;
       var ttk = R.built.ev.ttk, killsModel = state.T / ttk;
+      var changed = '';
+      if (sim.changedStats && Object.keys(sim.changedStats).length) {
+        changed = '<div class="stackstats"><span style="font-weight:bold">Stacks during simulation:</span> ' +
+          Object.keys(sim.changedStats).map(function (k) {
+            var s = sim.changedStats[k];
+            return '<span class="stack">' + esc(k) + ': ' + s.min + '–' + s.max + '</span>';
+          }).join('  ') + '</div>';
+      }
       box.innerHTML = '<div class="simstats"><div><span>Kills in ' + (state.T >= 120 ? state.T / 60 + ' min' : state.T + ' s') + '</span><strong>' + fmt(sim.kills, 1) + '</strong><small>' + sim.killsP10 + '–' + sim.killsP90 + ' typical</small></div>' +
         '<div><span>Time to kill (simulated)</span><strong>' + (sim.ttk === null ? 'no kills' : fmtTime(sim.ttk)) + '</strong>' + (sim.killedRuns < 1 && sim.ttk !== null ? '<small>only in ' + fmt(sim.killedRuns * 100, 0) + '% of runs</small>' : '') + '</div>' +
         '<div><span>Time to kill (model)</span><strong>' + fmtTime(ttk, R.built.ev.capped) + '</strong></div>' +
         '<div><span>Kills (model)</span><strong>' + fmt(killsModel, 1) + '</strong></div></div>' +
+        changed +
         chartSvg(sim, sim.dmgPerSec) +
         '<p class="muted" style="font-size:.88rem;margin:6px 0 12px">' + runs + ' simulated fights (' + ms + ' ms). The simulated time to kill averages only enemies that died within the fight, so it reads low when kills are rare; the first magazine also fires before any reload.</p>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-act="resim">Run again</button>';

@@ -330,6 +330,9 @@ details.how code { font-family: var(--mono); font-size: .85em; color: var(--text
 .chart .avg { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
 .chart .mdl { fill: none; stroke: var(--teal); stroke-width: 2; stroke-dasharray: 6 5; }
 .chart .rlb { fill: var(--accent); opacity: .22; }
+.stackstats { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; margin: 14px 0 6px; font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.stackstats span:first-child { color: var(--text); font-weight: 600; margin-right: 6px; white-space: nowrap; }
+.stack { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 2px 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); margin: 8px 0 0; }
 .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .legend .k-avg { background: var(--accent); }
