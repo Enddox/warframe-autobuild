@@ -802,22 +802,25 @@ function paintForcedMods(w) {
     setTimeout(function () {
       if (my !== token) return;
       var t0 = Date.now(), runs = state.T >= 120 ? 60 : 120, sim = F.fightSim(R.built.cfg, R.enemy, { T: state.T }, runs, state.seed), ms = Date.now() - t0;
-      var ttk = R.built.ev.ttk, killsModel = state.T / ttk;
+      var bc = R.built.cfg;
       var changed = '';
       // Max reached during simulation for each stat that actually varied (from fightSim changedStats).
+      // Format: "Arcano: maxStacks = Stat valorBuilt - maxSim" (e.g. Secondary Enervate: 7 = Crit chance 10% - 17%).
       var rows = [];
       if (sim.changedStats) {
-        var statLabel = {
-          flareStacks: 'Cascadia Flare',
-          gsN: 'Galvanized Shot',
-          gcN: 'Galvanized Crosshairs',
-          gdN: 'Galvanized Diffusion',
-          arcN: 'Secondary Merciless',
-          enS: 'Secondary Enervate'
+        var statInfo = {
+          enS: { name: 'Secondary Enervate', stat: 'Crit chance', cur: function () { return pct(bc.cc, 1); }, max: function (s) { return pct(bc.cc + s.max * 0.10, 1); } },
+          gsN: { name: 'Galvanized Shot', stat: 'Direct damage', cur: function () { return '100%'; }, max: function (s) { return (100 + s.max * 40) + '%'; } },
+          gcN: { name: 'Galvanized Crosshairs', stat: 'Crit damage', cur: function () { return fmt(bc.cm * 100, 0) + '%'; }, max: function (s) { return fmt((bc.cm + s.max * 0.40) * 100, 0) + '%'; } },
+          gdN: { name: 'Galvanized Diffusion', stat: 'Multishot', cur: function () { return fmt(bc.P, 2) + 'x'; }, max: function (s) { return fmt(bc.P * (1 + s.max * 0.30), 2) + 'x'; } },
+          arcN: { name: 'Secondary Merciless', stat: 'Damage', cur: function () { return '100%'; }, max: function (s) { return (100 + s.max * (bc.arc ? bc.arc.per * 100 : 0)) + '%'; } },
+          flareStacks: { name: 'Cascadia Flare', stat: 'Damage', cur: function () { return '100%'; }, max: function (s) { return (100 + s.max * (bc.arcFlare ? bc.arcFlare.per * 100 : 0)) + '%'; } }
         };
         Object.keys(sim.changedStats).sort().forEach(function (k) {
           var s = sim.changedStats[k];
-          rows.push('<span class="stack">' + esc(statLabel[k] || k) + ': ' + s.max + '</span>');
+          var info = statInfo[k];
+          if (!info) return;
+          rows.push('<span class="stack">' + esc(info.name) + ': ' + s.max + ' = ' + esc(info.stat) + ' ' + info.cur() + ' - ' + info.max(s) + '</span>');
         });
       }
       if (rows.length) {
