@@ -264,7 +264,8 @@ window.WARFRAME_MODS = {
           "name": "Razor Shot",
           "category": "Damage · Physical",
           "slash": 0.9,
-          "verified": false
+          "note": "+90% Slash damage at rank 5 (+15% per rank). Bonus to Slash physical type only, scaled by its share of the weapon's base damage. Stacks with Maim and Carnis Stinger.",
+          "verified": true
         },
         {
           "name": "Saxum Spittle",
