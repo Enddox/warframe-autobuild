@@ -154,6 +154,8 @@
     var capOf = { Gas: 10, Cold: 10, Viral: 10, Corrosive: 10, Blast: 10, Magnetic: 10, Puncture: 5 };
     var reloadEvents = [];   // {start, end} times of reloads, tracked from run 0
     var dmgPerSec = new Array(bins).fill(0);   // real damage per second, tracked from run 0
+    var statMin = { flareStacks: Infinity, gsN: Infinity, gcN: Infinity, gdN: Infinity, arcN: Infinity, enS: Infinity };
+    var statMax = { flareStacks: -Infinity, gsN: -Infinity, gcN: -Infinity, gdN: -Infinity, arcN: -Infinity, enS: -Infinity };
 
     for (var run = 0; run < runs; run++) {
       var enS = 0, enB = 0;                                     // Enervate stacks and big-crit counter (player-side, kept across respawns)
@@ -162,6 +164,20 @@
       var gsN = 0, gsT = 0;                                     // Galvanized Shot kill stacks (max 3, +40% dmg per unique status type per stack)
       var gcN = 0, gcT = 0;                                     // Galvanized Crosshairs headshot-kill stacks (max 5, +40% crit dmg per stack)
       var gdN = 0, gdT = 0;                                     // Galvanized Diffusion kill stacks (max 4, +30% multishot per stack)
+      var snapStats = function () {
+        if (flareStacks < statMin.flareStacks) statMin.flareStacks = flareStacks;
+        if (flareStacks > statMax.flareStacks) statMax.flareStacks = flareStacks;
+        if (gsN < statMin.gsN) statMin.gsN = gsN;
+        if (gsN > statMax.gsN) statMax.gsN = gsN;
+        if (gcN < statMin.gcN) statMin.gcN = gcN;
+        if (gcN > statMax.gcN) statMax.gcN = gcN;
+        if (gdN < statMin.gdN) statMin.gdN = gdN;
+        if (gdN > statMax.gdN) statMax.gdN = gdN;
+        if (arcN < statMin.arcN) statMin.arcN = arcN;
+        if (arcN > statMax.arcN) statMax.arcN = arcN;
+        if (enS < statMin.enS) statMin.enS = enS;
+        if (enS > statMax.enS) statMax.enS = enS;
+      };
       var arcNow = function (t) {
         if (!cfg.arc) return 0;
         while (arcN > 0 && t >= arcT + cfg.arc.dur) { arcN--; arcT += cfg.arc.dur; }   // one stack is lost each time the buff times out
@@ -298,6 +314,7 @@
             } 
           }
         }
+        snapStats();
       }
       var cumulative = new Array(bins + 1).fill(0);
       kills.forEach(function (kk) { for (var s2 = Math.ceil(kk[1]); s2 <= bins; s2++) cumulative[s2]++; });
@@ -313,9 +330,13 @@
     var avgKills = totalKills.reduce(function (a, b) { return a + b; }, 0) / runs;
     var procs = {};
     types.forEach(function (k) { procs[k] = procCount[k] / runs / T; });
+    var changedStats = {};
+    ['flareStacks','gsN','gcN','gdN','arcN','enS'].forEach(function (k) {
+      if (statMax[k] > statMin[k]) changedStats[k] = { min: statMin[k], max: statMax[k] };
+    });
     return { runs: runs, T: T, mean: mean, p10: p10, p90: p90, kills: avgKills, killsP10: pctl(totalKills, 0.1), killsP90: pctl(totalKills, 0.9),
       ttk: ttks.length ? ttks.reduce(function (a, b) { return a + b; }, 0) / ttks.length : null, firstTtk: firsts.length ? firsts.reduce(function (a, b) { return a + b; }, 0) / firsts.length : null,
-      killedRuns: firsts.length / runs, procs: procs, reloadEvents: reloadEvents, dmgPerSec: dmgPerSec };
+      killedRuns: firsts.length / runs, procs: procs, reloadEvents: reloadEvents, dmgPerSec: dmgPerSec, changedStats: changedStats };
   }
 
   window.WFFight = { engage: engage, evaluateBuild: evaluateBuild, fightSim: fightSim, scoreOf: scoreOf, layerRates: layerRates };
