@@ -210,7 +210,7 @@
     var convChance = 0;
     if (conv && lamT[conv.from] > 0) convChance = conv.slowBelow !== undefined && rate < conv.slowBelow ? conv.slowChance : conv.chance;
     // weak points: multiplier is the enemy's weak point multiplier plus 1.5 per +100% Weak Point Damage (wiki: Pistol Acuity); weak point crit chance is additive with crit chance mods
-    var weakMult = opts.weakMult || 3, wpMult = weakMult + 1.5 * b.wpd, ccWp = base.cc0 * (1 + b.cc + b.wpcc) * ccMult * arcCondMult;
+    var weakMult = opts.weakMult || 3, wpMult = weakMult + 1.5 * b.wpd, ccWp = base.cc0 * (1 + b.cc + b.wpcc) * arcCondMult;
     // Extra (forced) status procs. Two sources: Hemorrhage-style conversion (a share of one status's procs) and forced procs on critical hits
     // (Hunter Munitions: a chance per critical hit, independent of status chance). A single hit applies at most one forced proc of each type,
     // so the sources are independent draws that combine as 1 - (1-a)(1-b) per hit instead of adding up.
