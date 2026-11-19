@@ -453,6 +453,7 @@
     for (var i = 0; i <= n; i++) { dpsP10.push(0); dpsP90.push(0); } // single run: no percentiles
     var ymax = 0; dps.forEach(function (v) { if (v > ymax) ymax = v; });
     ymax = Math.max(ymax * 1.08, 1);
+    function fmtBig(v) { if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'; if (v >= 1e3) return (v / 1e3).toFixed(1) + 'k'; return Math.round(v).toString(); }
     function X(i) { return L + i / n * (Wd - L - R); }
     function Xt(t) { return L + t / T * (Wd - L - R); }
     function Y(v) { return Tp + (1 - v / ymax) * (Ht - Tp - B); }
