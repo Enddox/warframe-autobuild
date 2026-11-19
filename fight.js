@@ -153,6 +153,7 @@
     types.forEach(function (k) { procCount[k] = 0; });
     var capOf = { Gas: 10, Cold: 10, Viral: 10, Corrosive: 10, Blast: 10, Magnetic: 10, Puncture: 5 };
     var reloadEvents = [];   // {start, end} times of reloads, tracked from run 0
+    var dmgPerSec = new Array(bins).fill(0);   // real damage per second, tracked from run 0
 
     for (var run = 0; run < runs; run++) {
       var enS = 0, enB = 0;                                     // Enervate stacks and big-crit counter (player-side, kept across respawns)
@@ -174,19 +175,21 @@
       };
       /* returns true if the enemy died */
       var hit = function (t, raw, type, tru, armor) {
+        var hpBefore = O + Sh + H;
         if (O > 0) {
           var eo = raw * C.viralMult(cnt('Magnetic', t));
-          if (eo <= O) { O -= eo; return false; }
+          if (eo <= O) { O -= eo; if (run === 0) dmgPerSec[Math.floor(t)] += hpBefore - (O + Sh + H); return false; }
           raw *= 1 - O / eo; O = 0;
         }
         var m = tru ? 1 : mod(enemy, type);
         raw *= (1 + (cfg.arcFlarePct || 0));
         if (Sh > 0 && type !== 'Toxin') {
           var es = raw * m * C.viralMult(cnt('Magnetic', t));
-          if (es <= Sh) { Sh -= es; return false; }
+          if (es <= Sh) { Sh -= es; if (run === 0) dmgPerSec[Math.floor(t)] += hpBefore - (O + Sh + H); return false; }
           raw *= 1 - Sh / es; Sh = 0;
         }
         H -= raw * m * (armor ? armorAt(t) : 1) * C.viralMult(cnt('Viral', t));
+        if (run === 0) dmgPerSec[Math.floor(t)] += hpBefore - (O + Sh + H);
         if (H <= 0) { kills.push([spawnT, t]); if (cfg.arc) { arcNow(t); arcN = Math.min(cfg.arc.max, arcN + 1); arcT = t; } spawn(t); return true; }
         return false;
       };
@@ -282,7 +285,7 @@
     types.forEach(function (k) { procs[k] = procCount[k] / runs / T; });
     return { runs: runs, T: T, mean: mean, p10: p10, p90: p90, kills: avgKills, killsP10: pctl(totalKills, 0.1), killsP90: pctl(totalKills, 0.9),
       ttk: ttks.length ? ttks.reduce(function (a, b) { return a + b; }, 0) / ttks.length : null, firstTtk: firsts.length ? firsts.reduce(function (a, b) { return a + b; }, 0) / firsts.length : null,
-      killedRuns: firsts.length / runs, procs: procs, reloadEvents: reloadEvents };
+      killedRuns: firsts.length / runs, procs: procs, reloadEvents: reloadEvents, dmgPerSec: dmgPerSec };
   }
 
   window.WFFight = { engage: engage, evaluateBuild: evaluateBuild, fightSim: fightSim, scoreOf: scoreOf, layerRates: layerRates };
