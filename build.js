@@ -445,24 +445,31 @@
     }).join('') + '</tbody></table>';
   }
 
-  function chartSvg(sim, ttk) {
+  function chartSvg(sim, ttk, enemyPool) {
     var Wd = 640, Ht = 240, L = 54, R = 12, Tp = 14, B = 30, n = sim.mean.length - 1, T = sim.T;
-    // Kills per second (DPS proxy) from cumulative kills
+    // Kills per second from cumulative kills
     var kps = [], kpsP10 = [], kpsP90 = [];
     for (var i = 0; i <= n; i++) {
       kps.push(i === 0 ? sim.mean[0] : sim.mean[i] - sim.mean[i - 1]);
       kpsP10.push(i === 0 ? sim.p10[0] : sim.p10[i] - sim.p10[i - 1]);
       kpsP90.push(i === 0 ? sim.p90[0] : sim.p90[i] - sim.p90[i - 1]);
     }
-    var ymax = 0; kpsP90.concat(kps, [T / ttk / (T / n)]).forEach(function (v) { if (v > ymax) ymax = v; });
-    ymax = Math.max(ymax * 1.08, 0.1);
+    // Effective DPS = kills/s × enemy pool (total HP: health + shield + overguard)
+    var dps = [], dpsP10 = [], dpsP90 = [];
+    for (var i = 0; i <= n; i++) {
+      dps.push(kps[i] * enemyPool);
+      dpsP10.push(kpsP10[i] * enemyPool);
+      dpsP90.push(kpsP90[i] * enemyPool);
+    }
+    var ymax = 0; dpsP90.concat(dps, [T / ttk * enemyPool / (T / n)]).forEach(function (v) { if (v > ymax) ymax = v; });
+    ymax = Math.max(ymax * 1.08, 1);
     function X(i) { return L + i / n * (Wd - L - R); }
     function Xt(t) { return L + t / T * (Wd - L - R); }
     function Y(v) { return Tp + (1 - v / ymax) * (Ht - Tp - B); }
     var pts = function (arr) { return arr.map(function (v, i) { return X(i) + ',' + Y(v); }).join(' '); };
-    var band = pts(kpsP90) + ' ' + kpsP10.map(function (v, i) { return X(n - i) + ',' + Y(kpsP10[n - i]); }).join(' ');
+    var band = pts(dpsP90) + ' ' + dpsP10.map(function (v, i) { return X(n - i) + ',' + Y(dpsP10[n - i]); }).join(' ');
     var grid = '', xs = '', g, s, step = n <= 40 ? 10 : n <= 130 ? 20 : 60;
-    for (g = 0; g <= 4; g++) { var v = ymax * g / 4; grid += '<line x1="' + L + '" x2="' + (Wd - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" class="gl"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" class="ax">' + fmt(v, ymax < 10 ? 2 : 1) + '</text>'; }
+    for (g = 0; g <= 4; g++) { var v = ymax * g / 4; grid += '<line x1="' + L + '" x2="' + (Wd - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" class="gl"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" class="ax">' + fmt(v, 0) + '</text>'; }
     for (s = 0; s <= n; s += step) xs += '<text x="' + X(s) + '" y="' + (Ht - 8) + '" text-anchor="middle" class="ax">' + s + ' s</text>';
     // Reload bands (from run 0)
     var reloadBands = '';
@@ -470,10 +477,10 @@
       var x1 = Xt(re.start), x2 = Xt(Math.min(re.end, T));
       reloadBands += '<rect x="' + Math.min(x1, x2) + '" y="' + Tp + '" width="' + Math.abs(x2 - x1) + '" height="' + (Ht - Tp - B) + '" class="rlb"/>';
     });
-    var model = [0, T / ttk / (T / n)];
-    return '<svg viewBox="0 0 ' + Wd + ' ' + Ht + '" class="chart" role="img" aria-label="Kills per second over ' + T + ' seconds">' + grid + xs + reloadBands +
-      '<polygon points="' + band + '" class="band"/><line x1="' + X(0) + '" y1="' + Y(model[0]) + '" x2="' + X(n) + '" y2="' + Y(model[1]) + '" class="mdl"/><polyline points="' + pts(kps) + '" class="avg"/></svg>' +
-      '<p class="legend"><span><i class="k-avg"></i>Kills/s (average)</span><span><i class="k-band"></i>10–90% of runs</span><span><i class="k-mdl"></i>Model (kills ÷ time)</span><span><i class="k-rl"></i>Reload</span></p>';
+    var model = [0, T / ttk * enemyPool / (T / n)];
+    return '<svg viewBox="0 0 ' + Wd + ' ' + Ht + '" class="chart" role="img" aria-label="Effective DPS over ' + T + ' seconds">' + grid + xs + reloadBands +
+      '<polygon points="' + band + '" class="band"/><line x1="' + X(0) + '" y1="' + Y(model[0]) + '" x2="' + X(n) + '" y2="' + Y(model[1]) + '" class="mdl"/><polyline points="' + pts(dps) + '" class="avg"/></svg>' +
+      '<p class="legend"><span><i class="k-avg"></i>Effective DPS (average)</span><span><i class="k-band"></i>10–90% of runs</span><span><i class="k-mdl"></i>Model</span><span><i class="k-rl"></i>Reload</span></p>';
   }
 
   function render() {
@@ -749,7 +756,7 @@
         '<div><span>Time to kill (simulated)</span><strong>' + (sim.ttk === null ? 'no kills' : fmtTime(sim.ttk)) + '</strong>' + (sim.killedRuns < 1 && sim.ttk !== null ? '<small>only in ' + fmt(sim.killedRuns * 100, 0) + '% of runs</small>' : '') + '</div>' +
         '<div><span>Time to kill (model)</span><strong>' + fmtTime(ttk, R.built.ev.capped) + '</strong></div>' +
         '<div><span>Kills (model)</span><strong>' + fmt(killsModel, 1) + '</strong></div></div>' +
-        chartSvg(sim, ttk) +
+        chartSvg(sim, ttk, R.enemy.pool) +
         '<p class="muted" style="font-size:.88rem;margin:6px 0 12px">' + runs + ' simulated fights (' + ms + ' ms). The simulated time to kill averages only enemies that died within the fight, so it reads low when kills are rare; the first magazine also fires before any reload.</p>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-act="resim">Run again</button>';
     }, 20);
