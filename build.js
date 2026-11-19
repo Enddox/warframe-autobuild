@@ -463,13 +463,14 @@
     }
     var ymax = 0; dpsP90.concat(dps, [T / ttk * enemyPool / (T / n)]).forEach(function (v) { if (v > ymax) ymax = v; });
     ymax = Math.max(ymax * 1.08, 1);
+    function fmtBig(v) { if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'; if (v >= 1e3) return (v / 1e3).toFixed(1) + 'k'; return Math.round(v).toString(); }
     function X(i) { return L + i / n * (Wd - L - R); }
     function Xt(t) { return L + t / T * (Wd - L - R); }
     function Y(v) { return Tp + (1 - v / ymax) * (Ht - Tp - B); }
     var pts = function (arr) { return arr.map(function (v, i) { return X(i) + ',' + Y(v); }).join(' '); };
     var band = pts(dpsP90) + ' ' + dpsP10.map(function (v, i) { return X(n - i) + ',' + Y(dpsP10[n - i]); }).join(' ');
     var grid = '', xs = '', g, s, step = n <= 40 ? 10 : n <= 130 ? 20 : 60;
-    for (g = 0; g <= 4; g++) { var v = ymax * g / 4; grid += '<line x1="' + L + '" x2="' + (Wd - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" class="gl"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" class="ax">' + fmt(v, 0) + '</text>'; }
+    for (g = 0; g <= 4; g++) { var v = ymax * g / 4; grid += '<line x1="' + L + '" x2="' + (Wd - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" class="gl"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" class="ax">' + fmtBig(v) + '</text>'; }
     for (s = 0; s <= n; s += step) xs += '<text x="' + X(s) + '" y="' + (Ht - 8) + '" text-anchor="middle" class="ax">' + s + ' s</text>';
     // Reload bands (from run 0)
     var reloadBands = '';
