@@ -48,7 +48,7 @@
     var arcDot = cfg.arc ? Math.max(0, 1 + cfg.dmgB + cfg.arc.per * n) / Math.max(1e-9, 1 + cfg.dmgB) : 1;
     function add(raw, type, tru, armor) {
       if (!(raw > 0)) return;
-      raw *= (1 + flarePct);
+      raw *= (1 + flareNow(t) * cfg.arcFlare.per);
       var m = tru ? 1 : mod(enemy, type);
       r.o += raw * st.magE;
       var h = raw * m * (armor ? st.armE : 1) * st.viralE;
@@ -75,7 +75,7 @@
     while (t < maxT) {
       var dt = coarse ? clamp(0.3 + 0.2 * t, 0.3, 10) : clamp(0.1 + 0.08 * t, 0.1, 5);
       var tm = t + dt / 2, nStk = cfg.arc ? Math.max(0, (env.stack0 || 0) - Math.floor(tm / cfg.arc.dur)) : 0;
-      var r = layerRates(cfg, enemy, tm, nStk, cfg.arcFlarePct), carry = 1;
+      var r = layerRates(cfg, enemy, tm, nStk), carry = 1;
       if (O > 0) {
         var ro = r.o * dt;
         if (ro <= O) { O -= ro; carry = 0; } else { carry = (ro - O) / ro; O = 0; tO = t + dt * (1 - carry); }
@@ -157,11 +157,35 @@
 
     for (var run = 0; run < runs; run++) {
       var enS = 0, enB = 0;                                     // Enervate stacks and big-crit counter (player-side, kept across respawns)
-      var arcN = 0, arcT = 0;                                   // arcane stacks live on the player, so they survive the enemy's respawn
+      var arcN = 0, arcT = 0;                                   // Secondary Merciless kill stacks (player-side, kept across respawns)
+      var flareStacks = 0, flareT = 0;                          // Cascadia Flare stacks: ALL share one timer, refreshed by any Heat proc
+      var gsN = 0, gsT = 0;                                     // Galvanized Shot kill stacks (max 3, +40% dmg per unique status type per stack)
+      var gcN = 0, gcT = 0;                                     // Galvanized Crosshairs headshot-kill stacks (max 5, +40% crit dmg per stack)
+      var gdN = 0, gdT = 0;                                     // Galvanized Diffusion kill stacks (max 4, +30% multishot per stack)
       var arcNow = function (t) {
         if (!cfg.arc) return 0;
         while (arcN > 0 && t >= arcT + cfg.arc.dur) { arcN--; arcT += cfg.arc.dur; }   // one stack is lost each time the buff times out
         return arcN;
+      };
+      var flareNow = function (t) {
+        if (!cfg.arcFlare) return 0;
+        if (flareStacks > 0 && t >= flareT + cfg.arcFlare.dur) { flareStacks = 0; flareT = t; }   // ALL stacks lost at once when timer expires
+        return flareStacks;
+      };
+      var gsNow = function (t) {
+        if (!cfg.gsStacks) return 0;
+        while (gsN > 0 && t >= gsT + cfg.gsDur) { gsN--; gsT += cfg.gsDur; }   // one stack lost per dur seconds
+        return gsN;
+      };
+      var gcNow = function (t) {
+        if (!cfg.gcStacks) return 0;
+        while (gcN > 0 && t >= gcT + cfg.gcDur) { gcN--; gcT += cfg.gcDur; }
+        return gcN;
+      };
+      var gdNow = function (t) {
+        if (!cfg.gdStacks) return 0;
+        while (gdN > 0 && t >= gdT + cfg.gdDur) { gdN--; gdT += cfg.gdDur; }
+        return gdN;
       };
       var stacks, dots, blasts, O, Sh, H, spawnT = 0, kills = [], ts = 0, inMag = 0, interval = cfg.rate > 0 ? 1 / cfg.rate : Infinity;
       function spawn(t) {
@@ -190,15 +214,18 @@
         }
         H -= raw * m * (armor ? armorAt(t) : 1) * C.viralMult(cnt('Viral', t));
         if (run === 0) dmgPerSec[Math.floor(t)] += hpBefore - (O + Sh + H);
-        if (H <= 0) { kills.push([spawnT, t]); if (cfg.arc) { arcNow(t); arcN = Math.min(cfg.arc.max, arcN + 1); arcT = t; } spawn(t); return true; }
+        if (H <= 0) { var headshot = cfg.weakRate > 0 && rand() < cfg.weakRate; kills.push([spawnT, t]); if (cfg.arc) { arcNow(t); arcN = Math.min(cfg.arc.max, arcN + 1); arcT = t; } if (cfg.gsStacks) { gsN = Math.min(cfg.gsStacks, gsN + 1); gsT = t; } if (cfg.gdStacks) { gdN = Math.min(cfg.gdStacks, gdN + 1); gdT = t; } if (cfg.gcStacks && headshot) { gcN = Math.min(cfg.gcStacks, gcN + 1); gcT = t; } spawn(t); return true; }
         return false;
       };
       var addProc = function (ty, t, critMult) {
         procCount[ty] = (procCount[ty] || 0) + 1;
+        if (cfg.arcFlare && ty === 'Heat') { flareStacks = Math.min(cfg.arcFlare.max, flareStacks + 1); flareT = t; }
         var st = stacks[ty], capN = capOf[ty] || Infinity;
         if (st.length >= capN) st.shift();
         st.push(t + S.durOf(cfg, ty));
-        var dmgMult = critMult * cfg.fm * (1 + (cfg.sdmg || 0)) * (cfg.arc ? Math.max(0, 1 + cfg.dmgB + cfg.arc.per * arcNow(t)) / Math.max(1e-9, 1 + cfg.dmgB) : 1) * (1 + (cfg.arcFlarePct || 0));
+        var flareMult = cfg.arcFlare ? 1 + flareNow(t) * cfg.arcFlare.per : 1;
+        var gsMult = cfg.gsStacks ? 1 + cfg.gsPer * gsNow(t) : 1;
+        var dmgMult = critMult * cfg.fm * (1 + (cfg.sdmg || 0)) * (cfg.arc ? Math.max(0, 1 + cfg.dmgB + cfg.arc.per * arcNow(t)) / Math.max(1e-9, 1 + cfg.dmgB) : 1) * flareMult * gsMult;
         if (DOT[ty]) {
           var gasFull = ty === 'Gas' && dots.filter(function (x) { return x.type === 'Gas'; }).length >= 10;
           if (!gasFull) {
@@ -214,7 +241,7 @@
           var dt = dots[i];
           if (!dt) continue;
           while (dt.left > 0 && dt.t < end) {
-            var died = hit(dt.t, dt.dmg, dt.type, dt.type === 'Slash', DOT[dt.type].armor);
+            var died = hit(dt.t, dt.dmg, dt.type, dt.type === 'Slash', DOT[dt.type].armor, false);
             if (died) break;
             dt.t += 1; dt.left--;
           }
@@ -224,11 +251,12 @@
         for (var j = blasts.length - 1; j >= 0; j--) {
           if (blasts[j] && blasts[j].t < end) {
             var b = blasts.splice(j, 1)[0];
-            if (hit(b.t, b.dmg, 'Blast', false, true)) break;
+            if (hit(b.t, b.dmg, 'Blast', false, true, false)) break;
           }
         }
         while (ts < end && ts < T) {
           var np = Math.floor(cfg.P) + (rand() < cfg.P - Math.floor(cfg.P) ? 1 : 0);
+          if (cfg.gdStacks) np = Math.floor(np * (1 + cfg.gdPer * gdNow(ts)));
           for (var q = 0; q < np; q++) {
             var isWp = cfg.weakRate > 0 && rand() < cfg.weakRate;
             var ccTot = (isWp ? cfg.ccWp : cfg.cc) + C.punctureCC(cnt('Puncture', ts)) + (cfg.arcCrit ? cfg.arcCrit.bonus * enS : 0), cmTot = cfg.cm + C.coldBonus(cnt('Cold', ts));
@@ -242,9 +270,11 @@
               f = (cfg.sumA + cfg.B0 * (cfg.gs * U + (cfg.arc ? cfg.arc.per * arcNow(ts) : 0))) / cfg.sumA;
             }
             var killed = false;
+            var gsMult = cfg.gsStacks ? 1 + cfg.gsPer * gsNow(ts) : 1;
+            var gcMult = cfg.gcStacks ? 1 + cfg.gcPer * gcNow(ts) : 1;
             for (var ti = 0; ti < types.length && !killed; ti++) {
               var tk = types[ti];
-              if (cfg.A[tk] > 0 && hit(ts, cfg.A[tk] * f * critMult * (isWp ? cfg.wpMult : 1) * cfg.fm, tk, false, true)) killed = true;
+              if (cfg.A[tk] > 0 && hit(ts, cfg.A[tk] * f * critMult * gcMult * gsMult * (isWp ? cfg.wpMult : 1) * cfg.fm, tk, false, true)) killed = true;
             }
             if (killed) continue;                               // the enemy died: remaining damage and the proc roll are lost
             var forcedTypes = {};

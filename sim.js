@@ -168,6 +168,15 @@
     else if (opts.arcane && opts.arcane.kind === 'conditionalCrit') arcCondCrit = opts.arcane.bonus || 0;
     else if (opts.arcane && opts.arcane.kind === 'ammoEfficiency') arcAmmoEff = Math.min(0.75, opts.arcane.ammoEff || 0);   // hard cap +75% ammo efficiency
     else if (opts.arcane) { arc = { per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4 }; b.rl += opts.arcane.rl || 0; }
+    // Galvanized mods: kill-stack buffs tracked in real-time by fight.js, starting at 0 stacks
+    var gsStacks = 0, gsPer = 0, gsDur = 20;    // Galvanized Shot: max 3 stacks, +40% direct dmg per unique status type per stack, 20s
+    var gcStacks = 0, gcPer = 0, gcDur = 20;    // Galvanized Crosshairs: max 5 stacks, +40% crit dmg per stack, 20s
+    var gdStacks = 0, gdPer = 0, gdDur = 20;    // Galvanized Diffusion: max 4 stacks, +30% multishot per stack, 20s
+    mods.forEach(function (m) {
+      if (m.name === 'Galvanized Shot') { gsStacks = 3; gsPer = 0.4; gsDur = 20; }
+      if (m.name === 'Galvanized Crosshairs') { gcStacks = 5; gcPer = 0.4; gcDur = 20; }
+      if (m.name === 'Galvanized Diffusion') { gdStacks = 4; gdPer = 0.3; gdDur = 20; }
+    });
     var A = {}, bonus = {};
     TYPES.forEach(function (k) { A[k] = 0; bonus[k] = 0; });
     var useNative = els.length > 0;          // innate elements only join the combination when mods add elements
@@ -241,7 +250,8 @@
     return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc: arc, dmgB: b.dmg, forced: forced.map(function (fp) { return { type: fp.type, chance: fp.chance, on: fp.on }; }), pCrit: pCrit,
       weakRate: opts.weakRate || 0, wpMult: wpMult, ccWp: ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
       cc: cc, cm: cm, sc: sc, p: p, P: P, rate: rate, r: r, mag: mag, reload: reload, h: h, lam: lam, lamT: lamT, arcFlatDps: (arcFlat ? arcFlat * lam * (1 + b.fm) : 0), arcFlarePct: arcFlarePct,
-      baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1), arcCrit: arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff: arcAmmoEff, mods: mods, elemResult: elemResult };
+      baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1), arcCrit: arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff: arcAmmoEff, mods: mods, elemResult: elemResult,
+      gsStacks: gsStacks, gsPer: gsPer, gsDur: gsDur, gcStacks: gcStacks, gcPer: gcPer, gcDur: gcDur, gdStacks: gdStacks, gdPer: gdPer, gdDur: gdDur };
   }
 
   /* ---------- analytic engine ---------- */
