@@ -805,7 +805,7 @@ function paintForcedMods(w) {
       var ttk = R.built.ev.ttk, killsModel = state.T / ttk;
       var changed = '';
       if (sim.changedStats && Object.keys(sim.changedStats).length) {
-        changed = '<div class="stackstats"><span style="font-weight:bold">Stacks during simulation:</span> ' +
+        changed = '<div class="stackstats"><span style="font-weight:bold">Stats during simulation:</span> ' +
           Object.keys(sim.changedStats).map(function (k) {
             var s = sim.changedStats[k];
             var label = {
