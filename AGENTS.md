@@ -60,3 +60,4 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - fix: Errores conocidos de arcanos ya resueltos y removidos de AGENTS.md (arcFlatDps en fight.js, maxStacks de Cascadia Flare en build.js).
 - feat: Akimbo Slip Shot arcano secundario agregado a data/arcanes.js (kind ammoEfficiency, +65% en rango 5, NOT MODELED - ammo no simulado). Exalted Weapons pendientes en todo.md.
 - feat: Sistema de munición parcial - Ammo Efficiency modelado en sim.js (costo variable por disparo, cargador efectivo, menos recargas). build.js currentArcane y arcaneInfo actualizados. Akimbo Slip Shot marcado como modeled: true.
+- feat: Forced mods (sección 6 en build.html) - hasta 8 mods forzados de la lista del arma, mínimo 1. El autobuild los incluye y llena los slots restantes, eligiendo el orden. Guardado en URL como `fm=`. Implementado en build.js y build.html.
