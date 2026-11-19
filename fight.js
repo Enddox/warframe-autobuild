@@ -156,6 +156,7 @@
     var dmgPerSec = new Array(bins).fill(0);   // real damage per second, tracked from run 0
     var statMin = { flareStacks: Infinity, gsN: Infinity, gcN: Infinity, gdN: Infinity, arcN: Infinity, enS: Infinity };
     var statMax = { flareStacks: -Infinity, gsN: -Infinity, gcN: -Infinity, gdN: -Infinity, arcN: -Infinity, enS: -Infinity };
+    console.log('[Cascadia Flare debug fightSim] cfg.arcFlare=', JSON.stringify(cfg.arcFlare), 'cfg.arcFlarePct=', cfg.arcFlarePct);
 
     for (var run = 0; run < runs; run++) {
       var enS = 0, enB = 0;                                     // Enervate stacks and big-crit counter (player-side, kept across respawns)
@@ -185,7 +186,8 @@
       };
       var flareNow = function (t) {
         if (!cfg.arcFlare) return 0;
-        if (flareStacks > 0 && t >= flareT + cfg.arcFlare.dur) { flareStacks = 0; flareT = t; }   // ALL stacks lost at once when timer expires
+        if (flareStacks > 0 && t >= flareT + cfg.arcFlare.dur) { flareStacks = 0; flareT = t; if (run === 0) console.log('[Cascadia Flare debug flareNow] EXPIRED at t=', t, 'flareStacks reset to 0'); }
+        if (flareStacks > 0 && run === 0) console.log('[Cascadia Flare debug flareNow] t=', t, 'returning flareStacks=', flareStacks);
         return flareStacks;
       };
       var gsNow = function (t) {
@@ -235,7 +237,7 @@
       };
       var addProc = function (ty, t, critMult) {
         procCount[ty] = (procCount[ty] || 0) + 1;
-        if (cfg.arcFlare && ty === 'Heat') { flareStacks = Math.min(cfg.arcFlare.max, flareStacks + 1); flareT = t; }
+        if (cfg.arcFlare && ty === 'Heat') { flareStacks = Math.min(cfg.arcFlare.max, flareStacks + 1); flareT = t; if (run === 0) console.log('[Cascadia Flare debug addProc] Heat proc at t=', t, 'flareStacks=', flareStacks, 'flareT=', flareT); }
         var st = stacks[ty], capN = capOf[ty] || Infinity;
         if (st.length >= capN) st.shift();
         st.push(t + S.durOf(cfg, ty));

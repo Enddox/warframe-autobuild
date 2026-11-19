@@ -246,6 +246,9 @@
       var probActive = 1 - Math.exp(-heatProcRate * arcFlare.dur);   // P(at least one proc in last dur seconds)
       var heatStacks = Math.min(maxStacks, heatProcRate * arcFlare.dur) * probActive;
       arcFlarePct = heatStacks * arcFlare.per;           // capped naturally by maxStacks
+      console.log('[Cascadia Flare debug] arcFlare=', JSON.stringify(arcFlare), 'heatProcRate=', heatProcRate, 'probActive=', probActive, 'heatStacks=', heatStacks, 'arcFlarePct=', arcFlarePct);
+    } else if (arcFlare) {
+      console.log('[Cascadia Flare debug] arcFlare=', JSON.stringify(arcFlare), 'but lamT.Heat=', lamT.Heat, '-> arcFlarePct=0');
     }
     return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc: arc, dmgB: b.dmg, forced: forced.map(function (fp) { return { type: fp.type, chance: fp.chance, on: fp.on }; }), pCrit: pCrit,
       weakRate: opts.weakRate || 0, wpMult: wpMult, ccWp: ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
@@ -273,6 +276,7 @@
     var s = stateAt(cfg, env, t), L = cfg.lamT;
     var sumAt = cfg.sumA + cfg.B0 * cfg.gs * s.U;
     var flareMult = 1 + (cfg.arcFlarePct || 0);
+    if (cfg.arcFlarePct) console.log('[Cascadia Flare debug dpsAt] t=', t, 'arcFlarePct=', cfg.arcFlarePct, 'flareMult=', flareMult);
     var direct = cfg.h * sumAt * s.critE * s.armE * s.viralE * flareMult, dot = 0, perType = out ? {} : null;
     Object.keys(DOT).forEach(function (k) {
       var d = DOT[k];
