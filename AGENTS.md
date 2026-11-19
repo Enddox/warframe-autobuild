@@ -56,3 +56,4 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - fix: cache bust build.js?v=2.
 - fix: Cascadia Overcharge multiplicativo (base crit × 3.0, no aditivo) en sim.js, data/arcanes.js y build.js.
 - fix: Steel Path confirmado según la wiki (+100 niveles, salud ×2.5, escudo ×2.5, sin bonus de armadura) en todo.md.
+- fix: Maim verificado según wiki (+120% Slash en rango 5, +20% por rango); `verified: false` → `true` en data/mods.js.

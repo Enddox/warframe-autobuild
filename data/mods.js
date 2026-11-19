@@ -245,7 +245,8 @@ window.WARFRAME_MODS = {
           "name": "Maim",
           "category": "Damage · Physical",
           "slash": 1.2,
-          "verified": false
+          "note": "+120% Slash damage at rank 5 (+20% per rank). Bonus to Slash physical type only, scaled by its share of the weapon's base damage.",
+          "verified": true
         },
         {
           "name": "No Return",
