@@ -109,13 +109,24 @@ document.documentElement.setAttribute('data-theme',t)})();
         </div>
       </div>
       <p class="muted" id="rvHint" style="margin-top:10px;font-size:.92rem">Make your Riven here, outside the slots. When applied, it always takes one of the 8 slots and the autobuild finds the best 7 other mods around it, choosing where it goes. Type the numbers exactly as the game shows them (negative values are fine, blank counts as 0). Since Hotfix 44.1.3 every Riven uses the same stat range (the old 1.2 disposition), so no weapon-specific multiplier is involved.</p></div>
+    <div><span class="label" id="flabel">6 · Forced mods (optional)</span>
+      <div class="scenario">
+        <label class="switch"><input type="checkbox" id="fmSwitch"><span class="track"></span>Force mods</label>
+        <span class="muted" style="margin-left:8px;font-size:.85rem">Pick 1–8 mods from this weapon’s list; the autobuild includes them and picks the rest, choosing slot order.</span>
+      </div>
+      <div id="fmFields" hidden>
+        <div id="fmSelectors" style="margin-top:12px"></div>
+        <p class="muted" id="fmCount" style="margin-top:8px;font-size:.85rem">0 / 8 forced mods</p>
+      </div>
+    </div>
   </div>
-  <div id="result" aria-live="polite"></div>
 </div>
 </main>
-<footer class="site-footer"><div class="wrap footer-grid">
+</div>
+</footer>
+<div class="wrap footer-grid">
   <p>© 2026 Warframe Autobuild · Unofficial fan project, not affiliated with Digital Extremes.</p>
-  <p>Data from the <a href="https://wiki.warframe.com/" rel="noopener">WARFRAME Wiki</a>. <span id="snapshot"></span> Design inspired by <a href="https://lawsofux.com/" rel="noopener">Laws of UX</a>.</p>
+  <p>Data from the <a href="https://wiki.warframe.com/" rel="noopener">WARFRAME Wiki</a>. <span id="snapshot"></span> Design inspired by <a href="https://lawofux.com/" rel="noopener">Laws of UX</a>.</p>
 </div></footer>
 <script src="data/primary_weapons.js"></script>
 <script src="data/secondary_weapons.js"></script>

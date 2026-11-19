@@ -52,6 +52,9 @@
   state.rv = { on: params.get('rv') === '1', el: ['Heat', 'Cold', 'Electricity', 'Toxin'].indexOf(params.get('rvel')) >= 0 ? params.get('rvel') : '',
     fac: ['Grineer', 'Corpus', 'Infested'].indexOf(params.get('rvfac')) >= 0 ? params.get('rvfac') : '', stats: {} };
   RV_FIELDS.forEach(function (f) { var v = params.get(f[1]); state.rv.stats[f[0]] = v !== null && isFinite(parseFloat(v)) ? v : ''; });
+// Forced mods: up to 8 mods from the weapon's list that must be included.
+// The autobuild includes them and picks the remaining mods, choosing slot order.
+state.forcedMods = (params.get('fm') || '').split(',').filter(Boolean).slice(0, 8);
   function rvNum(k) { var v = parseFloat(state.rv.stats[k]); return isFinite(v) ? v / 100 : 0; }
   function rivenMod() {
     if (!state.rv.on) return null;
@@ -62,6 +65,55 @@
     if (state.rv.fac && rvNum('facv')) { m.faction = state.rv.fac; m.fdmg = rvNum('facv'); }
     return m;
   }
+/* Forced mods: return the list of modeled mods for this weapon's family, usable as selectors */
+function forcedModOptions(w) {
+  var fam = familyFor(w), modelled = (LIB[fam] && LIB[fam].mods) || [];
+  return modelled.filter(function (x) { return x.modeled !== false; }).map(function (x) { return x.name; });
+}
+/* Build the HTML for the forced-mod selectors (one per forced mod slot) */
+function buildForcedModUI(w) {
+  var opts = forcedModOptions(w), cur = state.forcedMods.slice();
+  var html = '';
+  for (var i = 0; i < 8; i++) {
+    var selected = cur[i] || '';
+    html += '<label class="levelbox"><span>Forced mod #' + (i + 1) + '</span>' +
+      '<select class="select" id="fmSel' + i + '"><option value="">— None —</option>' +
+      opts.map(function (name) { return '<option value="' + esc(name) + '"' + (selected === name ? ' selected' : '') + '>' + esc(name) + '</option>'; }).join('') +
+      '</select></label>';
+  }
+  return html;
+}
+/* Paint the forced-mod UI: show/hide fields, set selector values, update count */
+function paintForcedMods(w) {
+  var fmOn = state.forcedMods.length > 0;
+  document.getElementById('fmSwitch').checked = fmOn;
+  document.getElementById('fmFields').hidden = !fmOn;
+  if (!fmOn || !w) return;
+  var container = document.getElementById('fmSelectors');
+  var needsRebuild = container.dataset.built !== w.key;
+  if (needsRebuild) {
+    container.innerHTML = buildForcedModUI(w);
+    container.dataset.built = w.key;
+    Array.prototype.forEach.call(container.querySelectorAll('select'), function (sel) {
+      sel.addEventListener('change', function (ev) {
+        var idx = parseInt(sel.id.replace('fmSel', ''), 10);
+        var name = sel.value;
+        state.forcedMods[idx] = name || '';
+        // compact: remove trailing blanks, keep order
+        while (state.forcedMods.length && state.forcedMods[state.forcedMods.length - 1] === '') state.forcedMods.pop();
+        state.forcedMods = state.forcedMods.slice(0, 8);
+        document.getElementById('fmCount').textContent = state.forcedMods.filter(Boolean).length + ' / 8 forced mods';
+        sync(); state.simPending = true;
+      });
+    });
+  }
+  // set values
+  for (var i = 0; i < 8; i++) {
+    var sel = document.getElementById('fmSel' + i);
+    if (sel) sel.value = state.forcedMods[i] || '';
+  }
+  document.getElementById('fmCount').textContent = state.forcedMods.filter(Boolean).length + ' / 8 forced mods';
+}
   var RV_IDS = { dmg: 'rvDmg', cc: 'rvCc', cd: 'rvCd', sc: 'rvSc', ms: 'rvMs', fr: 'rvFr', rl: 'rvRl', mag: 'rvMag', dur: 'rvDur', impact: 'rvImp', puncture: 'rvPun', slash: 'rvSla', elv: 'rvElv', facv: 'rvFacV' };
   var token = 0, cache = new Map(), activeJob = null;
 
@@ -273,7 +325,11 @@
     var fam = familyFor(w), modelled = LIB[fam].mods.filter(function (x) { return x.modeled !== false; });
     var lib = modelled.filter(function (x) { return !disabled.has(x.name) && applicable(x, e) && (state.cond || !x.conditional); });
     var riven = rivenMod();
-    return { w: w, e: e, m: m, base: base, fam: fam, modelled: modelled, lib: lib, fixed: riven ? [riven] : [], opts: { reload: state.reload, weakRate: state.weak / 100, arcane: currentArcane(w) }, enemy: currentEnemy() };
+    // Forced mods: resolve names to mod objects from the weapon's lib
+    var forced = state.forcedMods.filter(Boolean).map(function (name) {
+      return lib.find(function (x) { return x.name === name; }) || null;
+    }).filter(Boolean);
+    return { w: w, e: e, m: m, base: base, fam: fam, modelled: modelled, lib: lib, fixed: (riven ? [riven] : []).concat(forced), opts: { reload: state.reload, weakRate: state.weak / 100, arcane: currentArcane(w) }, enemy: currentEnemy() };
   }
   function finish(ctx, chosen, exh) {
     var base = ctx.base, opts = ctx.opts, enemy = ctx.enemy, env = { T: state.T || 60 };
@@ -773,6 +829,7 @@
       }
       if (state.arc) { p.set('arc', state.arc); }
       if (state.autoArc) p.set('autoarc', '1');
+      if (state.forcedMods.length) p.set('fm', state.forcedMods.join(','));
       if (state.elemBonus) p.set('elembonus', state.elemBonus);
       if (state.autoElem) p.set('autoelem', '1');
       if (!state.cond) p.set('cond', '0');
@@ -805,6 +862,7 @@
     var rvEmpty = state.rv.on && !RV_FIELDS.some(function (f) { return state.rv.stats[f[0]] !== '' && rvNum(f[0]) !== 0; });
     document.getElementById('rvHint').style.color = rvEmpty ? 'var(--pink)' : '';
     document.getElementById('rvHint').textContent = rvEmpty ? 'Your Riven has no stats yet, so it only takes up a slot. Type its numbers above.' : 'Make your Riven here, outside the slots. When applied, it always takes one of the 8 slots and the autobuild finds the best 7 other mods around it, choosing where it goes. Type the numbers exactly as the game shows them (negative values are fine, blank counts as 0). Since Hotfix 44.1.3 every Riven uses the same stat range (the old 1.2 disposition), so no weapon-specific multiplier is involved.';
+    paintForcedMods(state.w);
     document.getElementById('weakSel').value = String(state.weak);
     document.getElementById('exhSwitch').checked = state.exh;
     var bs = document.getElementById('exhBudget'); bs.hidden = !state.exh; bs.value = state.budget;
@@ -843,6 +901,17 @@
     });
   });
   document.getElementById('rvSwitch').addEventListener('change', function (ev) { state.rv.on = ev.target.checked; changed(); });
+  document.getElementById('fmSwitch').addEventListener('change', function (ev) {
+    if (ev.target.checked) {
+      if (state.forcedMods.length === 0 && state.w) {
+        var opts = forcedModOptions(state.w);
+        if (opts.length) state.forcedMods = [opts[0]];
+      }
+    } else {
+      state.forcedMods = [];
+    }
+    sync(); state.simPending = true;
+  });
   Object.keys(RV_IDS).forEach(function (k) {
     document.getElementById(RV_IDS[k]).addEventListener('change', function (ev) { state.rv.stats[k] = ev.target.value.trim(); changed(); });
   });
