@@ -59,3 +59,4 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - fix: Bore verificado según wiki (+120% Puncture en rango 5, +20% por rango); `verified: false` → `true` en data/mods.js.
 - fix: Errores conocidos de arcanos ya resueltos y removidos de AGENTS.md (arcFlatDps en fight.js, maxStacks de Cascadia Flare en build.js).
 - feat: Akimbo Slip Shot arcano secundario agregado a data/arcanes.js (kind ammoEfficiency, +65% en rango 5, NOT MODELED - ammo no simulado). Exalted Weapons pendientes en todo.md.
+- feat: Sistema de munición parcial - Ammo Efficiency modelado en sim.js (costo variable por disparo, cargador efectivo, menos recargas). build.js currentArcane y arcaneInfo actualizados. Akimbo Slip Shot marcado como modeled: true.

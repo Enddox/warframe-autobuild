@@ -21,6 +21,11 @@
  * The base critical chance is multiplied by `bonus` (e.g. 3.00 = ×300%). Since Overshields depend on external conditions
  * (Warframe abilities, shield charging…), the bonus is counted as always active, like other conditional mods in this project.
  * Multiplicative with crit chance (applies after crit chance mods such as Pistol Gambit / Creeping Bullseye).
+ *
+ * kind "ammoEfficiency" (Akimbo Slip Shot): reduces ammo cost per shot while sliding or aim gliding with Dual Pistols.
+ * Modified Ammo Cost = Base Ammo Cost × (1 - ammoEfficiency), hard capped at +75% (min cost 0.25).
+ * Increases effective magazine size (more shots before reload) and effective fire rate (fewer reloads).
+ * Only affects Dual Pistols; Exalted Weapons cannot equip this arcane.
  */
 window.WARFRAME_ARCANES = {
   "arcanes": [
@@ -85,9 +90,9 @@ window.WARFRAME_ARCANES = {
       "ranks": [
         { "ammoEfficiency": 0.65 }
       ],
-      "note": "+65% Ammo Efficiency while sliding or aim gliding with Dual Pistols (rank 5, +15% per rank). Reduces ammo cost per shot: Modified Ammo Cost = Base * (1 - 0.65) = 0.35 per shot. Ammo efficiency stacks additively, hard capped at +75%. NOT MODELED: the combat engine does not simulate ammo reserves or magazine consumption, so this arcane has no effect on DPS calculations yet. Cannot be equipped on Exalted Weapons.",
+      "note": "+65% Ammo Efficiency while sliding or aim gliding with Dual Pistols (rank 5, +15% per rank). Reduces ammo cost per shot: Modified Ammo Cost = Base * (1 - 0.65) = 0.35 per shot. Ammo efficiency stacks additively, hard capped at +75%. Cannot be equipped on Exalted Weapons.",
       "verified": false,
-      "modeled": false
+      "modeled": true
     }
   ]
 };

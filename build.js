@@ -128,7 +128,7 @@
     if (c.kind === 'flatOnProc') return 'Deals ' + c.flat + ' flat damage on every status proc (matches the proc type). Not affected by damage mods or crit; scales with proc rate.';
     if (c.kind === 'flareStacks') return 'Each Heat proc adds 1 stack of secondary damage for ' + c.dur + ' s, up to ' + c.max + ' stacks (' + Math.round(c.per * 100) + '% per stack, max ' + Math.round(c.per * c.max * 100) + '% base damage). Estimated from Heat proc rate.';
     if (c.kind === 'conditionalCrit') return '+' + Math.round(c.bonus * 100) + '% critical chance while Overshields are active. Counted as always active (Overshields assumed present). Multiplicative: base crit × ' + c.bonus + '.';
-    if (c.kind === 'ammoEfficiency') return '+' + Math.round(c.ammoEff * 100) + '% Ammo Efficiency while sliding or aim gliding with Dual Pistols. NOT MODELED: ammo reserves are not simulated, so this arcane has no effect on DPS calculations yet.';
+    if (c.kind === 'ammoEfficiency') return '+' + Math.round(c.ammoEff * 100) + '% Ammo Efficiency while sliding or aim gliding with Dual Pistols. Reduces ammo cost per shot: Base * (1 - ' + c.ammoEff + '). Hard capped at +75%. Cannot be equipped on Exalted Weapons.';
     return '+' + Math.round(c.per * 100) + '% damage per kill stack (up to ' + c.max + ' stacks = +' + Math.round(c.per * c.max * 100) + '%), ' + c.dur + ' s timer' + (c.rl ? '; passive +' + Math.round(c.rl * 100) + '% reload speed' : '; the passive reload bonus needs max rank');
   }
   function arcaneCard(w, pctStr) { pctStr = pctStr || '';

@@ -161,12 +161,12 @@
     if (locks.fr) b.fr = 0;
     if (locks.ms) b.ms = 0;
     // Weapon arcane (opts.arcane = { per, max, dur, rl }): a passive reload bonus plus a kill-stack damage buff handled by fight.js
-    var arc = null, arcCrit = null, arcFlat = 0, arcFlare = null, arcFlarePct = 0, arcCondCrit = 0;
+    var arc = null, arcCrit = null, arcFlat = 0, arcFlare = null, arcFlarePct = 0, arcCondCrit = 0, arcAmmoEff = 0;
     if (opts.arcane && opts.arcane.kind === 'critStacks') arcCrit = { bonus: opts.arcane.bonus || 0.1, reset: Math.max(1, opts.arcane.reset || 1) };
     else if (opts.arcane && opts.arcane.kind === 'flatOnProc') arcFlat = opts.arcane.flat || 0;
     else if (opts.arcane && opts.arcane.kind === 'flareStacks') arcFlare = { per: opts.arcane.per || 0, max: opts.arcane.max || 0, dur: opts.arcane.dur || 10 };
     else if (opts.arcane && opts.arcane.kind === 'conditionalCrit') arcCondCrit = opts.arcane.bonus || 0;
-    else if (opts.arcane && opts.arcane.kind === 'ammoEfficiency') { /* NOT MODELED: ammo reserves not simulated, no DPS effect */ }
+    else if (opts.arcane && opts.arcane.kind === 'ammoEfficiency') arcAmmoEff = Math.min(0.75, opts.arcane.ammoEff || 0);   // hard cap +75% ammo efficiency
     else if (opts.arcane) { arc = { per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4 }; b.rl += opts.arcane.rl || 0; }
     var A = {}, bonus = {};
     TYPES.forEach(function (k) { A[k] = 0; bonus[k] = 0; });
@@ -199,9 +199,11 @@
     var rate = Math.max(0, base.rate0 * (1 + b.fr));
     var r = rate, mag = null, reload = null;
     if (!base.melee && opts.reload !== false && base.mag0 && rate > 0) {
-      mag = Math.max(1, Math.round(base.mag0 * (1 + b.mag)));
+      var ammoCost = Math.max(0.25, 1 - arcAmmoEff);        // ammo cost per shot (1.0 → 0.35 at +65% AE)
+      var effectiveMag = base.mag0 * (1 + b.mag) / ammoCost; // effective shots per magazine
+      mag = Math.max(1, Math.round(effectiveMag));          // for fight.js stochastic sim
       reload = (base.reload0 || 0) / Math.max(0.05, 1 + b.rl);
-      r = mag / (mag / rate + reload);
+      r = effectiveMag / (effectiveMag / rate + reload);     // effective rate: fewer reloads with AE
     }
     var p = clamp(sc, 0, 1), h = r * P, lam = h * p, lamT = {};
     TYPES.forEach(function (k) { lamT[k] = lam * w[k]; });
@@ -234,7 +236,7 @@
     return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc: arc, dmgB: b.dmg, forced: forced.map(function (fp) { return { type: fp.type, chance: fp.chance, on: fp.on }; }), pCrit: pCrit,
       weakRate: opts.weakRate || 0, wpMult: wpMult, ccWp: ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
       cc: cc, cm: cm, sc: sc, p: p, P: P, rate: rate, r: r, mag: mag, reload: reload, h: h, lam: lam, lamT: lamT, arcFlatDps: (arcFlat ? arcFlat * lam * (1 + b.fm) : 0), arcFlarePct: arcFlarePct,
-      baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1), arcCrit: arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, mods: mods, elemResult: elemResult };
+      baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1), arcCrit: arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff: arcAmmoEff, mods: mods, elemResult: elemResult };
   }
 
   /* ---------- analytic engine ---------- */
