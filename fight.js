@@ -75,7 +75,7 @@
     while (t < maxT) {
       var dt = coarse ? clamp(0.3 + 0.2 * t, 0.3, 10) : clamp(0.1 + 0.08 * t, 0.1, 5);
       var tm = t + dt / 2, nStk = cfg.arc ? Math.max(0, (env.stack0 || 0) - Math.floor(tm / cfg.arc.dur)) : 0;
-      var r = layerRates(cfg, enemy, tm, nStk), carry = 1;
+      var r = layerRates(cfg, enemy, tm, nStk, cfg.arcFlarePct || 0), carry = 1;
       if (O > 0) {
         var ro = r.o * dt;
         if (ro <= O) { O -= ro; carry = 0; } else { carry = (ro - O) / ro; O = 0; tO = t + dt * (1 - carry); }
@@ -156,7 +156,6 @@
     var dmgPerSec = new Array(bins).fill(0);   // real damage per second, tracked from run 0
     var statMin = { flareStacks: Infinity, gsN: Infinity, gcN: Infinity, gdN: Infinity, arcN: Infinity, enS: Infinity };
     var statMax = { flareStacks: -Infinity, gsN: -Infinity, gcN: -Infinity, gdN: -Infinity, arcN: -Infinity, enS: -Infinity };
-    console.log('[Cascadia Flare debug fightSim] cfg.arcFlare=', JSON.stringify(cfg.arcFlare), 'cfg.arcFlarePct=', cfg.arcFlarePct);
 
     for (var run = 0; run < runs; run++) {
       var enS = 0, enB = 0;                                     // Enervate stacks and big-crit counter (player-side, kept across respawns)
@@ -186,8 +185,7 @@
       };
       var flareNow = function (t) {
         if (!cfg.arcFlare) return 0;
-        if (flareStacks > 0 && t >= flareT + cfg.arcFlare.dur) { flareStacks = 0; flareT = t; if (run === 0) console.log('[Cascadia Flare debug flareNow] EXPIRED at t=', t, 'flareStacks reset to 0'); }
-        if (flareStacks > 0 && run === 0) console.log('[Cascadia Flare debug flareNow] t=', t, 'returning flareStacks=', flareStacks);
+        if (flareStacks > 0 && t >= flareT + cfg.arcFlare.dur) { flareStacks = 0; flareT = t; }
         return flareStacks;
       };
       var gsNow = function (t) {
@@ -224,7 +222,7 @@
           raw *= 1 - O / eo; O = 0;
         }
         var m = tru ? 1 : mod(enemy, type);
-        raw *= (1 + (cfg.arcFlarePct || 0));
+        raw *= (cfg.arcFlare ? 1 + flareNow(t) * cfg.arcFlare.per : 1);
         if (Sh > 0 && type !== 'Toxin') {
           var es = raw * m * C.viralMult(cnt('Magnetic', t));
           if (es <= Sh) { Sh -= es; if (run === 0) dmgPerSec[Math.floor(t)] += hpBefore - (O + Sh + H); return false; }
@@ -237,7 +235,7 @@
       };
       var addProc = function (ty, t, critMult) {
         procCount[ty] = (procCount[ty] || 0) + 1;
-        if (cfg.arcFlare && ty === 'Heat') { flareStacks = Math.min(cfg.arcFlare.max, flareStacks + 1); flareT = t; if (run === 0) console.log('[Cascadia Flare debug addProc] Heat proc at t=', t, 'flareStacks=', flareStacks, 'flareT=', flareT); }
+        if (cfg.arcFlare && ty === 'Heat') { flareStacks = Math.min(cfg.arcFlare.max, flareStacks + 1); flareT = t; }
         var st = stacks[ty], capN = capOf[ty] || Infinity;
         if (st.length >= capN) st.shift();
         st.push(t + S.durOf(cfg, ty));

@@ -55,6 +55,7 @@ Seguimiento de **modelado pendiente** y **features pendientes** (verificación m
 - Las notas de `mods.js` que estaban en español se tradujeron al inglés (se muestran en la interfaz, que es en inglés).
 - El orden de los elementos innatos (Heat → Cold → Electricity → Toxin, después del slot 8) está confirmado por la wiki.
 - Optimizador: se añadió una preselección de conjuntos de elementales (con 63 mods modeladas había ~1.100 conjuntos). Tarda 0,3–3 s en vez de 6–24 s, y en las pruebas nunca queda por debajo de la versión completa.
+- **Fix: Cascadia Flare 0.0% DPS.** `engageOnce()` no pasaba `flarePct` (5º argumento de `layerRates`), así que el modelo analítico nunca aplicaba `cfg.arcFlarePct` y el arcano aportaba 0% en la estimación de DPS del arcano (build.js `arcPctStr`). Se pasa `cfg.arcFlarePct || 0` a `layerRates`. Además, `fightSim.hit()` usaba el valor analítico estable `arcFlarePct` en vez de los stacks en tiempo real (`flareNow(t) * cfg.arcFlare.per`); ahora usa `flareNow()` como el resto de procs. Se removieron los `console.log` temporales de depuración (`[Cascadia Flare debug]`).
 
 ## Notas
 - El autobuild usa `sim.js` (armas, estados, elementos), `enemy.js` (escalado), `fight.js` (combate contra el enemigo) y `build.js` (interfaz y optimizador). Máximo 4 mods elementales por build. Ver `README.md` para convenciones de campos.
