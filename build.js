@@ -802,8 +802,9 @@ function paintForcedMods(w) {
     setTimeout(function () {
       if (my !== token) return;
       var t0 = Date.now(), runs = state.T >= 120 ? 60 : 120, sim = F.fightSim(R.built.cfg, R.enemy, { T: state.T }, runs, state.seed), ms = Date.now() - t0;
-      var bc = R.built.cfg;
+      var bc = R.built.cfg, bev = R.built.ev;
       var changed = '';
+      var ttk = bev.ttk, killsModel = state.T / ttk;
       // Max reached during simulation for each stat that actually varied (from fightSim changedStats).
       // Format: "Arcano: maxStacks = Stat valorBuilt - maxSim" (e.g. Secondary Enervate: 7 = Crit chance 10% - 17%).
       var rows = [];
