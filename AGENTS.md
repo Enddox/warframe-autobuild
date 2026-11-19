@@ -36,7 +36,7 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - **`evaluateBuild` argumentos**: firma es `(base, mods, enemy, env, goal, opts)` — 6 args. No cambiar el orden.
 - **Fight.js no incluye `arcFlatDps` automáticamente**: si un arcano da daño plano por proc, añadirlo manualmente en `engageOnce` (hd += arcFlatDps * dt).
 - **Cascadia Flare NaN/undefined bug**: `flareStacks` arcanes no tienen `maxStacks` (solo `maxDamage` en ranks). `currentArcane` debe calcular `maxStacks = Math.ceil(maxDamage / damagePerStack)`. También `arcaneInfo` debe usar `c.max` directamente, no `Math.round(c.max / c.per)`.
-- **Conditional arcanes (Cascadia Overcharge)**: counted as always active (external condition assumed present). Add `arcCondCrit` to cc/ccWp in `sim.js` pCrit. Handle kind `conditionalCrit` in `currentArcane` and `arcaneInfo`.
+- **Conditional arcanes (Cascadia Overcharge)**: counted as always active (external condition assumed present). **MULTIPLICATIVE**, not additive: base crit chance × `bonus` (3.00 = ×300%). `arcCondCrit` multiplies cc and ccWp in `sim.js` (was added before). Handle kind `conditionalCrit` in `currentArcane` and `arcaneInfo`.
 - **Arcanes max rank only, no rank dropdown**: `data/arcanes.js` stores only rank 5 per arcane. `currentArcane` uses `a.ranks[Math.min(state.arcRank, a.ranks.length - 1)]` so it always picks the single max-rank entry. The rank selector dropdown was removed from `arcaneCard` (redundant). **Bug**: `a` is scoped inside `opts.map` callback; to reference the selected arcane outside that scope, look it up with `opts.filter(x => x.name === cur.name)[0]`.
 - **Manual Simular button**: `state.simPending` gates `render()`. UI changes call `changed()` (paint + sync + set `simPending=true`) only. The floating "Simular" button calls `renderIfPending()` which renders if pending. The button shows a `pending` pulse class while changes are unsimulated.
 
@@ -54,3 +54,4 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - feat: per-slot DPS contribution % in build UI.
 - feat: Critical hits / s in weapons, detail, build comparison.
 - fix: cache bust build.js?v=2.
+- fix: Cascadia Overcharge multiplicativo (base crit × 3.0, no aditivo) en sim.js, data/arcanes.js y build.js.

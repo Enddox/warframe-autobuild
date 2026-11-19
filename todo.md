@@ -43,6 +43,7 @@ Seguimiento de **modelado pendiente** y **features pendientes** (verificación m
 - [x] **Expel / Primed Expel** (Corpus, Grineer, Infested, Orokin) y **The Murmur** — modelados (Murmur sin verificar).
 - [x] **Perpetual Agony** (+90%, no +30%) y **Augur Seeker** (+90%) — modelados.
 - [ ] **Mods `modeled: false` restantes (32, todas de secundarias):** *Embedded Catalyzer* (condición de habilidad), *Slip Magazine*, *Primed Slip Magazine*, *Eject Magazine* (valores sin verificar), 14 de Exilus (munición, zoom, retroceso, movimiento…), *Ruinous Extension*, *Concealed Explosives*, 8 de Tomo, *Fulmination*, *Primed Fulmination*, *Seeker*, *Synth Charge*. Las de utilidad se quedan así por decisión; faltan verificar y, si aplica, modelar las de cargador/recarga.
+- [x] **Cascadia Overcharge (arcano secundario)**: cambiado de **aditivo** (`base + 3.00`) a **multiplicativo** (`base × 3.00`) en `sim.js` (`cc` y `ccWp`), `data/arcanes.js` (comentario y `note`) y `build.js` (texto de la UI). Antes sumaba +300 puntos porcentuales al crítico base; ahora multiplica el crítico base por 3.0.
 - [ ] **Verificación de valores** mod-por-mod (en curso, guiada por el usuario). **30 mods modeladas siguen con `verified: false`:** casi todas las de rifle, escopeta y melee (listas cortas originales), y en secundarias *Bore*, *Concussion Rounds*, *Maim*, *Razor Shot*, *Convulsion*, *Deep Freeze*, *Heated Charge*, *Primed Heated Charge*, *Pathogen Rounds* y *Expel The Murmur*.
 
 ## Decisiones y correcciones registradas

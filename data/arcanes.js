@@ -17,9 +17,10 @@
  * Damage per stack is additive with base damage mods. Stacks decay one by one when the timer expires.
  * Estimated stacks = Heat procs/sec × duration (capped at maxStacks).
  *
- * kind "conditionalCrit" (Cascadia Overcharge): absolute critical chance bonus while Overshields are active.
- * Since Overshields depend on external conditions (Warframe abilities, shield charging…), the bonus is counted as always active,
- * like other conditional mods in this project. Additive with crit chance mods such as Pistol Gambit / Creeping Bullseye.
+ * kind "conditionalCrit" (Cascadia Overcharge): multiplicative critical chance bonus while Overshields are active.
+ * The base critical chance is multiplied by `bonus` (e.g. 3.00 = ×300%). Since Overshields depend on external conditions
+ * (Warframe abilities, shield charging…), the bonus is counted as always active, like other conditional mods in this project.
+ * Multiplicative with crit chance (applies after crit chance mods such as Pistol Gambit / Creeping Bullseye).
  */
 window.WARFRAME_ARCANES = {
   "arcanes": [
@@ -74,7 +75,7 @@ window.WARFRAME_ARCANES = {
       "ranks": [
         { "bonus": 3.00 }
       ],
-      "note": "+300% critical chance while Overshields are active. Counted as always active (Overshields assumed present). Stacks additively with crit chance mods such as Pistol Gambit and Creeping Bullseye.",
+      "note": "+300% critical chance while Overshields are active (base crit × 3.0). Counted as always active (Overshields assumed present). Multiplicative with base crit chance.",
       "verified": true
     }
   ]
