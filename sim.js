@@ -247,7 +247,7 @@
       var heatStacks = Math.min(maxStacks, heatProcRate * arcFlare.dur) * probActive;
       arcFlarePct = heatStacks * arcFlare.per;           // capped naturally by maxStacks
     }
-    return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc: arc, dmgB: b.dmg, forced: forced.map(function (fp) { return { type: fp.type, chance: fp.chance, on: fp.on }; }), pCrit: pCrit,
+    return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc: arc, arcFlare: arcFlare, dmgB: b.dmg, forced: forced.map(function (fp) { return { type: fp.type, chance: fp.chance, on: fp.on }; }), pCrit: pCrit,
       weakRate: opts.weakRate || 0, wpMult: wpMult, ccWp: ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
       cc: cc, cm: cm, sc: sc, p: p, P: P, rate: rate, r: r, mag: mag, reload: reload, h: h, lam: lam, lamT: lamT, arcFlatDps: (arcFlat ? arcFlat * lam * (1 + b.fm) : 0), arcFlarePct: arcFlarePct,
       baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1), arcCrit: arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff: arcAmmoEff, mods: mods, elemResult: elemResult,

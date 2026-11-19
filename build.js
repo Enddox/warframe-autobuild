@@ -805,25 +805,24 @@ function paintForcedMods(w) {
       var bc = R.built.cfg, bev = R.built.ev;
       var changed = '';
       var ttk = bev.ttk, killsModel = state.T / ttk;
-      // Max reached during simulation for each stat that actually varied (from fightSim changedStats).
+      // Stats during simulation for every stack-based arcane equipped in the build.
       // Format: "Arcano: maxStacks = Stat valorBuilt - maxSim" (e.g. Secondary Enervate: 7 = Crit chance 10% - 17%).
+      // Shows every equipped stack arcane, even if its stacks never left 0 during the sim.
       var rows = [];
-      if (sim.changedStats) {
-        var statInfo = {
-          enS: { name: 'Secondary Enervate', stat: 'Crit chance', cur: function () { return pct(bc.cc, 1); }, max: function (s) { return pct(bc.cc + s.max * 0.10, 1); } },
-          gsN: { name: 'Galvanized Shot', stat: 'Direct damage', cur: function () { return '100%'; }, max: function (s) { return (100 + s.max * 40) + '%'; } },
-          gcN: { name: 'Galvanized Crosshairs', stat: 'Crit damage', cur: function () { return fmt(bc.cm * 100, 0) + '%'; }, max: function (s) { return fmt((bc.cm + s.max * 0.40) * 100, 0) + '%'; } },
-          gdN: { name: 'Galvanized Diffusion', stat: 'Multishot', cur: function () { return fmt(bc.P, 2) + 'x'; }, max: function (s) { return fmt(bc.P * (1 + s.max * 0.30), 2) + 'x'; } },
-          arcN: { name: 'Secondary Merciless', stat: 'Damage', cur: function () { return '100%'; }, max: function (s) { return (100 + s.max * (bc.arc ? bc.arc.per * 100 : 0)) + '%'; } },
-          flareStacks: { name: 'Cascadia Flare', stat: 'Damage', cur: function () { return '100%'; }, max: function (s) { return (100 + s.max * (bc.arcFlare ? bc.arcFlare.per * 100 : 0)) + '%'; } }
-        };
-        Object.keys(sim.changedStats).sort().forEach(function (k) {
-          var s = sim.changedStats[k];
-          var info = statInfo[k];
-          if (!info) return;
-          rows.push('<span class="stack">' + esc(info.name) + ': ' + s.max + ' = ' + esc(info.stat) + ' ' + info.cur() + ' - ' + info.max(s) + '</span>');
-        });
-      }
+      var statInfo = {
+        enS: { name: 'Secondary Enervate', stat: 'Crit chance', cur: function () { return pct(bc.cc, 1); }, max: function (s) { return pct(bc.cc + s.max * 0.10, 1); }, active: function () { return !!bc.arcCrit; }, key: 'enS' },
+        gsN: { name: 'Galvanized Shot', stat: 'Direct damage', cur: function () { return '100%'; }, max: function (s) { return (100 + s.max * 40) + '%'; }, active: function () { return !!bc.gsStacks; }, key: 'gsN' },
+        gcN: { name: 'Galvanized Crosshairs', stat: 'Crit damage', cur: function () { return fmt(bc.cm * 100, 0) + '%'; }, max: function (s) { return fmt((bc.cm + s.max * 0.40) * 100, 0) + '%'; }, active: function () { return !!bc.gcStacks; }, key: 'gcN' },
+        gdN: { name: 'Galvanized Diffusion', stat: 'Multishot', cur: function () { return fmt(bc.P, 2) + 'x'; }, max: function (s) { return fmt(bc.P * (1 + s.max * 0.30), 2) + 'x'; }, active: function () { return !!bc.gdStacks; }, key: 'gdN' },
+        arcN: { name: 'Secondary Merciless', stat: 'Damage', cur: function () { return '100%'; }, max: function (s) { return (100 + s.max * (bc.arc ? bc.arc.per * 100 : 0)) + '%'; }, active: function () { return !!bc.arc; }, key: 'arcN' },
+        flareStacks: { name: 'Cascadia Flare', stat: 'Damage', cur: function () { return '100%'; }, max: function (s) { return (100 + s.max * (bc.arcFlare ? bc.arcFlare.per * 100 : 0)) + '%'; }, active: function () { return !!bc.arcFlare; }, key: 'flareStacks' }
+      };
+      Object.keys(statInfo).sort().forEach(function (k) {
+        var info = statInfo[k];
+        if (!info.active()) return;
+        var s = sim.changedStats && sim.changedStats[info.key] ? sim.changedStats[info.key] : { min: 0, max: 0 };
+        rows.push('<span class="stack">' + esc(info.name) + ': ' + s.max + ' = ' + esc(info.stat) + ' ' + info.cur() + ' - ' + info.max(s) + '</span>');
+      });
       if (rows.length) {
         changed = '<div class="stackstats"><span style="font-weight:bold">Stats during simulation:</span> ' + rows.join('  ') + '</div>';
       }
