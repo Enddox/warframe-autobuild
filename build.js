@@ -804,20 +804,29 @@ function paintForcedMods(w) {
       var t0 = Date.now(), runs = state.T >= 120 ? 60 : 120, sim = F.fightSim(R.built.cfg, R.enemy, { T: state.T }, runs, state.seed), ms = Date.now() - t0;
       var ttk = R.built.ev.ttk, killsModel = state.T / ttk;
       var changed = '';
-      if (sim.changedStats && Object.keys(sim.changedStats).length) {
-        changed = '<div class="stackstats"><span style="font-weight:bold">Stats during simulation:</span> ' +
-          Object.keys(sim.changedStats).map(function (k) {
-            var s = sim.changedStats[k];
-            var label = {
-              flareStacks: 'Cascadia Flare',
-              gsN: 'Galvanized Shot',
-              gcN: 'Galvanized Crosshairs',
-              gdN: 'Galvanized Diffusion',
-              arcN: 'Secondary Merciless',
-              enS: 'Secondary Enervate'
-            }[k] || k;
-            return '<span class="stack">' + esc(label) + ': ' + s.min + '–' + s.max + '</span>';
-          }).join('  ') + '</div>';
+      // Stats that actually changed between stock and built build (mirrors the cmp table).
+      var rows = [];
+      function pushStat(label, stock, built, fmtFn) {
+        if (!isFinite(stock) || !isFinite(built)) return;
+        if (Math.abs(built - stock) <= 1e-9) return;
+        rows.push('<span class="stack">' + esc(label) + ': ' + esc(fmtFn(stock)) + ' → ' + esc(fmtFn(built)) + '</span>');
+      }
+      pushStat('Time to kill', sEv.ttk, ev.ttk, function (v) { return isFinite(v) ? fmtTime(v) : '—'; });
+      pushStat('Kills per minute', 60 * sEv.rate, 60 * ev.rate, function (v) { return fmt(v, v < 10 ? 2 : 1); });
+      pushStat('Effective DPS vs this enemy', e.pool * sEv.rate, e.pool * ev.rate, f0);
+      pushStat('Status procs / s', sCfg.lam, cfg.lam, function (v) { return fmt(v, 2); });
+      pushStat('Critical hits / s', Math.min(1, sCfg.cc) * sCfg.rate * sCfg.P, Math.min(1, cfg.cc) * cfg.rate * cfg.P, function (v) { return fmt(v, 2); });
+      pushStat('Crit chance', sCfg.cc, cfg.cc, function (v) { return pct(v, 1); });
+      pushStat('Crit multiplier', sCfg.cm, cfg.cm, function (v) { return fmt(v, 2) + '×'; });
+      pushStat('Status chance', sCfg.sc, cfg.sc, function (v) { return pct(v, 1); });
+      if (!melee) pushStat('Pellets per shot', sCfg.P, cfg.P, function (v) { return fmt(v, 2); });
+      pushStat('Fire rate', sCfg.rate, cfg.rate, function (v) { return fmt(v, 2); });
+      if (cfg.mag) {
+        pushStat('Magazine', sCfg.mag, cfg.mag, f0);
+        pushStat('Reload time (s)', sCfg.reload, cfg.reload, function (v) { return fmt(v, 2); });
+      }
+      if (rows.length) {
+        changed = '<div class="stackstats"><span style="font-weight:bold">Stats during simulation:</span> ' + rows.join('  ') + '</div>';
       }
       box.innerHTML = '<div class="simstats"><div><span>Kills in ' + (state.T >= 120 ? state.T / 60 + ' min' : state.T + ' s') + '</span><strong>' + fmt(sim.kills, 1) + '</strong><small>' + sim.killsP10 + '–' + sim.killsP90 + ' typical</small></div>' +
         '<div><span>Time to kill (simulated)</span><strong>' + (sim.ttk === null ? 'no kills' : fmtTime(sim.ttk)) + '</strong>' + (sim.killedRuns < 1 && sim.ttk !== null ? '<small>only in ' + fmt(sim.killedRuns * 100, 0) + '% of runs</small>' : '') + '</div>' +
