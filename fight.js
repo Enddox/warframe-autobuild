@@ -48,7 +48,7 @@
     var arcDot = cfg.arc ? Math.max(0, 1 + cfg.dmgB + cfg.arc.per * n) / Math.max(1e-9, 1 + cfg.dmgB) : 1;
     function add(raw, type, tru, armor) {
       if (!(raw > 0)) return;
-      raw *= (1 + flareNow(t) * cfg.arcFlare.per);
+      raw *= (1 + flarePct);
       var m = tru ? 1 : mod(enemy, type);
       r.o += raw * st.magE;
       var h = raw * m * (armor ? st.armE : 1) * st.viralE;
