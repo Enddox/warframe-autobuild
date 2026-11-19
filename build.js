@@ -808,7 +808,15 @@ function paintForcedMods(w) {
         changed = '<div class="stackstats"><span style="font-weight:bold">Stacks during simulation:</span> ' +
           Object.keys(sim.changedStats).map(function (k) {
             var s = sim.changedStats[k];
-            return '<span class="stack">' + esc(k) + ': ' + s.min + '–' + s.max + '</span>';
+            var label = {
+              flareStacks: 'Cascadia Flare',
+              gsN: 'Galvanized Shot',
+              gcN: 'Galvanized Crosshairs',
+              gdN: 'Galvanized Diffusion',
+              arcN: 'Secondary Merciless',
+              enS: 'Secondary Enervate'
+            }[k] || k;
+            return '<span class="stack">' + esc(label) + ': ' + s.min + '–' + s.max + '</span>';
           }).join('  ') + '</div>';
       }
       box.innerHTML = '<div class="simstats"><div><span>Kills in ' + (state.T >= 120 ? state.T / 60 + ' min' : state.T + ' s') + '</span><strong>' + fmt(sim.kills, 1) + '</strong><small>' + sim.killsP10 + '–' + sim.killsP90 + ' typical</small></div>' +
