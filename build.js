@@ -681,7 +681,7 @@ function paintForcedMods(w) {
     for (var i = 0; i < SLOT_COUNT; i++) {
       var c = R.chosen[i];
       var _p = slotPct[i];
-      var _ps = (_p >= 1000 || _p <= -1000) ? ((_p/1000).toFixed(1) + 'k') : _p.toFixed(1);
+      var _ps = (_p == null) ? '' : ((_p >= 1000 || _p <= -1000) ? ((_p/1000).toFixed(1) + 'k') : _p.toFixed(1));
       var pctStr = (slotPct[i] != null) ? ' <span class="muted" style="font-size:.78rem">(' + (_p >= 0 ? '+' : '') + _ps + '% DPS)</span>' : '';
       slots += c && c.isRiven ? '<div class="slot riven-slot"><span class="n">SLOT ' + (i + 1) + ' · RIVEN</span><span class="name">Your Riven</span><span class="fx">' + (fxText(c) || 'no stats yet') + '</span><span class="muted" style="font-size:.78rem">Locked in. Turn the Riven off above to remove it.</span></div>'
         : c ? '<div class="slot"><span class="n">SLOT ' + (i + 1) + '</span><span class="name">' + esc(c.name) + (c.verified ? '' : ' <span class="muted" title="Value not re-checked against the wiki">≈</span>') + pctStr + '</span><span class="fx">' + fxText(c) + '</span><button type="button" class="own-btn" data-act="disable" data-mod="' + esc(c.name) + '">I don’t have this</button></div>'
