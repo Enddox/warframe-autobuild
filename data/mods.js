@@ -215,7 +215,8 @@ window.WARFRAME_MODS = {
           "name": "Bore",
           "category": "Damage · Physical",
           "puncture": 1.2,
-          "verified": false
+          "note": "+120% Puncture damage at rank 5 (+20% per rank). Bonus to Puncture physical type only, scaled by its share of the weapon's base damage. Stacks with No Return and Jugulus Spines.",
+          "verified": true
         },
         {
           "name": "Carnis Stinger",
