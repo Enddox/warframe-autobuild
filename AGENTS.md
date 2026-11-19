@@ -34,8 +34,6 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - **Caché del navegador**: si el código está correcto pero no se ve, subir la versión del query string (`build.js?v=N`) en `build.html`.
 - **`git add -A` incluye `warframe-autobuild.zip`**: siempre hacer `git rm --cached warframe-autobuild.zip` antes de commitear, para dejarlo sin trackear.
 - **`evaluateBuild` argumentos**: firma es `(base, mods, enemy, env, goal, opts)` — 6 args. No cambiar el orden.
-- **Fight.js no incluye `arcFlatDps` automáticamente**: si un arcano da daño plano por proc, añadirlo manualmente en `engageOnce` (hd += arcFlatDps * dt).
-- **Cascadia Flare NaN/undefined bug**: `flareStacks` arcanes no tienen `maxStacks` (solo `maxDamage` en ranks). `currentArcane` debe calcular `maxStacks = Math.ceil(maxDamage / damagePerStack)`. También `arcaneInfo` debe usar `c.max` directamente, no `Math.round(c.max / c.per)`.
 - **Conditional arcanes (Cascadia Overcharge)**: counted as always active (external condition assumed present). **MULTIPLICATIVE**, not additive: base crit chance × `bonus` (3.00 = ×300%). `arcCondCrit` multiplies cc and ccWp in `sim.js` (was added before). Handle kind `conditionalCrit` in `currentArcane` and `arcaneInfo`.
 - **Arcanes max rank only, no rank dropdown**: `data/arcanes.js` stores only rank 5 per arcane. `currentArcane` uses `a.ranks[Math.min(state.arcRank, a.ranks.length - 1)]` so it always picks the single max-rank entry. The rank selector dropdown was removed from `arcaneCard` (redundant). **Bug**: `a` is scoped inside `opts.map` callback; to reference the selected arcane outside that scope, look it up with `opts.filter(x => x.name === cur.name)[0]`.
 - **Manual Simular button**: `state.simPending` gates `render()`. UI changes call `changed()` (paint + sync + set `simPending=true`) only. The floating "Simular" button calls `renderIfPending()` which renders if pending. The button shows a `pending` pulse class while changes are unsimulated.
@@ -59,3 +57,4 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - fix: Maim verificado según wiki (+120% Slash en rango 5, +20% por rango); `verified: false` → `true` en data/mods.js.
 - fix: Razor Shot verificado según wiki (+90% Slash en rango 5, +15% por rango); `verified: false` → `true` en data/mods.js.
 - fix: Bore verificado según wiki (+120% Puncture en rango 5, +20% por rango); `verified: false` → `true` en data/mods.js.
+- fix: Errores conocidos de arcanos ya resueltos y removidos de AGENTS.md (arcFlatDps en fight.js, maxStacks de Cascadia Flare en build.js).
