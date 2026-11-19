@@ -477,9 +477,9 @@
       var x1 = Xt(re.start), x2 = Xt(Math.min(re.end, T));
       reloadBands += '<rect x="' + Math.min(x1, x2) + '" y="' + Tp + '" width="' + Math.abs(x2 - x1) + '" height="' + (Ht - Tp - B) + '" class="rlb"/>';
     });
-    var model = [0, T / ttk * enemyPool / (T / n)];
+    var modelLine = '';
     return '<svg viewBox="0 0 ' + Wd + ' ' + Ht + '" class="chart" role="img" aria-label="Effective DPS over ' + T + ' seconds">' + grid + xs + reloadBands +
-      '<polygon points="' + band + '" class="band"/><line x1="' + X(0) + '" y1="' + Y(model[0]) + '" x2="' + X(n) + '" y2="' + Y(model[1]) + '" class="mdl"/><polyline points="' + pts(dps) + '" class="avg"/></svg>' +
+      '<polygon points="' + band + '" class="band"/>' + modelLine + '<polyline points="' + pts(dps) + '" class="avg"/></svg>' +
       '<p class="legend"><span><i class="k-avg"></i>Effective DPS (average)</span><span><i class="k-band"></i>10–90% of runs</span><span><i class="k-rl"></i>Reload</span></p>';
   }
 
