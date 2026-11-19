@@ -227,10 +227,15 @@
       var keep = 1; srcByType[t].forEach(function (pr) { keep *= 1 - clamp(pr, 0, 1); });
       var extra = h * (1 - keep); lamT[t] += extra; lam += extra;
     });
-    // Cascadia Flare: Heat procs add one stack of secondary damage for 10 s each. Estimated stacks = Heat procs/sec × duration.
+    // Cascadia Flare: Heat procs add one stack of secondary damage for 10 s each, up to maxStacks.
+    // ALL stacks share a single 10-second timer: every new Heat proc refreshes the timer for all current stacks.
+    // If 10 s pass without a fresh Heat proc, ALL stacks are removed at once (not stack-by-stack).
+    // Probability that at least one Heat proc occurred in the last dur seconds: 1 - e^(-rate * dur).
     if (arcFlare && lamT.Heat > 0) {
       var maxStacks = arcFlare.max;                      // already computed as maxStacks in currentArcane
-      var heatStacks = Math.min(maxStacks, lamT.Heat * arcFlare.dur);
+      var heatProcRate = lamT.Heat;                      // Heat procs/sec
+      var probActive = 1 - Math.exp(-heatProcRate * arcFlare.dur);   // P(at least one proc in last dur seconds)
+      var heatStacks = Math.min(maxStacks, heatProcRate * arcFlare.dur) * probActive;
       arcFlarePct = heatStacks * arcFlare.per;           // capped naturally by maxStacks
     }
     return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc: arc, dmgB: b.dmg, forced: forced.map(function (fp) { return { type: fp.type, chance: fp.chance, on: fp.on }; }), pCrit: pCrit,

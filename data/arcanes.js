@@ -14,8 +14,10 @@
  * Not affected by damage mods, crit, or Galvanized Shot stacks; affected by faction mods once. Indirectly scales with proc rate.
  *
  * kind "flareStacks" (Cascadia Flare): each Heat status proc adds one stack of secondary weapon damage for 10 s, up to maxStacks.
- * Damage per stack is additive with base damage mods. Stacks decay one by one when the timer expires.
- * Estimated stacks = Heat procs/sec × duration (capped at maxStacks).
+ * ALL stacks share a single 10-second timer: every new Heat proc refreshes the timer for ALL current stacks.
+ * If 10 s pass without a fresh Heat proc, ALL stacks are removed at once (not stack-by-stack like kill-stack arcanes).
+ * Estimated stacks from Heat proc rate and the probability that at least one proc occurred in the last 10 s.
+ * Damage per stack is additive with base damage mods.
  *
  * kind "conditionalCrit" (Cascadia Overcharge): multiplicative critical chance bonus while Overshields are active.
  * The base critical chance is multiplied by `bonus` (e.g. 3.00 = ×300%). Since Overshields depend on external conditions
@@ -70,7 +72,7 @@ window.WARFRAME_ARCANES = {
       "ranks": [
         { "damagePerStack": 0.12, "maxDamage": 4.80 }
       ],
-      "note": "Each Heat proc adds 1 stack of secondary damage for 10 s, up to 40 stacks (+480% base damage). Stacks decay one by one when the timer expires.",
+      "note": "Each Heat proc adds 1 stack of secondary damage for 10 s, up to 40 stacks (+480% base damage). ALL stacks share one 10 s timer: every Heat proc refreshes it for all stacks; if 10 s pass without a Heat proc, all stacks are lost at once. Estimated from Heat proc rate.",
       "verified": true
     },
     {
