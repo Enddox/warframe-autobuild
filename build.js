@@ -802,30 +802,23 @@ function paintForcedMods(w) {
     setTimeout(function () {
       if (my !== token) return;
       var t0 = Date.now(), runs = state.T >= 120 ? 60 : 120, sim = F.fightSim(R.built.cfg, R.enemy, { T: state.T }, runs, state.seed), ms = Date.now() - t0;
-      var sc = R.stock.cfg, sev = R.stock.ev, bc = R.built.cfg, bev = R.built.ev, enemy = R.enemy, melee = R.w.slot === 'Melee';
-      var ttk = bev.ttk, killsModel = state.T / ttk;
+      var ttk = R.built.ev.ttk, killsModel = state.T / ttk;
       var changed = '';
-      // Stats that actually changed between stock and built build (mirrors the cmp table).
+      // Stats that vary during the simulation (from fightSim changedStats, min–max range).
       var rows = [];
-      var f0 = function (v) { return fmt(v, 0); };
-      function pushStat(label, stock, built, fmtFn) {
-        if (!isFinite(stock) || !isFinite(built)) return;
-        if (Math.abs(built - stock) <= 1e-9) return;
-        rows.push('<span class="stack">' + esc(label) + ': ' + esc(fmtFn(stock)) + ' → ' + esc(fmtFn(built)) + '</span>');
-      }
-      pushStat('Time to kill', sev.ttk, bev.ttk, function (v) { return isFinite(v) ? fmtTime(v) : '—'; });
-      pushStat('Kills per minute', 60 * sev.rate, 60 * bev.rate, function (v) { return fmt(v, v < 10 ? 2 : 1); });
-      pushStat('Effective DPS vs this enemy', enemy.pool * sev.rate, enemy.pool * bev.rate, f0);
-      pushStat('Status procs / s', sc.lam, bc.lam, function (v) { return fmt(v, 2); });
-      pushStat('Critical hits / s', Math.min(1, sc.cc) * sc.rate * sc.P, Math.min(1, bc.cc) * bc.rate * bc.P, function (v) { return fmt(v, 2); });
-      pushStat('Crit chance', sc.cc, bc.cc, function (v) { return pct(v, 1); });
-      pushStat('Crit multiplier', sc.cm, bc.cm, function (v) { return fmt(v, 2) + '×'; });
-      pushStat('Status chance', sc.sc, bc.sc, function (v) { return pct(v, 1); });
-      if (!melee) pushStat('Pellets per shot', sc.P, bc.P, function (v) { return fmt(v, 2); });
-      pushStat('Fire rate', sc.rate, bc.rate, function (v) { return fmt(v, 2); });
-      if (bc.mag) {
-        pushStat('Magazine', sc.mag, bc.mag, f0);
-        pushStat('Reload time (s)', sc.reload, bc.reload, function (v) { return fmt(v, 2); });
+      if (sim.changedStats) {
+        var statLabel = {
+          flareStacks: 'Cascadia Flare',
+          gsN: 'Galvanized Shot',
+          gcN: 'Galvanized Crosshairs',
+          gdN: 'Galvanized Diffusion',
+          arcN: 'Secondary Merciless',
+          enS: 'Secondary Enervate'
+        };
+        Object.keys(sim.changedStats).sort().forEach(function (k) {
+          var s = sim.changedStats[k];
+          rows.push('<span class="stack">' + esc(statLabel[k] || k) + ': ' + s.min + '–' + s.max + '</span>');
+        });
       }
       if (rows.length) {
         changed = '<div class="stackstats"><span style="font-weight:bold">Stats during simulation:</span> ' + rows.join('  ') + '</div>';
