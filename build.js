@@ -910,7 +910,7 @@ function paintForcedMods(w) {
     } else {
       state.forcedMods = [];
     }
-    sync(); state.simPending = true;
+    changed();
   });
   Object.keys(RV_IDS).forEach(function (k) {
     document.getElementById(RV_IDS[k]).addEventListener('change', function (ev) { state.rv.stats[k] = ev.target.value.trim(); changed(); });
