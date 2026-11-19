@@ -448,7 +448,12 @@
   function chartSvg(sim, dmgPerSec) {
     var Wd = 640, Ht = 240, L = 54, R = 12, Tp = 14, B = 30, n = sim.T, T = sim.T;
     // dmgPerSec[i] = real damage applied in second i (from fightSim run 0)
-    var dps = dmgPerSec || [];
+    var dpsRaw = dmgPerSec || [];
+    var dps = [];
+    for (var i = 0; i <= n; i++) {
+      var v = dpsRaw[i];
+      dps.push(isFinite(v) ? v : 0);
+    }
     var dpsP10 = [], dpsP90 = [];
     for (var i = 0; i <= n; i++) { dpsP10.push(0); dpsP90.push(0); } // single run: no percentiles
     var ymax = 0; dps.forEach(function (v) { if (v > ymax) ymax = v; });
