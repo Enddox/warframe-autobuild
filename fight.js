@@ -152,6 +152,7 @@
     var killsAt = [], totalKills = [], ttks = [], firsts = [], procCount = {};
     types.forEach(function (k) { procCount[k] = 0; });
     var capOf = { Gas: 10, Cold: 10, Viral: 10, Corrosive: 10, Blast: 10, Magnetic: 10, Puncture: 5 };
+    var reloadEvents = [];   // {start, end} times of reloads, tracked from run 0
 
     for (var run = 0; run < runs; run++) {
       var enS = 0, enB = 0;                                     // Enervate stacks and big-crit counter (player-side, kept across respawns)
@@ -254,7 +255,15 @@
             Object.keys(forcedTypes).forEach(function (ft) { addProc(ft, ts, critMult); });   // at most one forced proc of each type per hit
           }
           ts += interval;
-          if (cfg.mag) { inMag++; if (inMag >= cfg.mag) { inMag = 0; ts += cfg.reload; } }
+          if (cfg.mag) { 
+            inMag++; 
+            if (inMag >= cfg.mag) { 
+              var reloadStart = ts; 
+              inMag = 0; 
+              ts += cfg.reload;
+              if (run === 0) reloadEvents.push({ start: reloadStart, end: ts }); 
+            } 
+          }
         }
       }
       var cumulative = new Array(bins + 1).fill(0);
@@ -273,7 +282,7 @@
     types.forEach(function (k) { procs[k] = procCount[k] / runs / T; });
     return { runs: runs, T: T, mean: mean, p10: p10, p90: p90, kills: avgKills, killsP10: pctl(totalKills, 0.1), killsP90: pctl(totalKills, 0.9),
       ttk: ttks.length ? ttks.reduce(function (a, b) { return a + b; }, 0) / ttks.length : null, firstTtk: firsts.length ? firsts.reduce(function (a, b) { return a + b; }, 0) / firsts.length : null,
-      killedRuns: firsts.length / runs, procs: procs };
+      killedRuns: firsts.length / runs, procs: procs, reloadEvents: reloadEvents };
   }
 
   window.WFFight = { engage: engage, evaluateBuild: evaluateBuild, fightSim: fightSim, scoreOf: scoreOf, layerRates: layerRates };

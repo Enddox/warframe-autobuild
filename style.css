@@ -329,6 +329,7 @@ details.how code { font-family: var(--mono); font-size: .85em; color: var(--text
 .chart .band { fill: var(--accent); opacity: .16; }
 .chart .avg { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
 .chart .mdl { fill: none; stroke: var(--teal); stroke-width: 2; stroke-dasharray: 6 5; }
+.chart .rlb { fill: var(--accent); opacity: .22; }
 .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); margin: 8px 0 0; }
 .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .legend .k-avg { background: var(--accent); }
