@@ -182,6 +182,14 @@ Límites: un solo Riven y un solo elemento en él; no hay modo de comparar riven
 - **Daño:** el Slash forzado hace daño como cualquier otro Slash (35% por tick × 6, ignora armadura), por lo que destaca contra enemigos muy blindados y con armas de crítico alto y poco estado.
 - **Set Hunter:** el bonus (daño del compañero contra enemigos con Slash) no afecta al arma y no se cuenta; la página muestra cuántas piezas lleva la build.
 
+### Set Vigilante
+
+El set **Vigilante** tiene 6 piezas: 4 mods de arma primaria y 2 de Warframe. Con 1 a 6 piezas, los críticos de las armas primarias tienen un **5%–30% de probabilidad** (5% por pieza) de **subir un tier**: un crítico amarillo (tier 1) pasa a naranja (tier 2), y uno naranja a rojo. Solo mejora críticos que ya han salido; no convierte un golpe normal en crítico.
+
+- **Modelo:** el multiplicador esperado por golpe pasa de `1 + cc × (cm − 1)` a `1 + (cc + vigP × P(crítico)) × (cm − 1)`, donde `vigP = 0.05 × piezas`. En la simulación tiro a tiro (`fight.js`) se tira el dado después de calcular el tier y antes de comprobar el reinicio de Enervate, así que un crítico mejorado cuenta como crítico grande.
+- **Solo piezas del arma:** se cuentan los mods Vigilante equipados en el arma. Las piezas de Warframe (Vigilante Vigor, Vigilante Pursuit) no se modelan; la página ya avisa de que suman al contador. Hoy la librería solo tiene *Vigilante Armaments* y *Vigilante Fervor*, así que el máximo modelado es 2 piezas = 10%.
+- **Vigilante Fervor** da +45% de cadencia, duplicado a +90% en arcos (`frBow`); el motor elige el valor según la clase del arma.
+
 ### Slot de arcano
 
 Debajo de los 8 slots y del Exilus hay un **slot de arcano** (requiere un Arcane Adapter). Se elige el arcano y su rango (por defecto el máximo). La URL guarda `arc` y `arcr`.

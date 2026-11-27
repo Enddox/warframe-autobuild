@@ -110,7 +110,7 @@
     Object.keys(t).forEach(function (k) { share[k] = t[k] / sum; });
     var ms0 = m.ms || 1;
     return { B0: m.baseShot / ms0, share: share, ms0: ms0, cc0: m.cc, cm0: m.cm, sc0: m.sc, rate0: m.rate,
-      mag0: m.mag, reload0: m.reload, melee: slot === 'Melee' };
+      mag0: m.mag, reload0: m.reload, melee: slot === 'Melee', primary: slot === 'Primary', isBow: entry.Class === 'Bow' };
   }
 
   var PRIMARY = ['Heat', 'Cold', 'Electricity', 'Toxin'];
@@ -141,9 +141,11 @@
   function configure(base, mods, opts) {
     opts = opts || {};
     var b = { dmg: 0, sc: 0, cc: 0, cd: 0, ms: 0, fr: 0, mag: 0, rl: 0, Impact: 0, Puncture: 0, Slash: 0, gs: 0, sdmg: 0, wpd: 0, wpcc: 0, dur: 0, fm: 0 };
-    var els = [], direct = [], locks = {}, conv = null, forced = [];
+    var els = [], direct = [], locks = {}, conv = null, forced = [], vigN = 0;
     mods.forEach(function (m) {
-      b.dmg += m.dmg || 0; b.sc += m.sc || 0; b.cc += m.cc || 0; b.cd += m.cd || 0; b.ms += m.ms || 0; b.fr += m.fr || 0;
+      b.dmg += m.dmg || 0; b.sc += m.sc || 0; b.cc += m.cc || 0; b.cd += m.cd || 0; b.ms += m.ms || 0;
+      b.fr += (base.isBow && m.frBow) ? m.frBow : (m.fr || 0);   // Vigilante Fervor: +45% fire rate, doubled on bows
+      if (m.set === 'Vigilante') vigN++;
       b.mag += m.mag || 0; b.rl += m.rl || 0; b.Impact += m.impact || 0; b.Puncture += m.puncture || 0; b.Slash += m.slash || 0;
       b.gs += m.dmgPerStatus || 0; b.sdmg += m.sdmg || m.statusDamage || 0;
       b.wpd += m.wpd || 0; b.wpcc += m.wpcc || 0; b.dur += m.dur || 0;
@@ -160,6 +162,9 @@
     // Mods such as Semi-Pistol Cannonade or Pistol Acuity lock a stat: every bonus AND penalty to it is ignored
     if (locks.fr) b.fr = 0;
     if (locks.ms) b.ms = 0;
+    // Vigilante set: primary weapons get a 5%-30% chance (1-6 pieces) to upgrade a critical hit by one tier.
+    // Only weapon pieces in this mod list are counted; Warframe Vigilante pieces are not modeled.
+    var vigP = base.primary ? 0.05 * Math.min(6, vigN) : 0;
     // Weapon arcane (opts.arcane = { per, max, dur, rl }): a passive reload bonus plus a kill-stack damage buff handled by fight.js
     var arc = null, arcCrit = null, arcFlat = 0, arcFlare = null, arcFlarePct = 0, arcCondCrit = 0, arcAmmoEff = 0;
     if (opts.arcane && opts.arcane.kind === 'critStacks') arcCrit = { bonus: opts.arcane.bonus || 0.1, reset: Math.max(1, opts.arcane.reset || 1) };
@@ -250,7 +255,8 @@
     return { A: A, sumA: sumA, w: w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus: bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc: arc, arcFlare: arcFlare, dmgB: b.dmg, forced: forced.map(function (fp) { return { type: fp.type, chance: fp.chance, on: fp.on }; }), pCrit: pCrit,
       weakRate: opts.weakRate || 0, wpMult: wpMult, ccWp: ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
       cc: cc, cm: cm, sc: sc, p: p, P: P, rate: rate, r: r, mag: mag, reload: reload, h: h, lam: lam, lamT: lamT, arcFlatDps: (arcFlat ? arcFlat * lam * (1 + b.fm) : 0), arcFlarePct: arcFlarePct,
-      baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1), arcCrit: arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff: arcAmmoEff, mods: mods, elemResult: elemResult,
+      vigP: vigP,
+      baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1) + vigP * hitCritProb(cc, arcCrit) * (cm - 1), arcCrit: arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff: arcAmmoEff, mods: mods, elemResult: elemResult,
       gsStacks: gsStacks, gsPer: gsPer, gsDur: gsDur, gcStacks: gcStacks, gcPer: gcPer, gcDur: gcDur, gdStacks: gdStacks, gdPer: gdPer, gdDur: gdDur };
   }
 
@@ -261,7 +267,8 @@
     var muViral = L.Viral * Math.min(t, durOf(cfg, 'Viral')), muCorr = L.Corrosive * Math.min(t, durOf(cfg, 'Corrosive'));
     var pHeat = 1 - Math.exp(-L.Heat * Math.min(t, durOf(cfg, 'Heat')));
     var ePun = expMin(muPun, 5, punctureCC), eCold = expMin(muCold, 10, coldBonus);
-    var critE = 1 + ccEff(cfg, cfg.cc + ePun) * (cfg.cm - 1 + eCold);
+    var ccNow = cfg.cc + ePun;
+    var critE = 1 + (ccEff(cfg, ccNow) + (cfg.vigP || 0) * hitCritProb(ccNow, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
     var viralE = expMin(muViral, 10, viralMult);
     var armE = armorExpect(A, muCorr, pHeat);
     var U = 0;

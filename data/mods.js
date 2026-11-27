@@ -88,7 +88,15 @@ window.WARFRAME_MODS = {
           "ms": 0.6,
           "set": "Vigilante",
           "verified": true,
-          "note": "Set mod (Vigilante). +60% multishot at rank 5. Works on any primary weapon. The set bonus (chance to enhance critical hits) is not modeled."
+          "note": "Set mod (Vigilante). +60% multishot at rank 5. Works on any primary weapon. The set bonus (chance to enhance critical hits) is applied by the damage model."
+        },
+        {
+          "name": "Vigilante Fervor",
+          "fr": 0.45,
+          "frBow": 0.9,
+          "set": "Vigilante",
+          "verified": true,
+          "note": "Set mod (Vigilante). +45% fire rate at rank 5, doubled to +90% on bows. Works on any primary weapon. The set bonus (chance to enhance critical hits) is applied by the damage model."
         },
         {
           "name": "Hunter Munitions",
@@ -186,7 +194,15 @@ window.WARFRAME_MODS = {
           "ms": 0.6,
           "set": "Vigilante",
           "verified": true,
-          "note": "Set mod (Vigilante). +60% multishot at rank 5. Works on any primary weapon. The set bonus (chance to enhance critical hits) is not modeled."
+          "note": "Set mod (Vigilante). +60% multishot at rank 5. Works on any primary weapon. The set bonus (chance to enhance critical hits) is applied by the damage model."
+        },
+        {
+          "name": "Vigilante Fervor",
+          "fr": 0.45,
+          "frBow": 0.9,
+          "set": "Vigilante",
+          "verified": true,
+          "note": "Set mod (Vigilante). +45% fire rate at rank 5, doubled to +90% on bows. Works on any primary weapon. The set bonus (chance to enhance critical hits) is applied by the damage model."
         },
         {
           "name": "Hunter Munitions",
@@ -1163,7 +1179,7 @@ window.WARFRAME_MODS = {
     },
     "Vigilante": {
       "pieces": 6,
-      "affectsWeaponDamage": false,
+      "affectsWeaponDamage": true,
       "bonus": "Primary weapons gain a chance to enhance critical hits: 5% / 10% / 15% / 20% / 25% / 30% with 1 to 6 pieces equipped.",
       "tiers": [
         "5% chance",
@@ -1174,7 +1190,7 @@ window.WARFRAME_MODS = {
         "30% chance"
       ],
       "tierText": "{t} to enhance critical hits with primary weapons",
-      "why": "The chance to upgrade a critical hit to the next tier is not modeled yet."
+      "why": "The chance to upgrade a critical hit to the next tier is applied to the damage model (weapon pieces only)."
     }
   }
 };

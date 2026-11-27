@@ -25,8 +25,10 @@
     var L = cfg.lamT;
     var ePun = expMin(L.Puncture * Math.min(t, S.durOf(cfg, 'Puncture')), 5, C.punctureCC);
     var eCold = expMin(L.Cold * Math.min(t, S.durOf(cfg, 'Cold')), 10, C.coldBonus);
-    var critBody = 1 + S.ccEff(cfg, cfg.cc + ePun) * (cfg.cm - 1 + eCold);
-    var critWp = 1 + S.ccEff(cfg, cfg.ccWp + ePun) * (cfg.cm - 1 + eCold);
+    var vig = cfg.vigP || 0;
+    var ccBody = cfg.cc + ePun, ccWp = cfg.ccWp + ePun;
+    var critBody = 1 + (S.ccEff(cfg, ccBody) + vig * S.hitCritProb(ccBody, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
+    var critWp = 1 + (S.ccEff(cfg, ccWp) + vig * S.hitCritProb(ccWp, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
     var r = cfg.weakRate || 0;
     var critE = (1 - r) * critBody + r * critWp;                 // crit effect on a status proc's damage
     var critDirect = (1 - r) * critBody + r * cfg.wpMult * critWp; // direct hits: weak point hits also multiply damage
@@ -277,6 +279,8 @@
             var isWp = cfg.weakRate > 0 && rand() < cfg.weakRate;
             var ccTot = (isWp ? cfg.ccWp : cfg.cc) + C.punctureCC(cnt('Puncture', ts)) + (cfg.arcCrit ? cfg.arcCrit.bonus * enS : 0), cmTot = cfg.cm + C.coldBonus(cnt('Cold', ts));
             var tier = Math.floor(ccTot) + (rand() < ccTot - Math.floor(ccTot) ? 1 : 0);
+            // Vigilante set: a critical hit has a chance to be upgraded one tier (yellow -> orange). Only existing crits are enhanced.
+            if (tier > 0 && cfg.vigP && rand() < cfg.vigP) tier += 1;
             var critMult = tier > 0 ? 1 + tier * (cmTot - 1) : 1;
             if (cfg.arcCrit) { enS++; if (tier >= 2 && ++enB >= cfg.arcCrit.reset) { enS = 0; enB = 0; } }
             var f = 1;
