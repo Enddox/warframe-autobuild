@@ -41,7 +41,7 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 ## Estado actual (resumen)
 - Motor soporta: daño de estado (`sdmg`), duración de estado (`dur`), bono de facción (`fdmg`), punto débil (`wpd`/`wpcc`), locks (`locks`), procs forzados (`forceProc`), conversión de procs (`procConvert`), arcanes, enemigos con escalado, TTK.
 - Mods verificados/modelados: Pistol Elementalist, Galvanized Shot, Semi-Pistol Cannonade, Quickdraw/Primed Quickdraw, Accelerated Isotope, Magnetic Might, Merciless Gunfight, Air Recon, Ice Storm, Hemorrhage, Primed Steady Hands, Primed Convulsion, etc.
-- Pendiente: ~30 mods con `verified: false`, munición máxima (no modelada), más arcanes, sets con bonus de daño, PvP mods, topes de armadura por unidad.
+- Pendiente: ~23 mods con `verified: false`, munición máxima (no modelada), más arcanes, sets con bonus de daño (Gladiator), PvP mods, topes de armadura por unidad.
 
 ## Historial de cambios recientes
 - feat: model status damage (sdmg) + Pistol Elementalist.
@@ -65,3 +65,4 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - feat: fightSim changedStats - tracks flareStacks, gsN, gcN, gdN, arcN, enS during simulation; returns only changed ones (max > min) with min and max in `changedStats` field of the result. The frontend 'Stats during simulation:' section shows "Arcano: maxStacks = Stat valorBuilt - maxSim" for each stat that varied (e.g. Secondary Enervate: 7 = Crit chance 10% - 17%), using friendly names.
 - fix: Cascadia Flare 0.0% DPS - `engageOnce()` wasn't passing `flarePct` to `layerRates()` so the analytic engine never applied `cfg.arcFlarePct` (arcane showed 0% DPS). Now passes `cfg.arcFlarePct || 0` as 5th arg. Also `fightSim.hit()` used analytic `arcFlarePct` instead of real-time `flareNow(t) * cfg.arcFlare.per` for direct hits; now uses `flareNow()` like procs. Removed all `[Cascadia Flare debug]` console.log statements from sim.js and fight.js.
 - fix: build.js stackstats shows friendly arcane/mod names (Cascadia Flare, Galvanized Shot/Crosshairs/Diffusion, Secondary Merciless/Enervate) instead of internal keys (flareStacks, gsN, gcN, gdN, arcN, enS).
+- data: escopeta verificada contra la wiki: Hell's Chamber `ms` 0.9 → 1.2 (+120%), añadidos Primed Point Blank (`dmg` 1.65, `excludes` mutuo con Point Blank) y Vigilante Armaments (`ms` 0.6, set Vigilante en rifle y escopeta), Frigid Blast y Scattering Inferno marcados `verified: true`. Set Vigilante registrado (6 piezas, bonus de crítico mejorado no modelado).

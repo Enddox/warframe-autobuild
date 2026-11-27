@@ -84,6 +84,13 @@ window.WARFRAME_MODS = {
           "element": "Electricity"
         },
         {
+          "name": "Vigilante Armaments",
+          "ms": 0.6,
+          "set": "Vigilante",
+          "verified": true,
+          "note": "Set mod (Vigilante). +60% multishot at rank 5. Works on any primary weapon. The set bonus (chance to enhance critical hits) is not modeled."
+        },
+        {
           "name": "Hunter Munitions",
           "category": "Status · Forced procs",
           "forceProc": {
@@ -103,12 +110,24 @@ window.WARFRAME_MODS = {
         {
           "name": "Point Blank",
           "dmg": 0.9,
-          "verified": false
+          "verified": true,
+          "excludes": [
+            "Primed Point Blank"
+          ]
+        },
+        {
+          "name": "Primed Point Blank",
+          "dmg": 1.65,
+          "verified": true,
+          "excludes": [
+            "Point Blank"
+          ],
+          "note": "+165% damage at rank 10. Cannot be equipped together with Point Blank."
         },
         {
           "name": "Hell’s Chamber",
-          "ms": 0.9,
-          "verified": false
+          "ms": 1.2,
+          "verified": true
         },
         {
           "name": "Blunderbuss",
@@ -142,7 +161,7 @@ window.WARFRAME_MODS = {
           "name": "Scattering Inferno",
           "elem": 0.6,
           "sc": 0.6,
-          "verified": false,
+          "verified": true,
           "type": "elem",
           "element": "Heat"
         },
@@ -150,7 +169,7 @@ window.WARFRAME_MODS = {
           "name": "Frigid Blast",
           "elem": 0.6,
           "sc": 0.6,
-          "verified": false,
+          "verified": true,
           "type": "elem",
           "element": "Cold"
         },
@@ -161,6 +180,13 @@ window.WARFRAME_MODS = {
           "verified": false,
           "type": "elem",
           "element": "Electricity"
+        },
+        {
+          "name": "Vigilante Armaments",
+          "ms": 0.6,
+          "set": "Vigilante",
+          "verified": true,
+          "note": "Set mod (Vigilante). +60% multishot at rank 5. Works on any primary weapon. The set bonus (chance to enhance critical hits) is not modeled."
         },
         {
           "name": "Hunter Munitions",
@@ -1134,6 +1160,21 @@ window.WARFRAME_MODS = {
       ],
       "tierText": "companions deal {t} additional damage to Slashed targets",
       "why": "It only boosts your companion's damage, not the weapon's."
+    },
+    "Vigilante": {
+      "pieces": 6,
+      "affectsWeaponDamage": false,
+      "bonus": "Primary weapons gain a chance to enhance critical hits: 5% / 10% / 15% / 20% / 25% / 30% with 1 to 6 pieces equipped.",
+      "tiers": [
+        "5% chance",
+        "10% chance",
+        "15% chance",
+        "20% chance",
+        "25% chance",
+        "30% chance"
+      ],
+      "tierText": "{t} to enhance critical hits with primary weapons",
+      "why": "The chance to upgrade a critical hit to the next tier is not modeled yet."
     }
   }
 };
