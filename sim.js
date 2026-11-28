@@ -221,7 +221,7 @@
       reload = (base.reload0 || 0) / Math.max(0.05, 1 + b.rl);
       r = effectiveMag / (effectiveMag / rate + reload);     // effective rate: fewer reloads with AE
     }
-    var p = clamp(sc, 0, 1), h = r * P, lam = h * p, lamT = {};
+    var p = Math.max(0, sc), h = r * P, lam = h * p, lamT = {};
     TYPES.forEach(function (k) { lamT[k] = lam * w[k]; });
     var convChance = 0;
     if (conv && lamT[conv.from] > 0) convChance = conv.slowBelow !== undefined && rate < conv.slowBelow ? conv.slowChance : conv.chance;
@@ -237,7 +237,12 @@
     var weakR = opts.weakRate || 0, pCrit = (1 - weakR) * hitCritProb(cc + punBonus, arcCrit) + weakR * hitCritProb(ccWp + punBonus, arcCrit);
     var srcByType = {};
     function addSrc(t, perHit) { (srcByType[t] = srcByType[t] || []).push(perHit); }
-    if (conv && convChance > 0 && h > 0) addSrc(conv.to, (lamT[conv.from] / h) * convChance);
+    if (conv && convChance > 0 && h > 0) {
+      // At most one forced proc of this type per hit. With status >100% a hit can carry several
+      // procs of the source type, so the chance of at least one conversion is 1 - (1-c)^floor(mu) * (1-frac(mu)c).
+      var muConv = lamT[conv.from] / h, nFloor = Math.floor(muConv), nFrac = muConv - nFloor;
+      addSrc(conv.to, 1 - Math.pow(1 - convChance, nFloor) * (1 - nFrac * convChance));
+    }
     forced.forEach(function (fp) { if (fp.on === 'crit') addSrc(fp.type, pCrit * fp.chance); });
     Object.keys(srcByType).forEach(function (t) {
       var keep = 1; srcByType[t].forEach(function (pr) { keep *= 1 - clamp(pr, 0, 1); });
@@ -405,7 +410,8 @@
             var sumAt = cfg.sumA;
             if (cfg.gs) { var U = 0; TYPES.forEach(function (k) { if (cfg.w[k] > 0 && cnt(k, ts) > 0) U++; }); sumAt += cfg.B0 * cfg.gs * U; }
             addDmg(ts, sumAt * critMult * armorAt(ts) * viralMult(cnt('Viral', ts)));
-            if (rand() < cfg.p && types.length) {
+            var nProc = Math.floor(cfg.p) + (rand() < cfg.p - Math.floor(cfg.p) ? 1 : 0);
+            for (var pi = 0; pi < nProc && types.length; pi++) {
               var u = rand(), ti = 0; while (ti < cum.length - 1 && u > cum[ti]) ti++;
               var ty = types[ti]; procCount[ty]++;
               var st = stacks[ty], capN = ty === 'Gas' ? 10 : (ty === 'Cold' || ty === 'Viral' || ty === 'Corrosive' || ty === 'Blast') ? 10 : ty === 'Puncture' ? 5 : Infinity;

@@ -725,7 +725,7 @@ function paintForcedMods(w) {
         '<label class="levelbox"><span>EVO3</span><select class="select" id="incEvo3" aria-label="EVO3 evolution">' + options(data.evo3 || [], state.inc[1]) + '</select></label>' +
         '<label class="levelbox"><span>EVO4</span><select class="select" id="incEvo4" aria-label="EVO4 evolution">' + options(data.evo4 || [], state.inc[2]) + '</select></label>' +
       '</div>' +
-      '<p class="muted" style="margin:10px 0 0;font-size:.85rem">EVO2 damage/multishot applies to Normal Attack and Incarnon Form (not the AoE); EVO3 reload and EVO4 base crit/status apply to Normal Attack; EVO4 Incarnon status applies to Incarnon Form. Blazing Barrel is modeled at 5 stacks. Not modeled: weakpoint charge, transformation, the separate Incarnon magazine; status chance above 100% is capped.</p></section>';
+      '<p class="muted" style="margin:10px 0 0;font-size:.85rem">EVO2 damage/multishot applies to Normal Attack and Incarnon Form (not the AoE); EVO3 reload and EVO4 base crit/status apply to Normal Attack; EVO4 Incarnon status applies to Incarnon Form. Blazing Barrel is modeled at 5 stacks. Status above 100% is modeled as guaranteed procs plus a fractional extra proc. Not modeled: weakpoint charge, transformation and the separate Incarnon magazine.</p></section>';
   }
 
   function draw(R, head, loadMs) {
@@ -863,7 +863,8 @@ function paintForcedMods(w) {
       '<li>Weapons have 8 general slots plus one Exilus slot (it needs an Exilus Weapon Adapter). Only Exilus mods fit in the Exilus slot, and the wiki lists only utility mods there, so the slot does not change the time to kill; pick the one you prefer.</li>' +
       '<li>Cannonade mods only fit semi-auto triggers and lock fire rate; Acuity mods lock multishot. Locked stats ignore every bonus and penalty.</li>' +
       '<li>Armor reduces health damage linearly (90% × armor / 2700, capped at 2700 armor for 90%). Steel Path adds 100 levels and multiplies health and shields by 2.5.</li>' +
-      '<li>Incarnon Genesis: for the Strun Wraith, the evolution panel applies the selected perks. Base-form bonuses (damage per pellet, crit, status and reload) go to Normal Attack; Incarnon-form status goes to Incarnon Form. Weakpoint charge, transformation, the separate Incarnon magazine and status chance above 100% are not modeled (status is capped at 100%).</li>' +
+      '<li>Incarnon Genesis: for the Strun Wraith, the evolution panel applies the selected perks. EVO2 damage/multishot goes to Normal Attack and Incarnon Form; EVO3 reload and EVO4 base crit/status go to Normal Attack; EVO4 Incarnon status goes to Incarnon Form. Weakpoint charge, transformation and the separate Incarnon magazine are not modeled.</li>' +
+      '<li>Status chance above 100% is modeled like the game: floor(sc) guaranteed procs per hit plus the fraction as a chance of one extra proc (110% = 1 proc + 10% chance of 2). The analytic model uses the expected proc rate; the shot-by-shot simulation rolls it exactly.</li>' +
       '<li>Not modelled: shield gate, shield regeneration, area effects, enemy abilities, punch through and Steel Path. Conditional mods are counted as always active at full stacks unless you turn them off.</li></ul></details>';
 
     out.innerHTML = head + loadHtml + exhBanner(R) + enemyPanel(R) +

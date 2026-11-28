@@ -299,7 +299,8 @@
             if (killed) continue;                               // the enemy died: remaining damage and the proc roll are lost
             var forcedTypes = {};
             if (cfg.forced) cfg.forced.forEach(function (fp) { if (fp.on === 'crit' && tier >= 1 && rand() < fp.chance) forcedTypes[fp.type] = true; });
-            if (rand() < cfg.p && types.length) {
+            var nProc = Math.floor(cfg.p) + (rand() < cfg.p - Math.floor(cfg.p) ? 1 : 0);
+            for (var pi = 0; pi < nProc && types.length; pi++) {
               var u = rand(), k2 = 0; while (k2 < cum.length - 1 && u > cum[k2]) k2++;
               var ty = types[k2];
               addProc(ty, ts, critMult);

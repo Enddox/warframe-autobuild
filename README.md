@@ -57,7 +57,7 @@ Resultado actual: 200 primarias, 156 secundarias y 261 cuerpo a cuerpo.
 - Cuerpo a cuerpo: el dataset no incluye filas Incarnon, así que se usa una lista de nombres exactos (`MELEE_INCARNON` en `app.js`). Si salen armas Incarnon nuevas, añádelas ahí.
 - La forma Incarnon se puede elegir en `build.html` como **Attack mode** y usa las estadísticas de esa fila (`Incarnon Form` / `Incarnon Form AoE`). Las **evoluciones de Incarnon Genesis** (EVO1–EVO4) están modeladas para **Strun Wraith** en `data/incarnon.js`; el resto de armas siguen pendientes.
 - Para Strun Wraith aparece un panel **Incarnon Genesis** con un selector por cada tier (EVO2, EVO3, EVO4). El daño y el multishot de EVO2 se aplican a `Normal Attack` y a `Incarnon Form` (no al AoE); la recarga de EVO3 y el crítico/estado base de EVO4 se aplican al `Normal Attack`; el estado específico de Incarnon se aplica a `Incarnon Form`. La recarga de *Rapid Reinforcement* se suma de forma aditiva a los mods de recarga; *Blazing Barrel* se modela a 5 stacks. El daño plano de EVO2 se reparte proporcionalmente entre los tipos de daño existentes del ataque (no se añade todo a Impact).
-- No se modelan la carga por weakpoints, la animación de transformación, el cargador separado de 40 cargas de la forma Incarnon, ni el estado por encima de 100% (el motor lo limita a 100%). La interacción de las evoluciones con el AoE de la forma Incarnon tampoco se modela. La selección se guarda en la URL como `inc=EVO2,EVO3,EVO4` (índice de la opción; `-1` = ninguna).
+- No se modelan la carga por weakpoints, la animación de transformación, el cargador separado de 40 cargas de la forma Incarnon ni la interacción de las evoluciones con el AoE. La selección se guarda en la URL como `inc=EVO2,EVO3,EVO4` (índice de la opción; `-1` = ninguna).
 
 ### Fórmulas (`WF.calc` en `app.js`)
 
@@ -91,7 +91,7 @@ El autobuild busca las 8 mods de `data/mods.js` que **matan antes a un enemigo c
 
 ### Qué simula
 
-Cada pellet tira crítico y estado. Cuando hay un proc, el tipo de estado se elige según el peso de cada tipo de daño en el daño modificado del arma (un arma casi toda de Heat casi siempre aplica Heat). Reglas de cada estado (WARFRAME Wiki, *Status Effect*):
+Cada pellet tira crítico y estado. Cuando la probabilidad de estado supera el 100%, cada golpe garantiza `floor(sc)` procs y la fracción es la probabilidad de un proc extra (110% = 1 proc seguro + 10% de 2 procs; 210% = 2 seguros + 10% de 3). El modelo analítico usa la tasa esperada (`sc` procs por golpe) dentro del modelo de Poisson; la simulación tiro a tiro hace la tirada exacta. Cuando hay un proc, el tipo de estado se elige según el peso de cada tipo de daño en el daño modificado del arma (un arma casi toda de Heat casi siempre aplica Heat). Reglas de cada estado (WARFRAME Wiki, *Status Effect*):
 
 | Estado | Efecto modelado |
 |---|---|
@@ -233,7 +233,7 @@ Familia de mods según el arma: melee → `melee`; secundaria → `pistol`; prim
 
 ### Suposiciones y límites
 
-Un solo enemigo a la vez, probabilidad de estado limitada al 100% por pellet, efectos de área ignorados y los stacks de Heat tratados como los de otros daños por tiempo. **No se modelan:** shield gate, regeneración de escudo, headshots, habilidades de los enemigos ni la atenuación de daño de enemigos. Las mods condicionales se calculan siempre activas y con los stacks al máximo. No considera capacidad de mods, polaridades, Rivens ni arcanos. **Es una estimación, no un simulador exacto del juego.**
+Un solo enemigo a la vez, efectos de área ignorados, la probabilidad de estado puede superar el 100% (procs garantizados + fracción) pero las conversiones forzadas tipo Hemorrhage siguen limitadas a un proc forzado por tipo y golpe, y los stacks de Heat se tratan como los de otros daños por tiempo. **No se modelan:** shield gate, regeneración de escudo, headshots, habilidades de los enemigos ni la atenuación de daño de enemigos. Las mods condicionales se calculan siempre activas y con los stacks al máximo. No considera capacidad de mods, polaridades, Rivens ni arcanos. **Es una estimación, no un simulador exacto del juego.**
 
 **Sobre los datos de enemigos:**
 
