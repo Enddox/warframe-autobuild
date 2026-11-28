@@ -332,9 +332,19 @@ function paintForcedMods(w) {
     if (ev2 && !isAoe) {
       var baseDmg = parseFloat(e.BaseDamage);
       if (!isFinite(baseDmg)) baseDmg = (parseFloat(e.TotalDamage) || 0) / Math.max(1, parseFloat(e.Multishot) || 1);
+      var oldBase = baseDmg;
       var ms = parseFloat(e.Multishot) || 1;
       if (ev2.dmgPerPellet) baseDmg += ev2.dmgPerPellet;
       if (ev2.msPerStack && ev2.maxStacks) ms += ev2.msPerStack * ev2.maxStacks;
+      // The flat damage is per pellet and is spread proportionally over the weapon's existing
+      // damage types. Scale the type values too, so the entry itself sums to the new base damage
+      // and every later step (elemental mods, status damage, DoTs) starts from that value.
+      var scale = oldBase > 0 ? baseDmg / oldBase : 1;
+      if (scale !== 1) S.TYPES.forEach(function (k) {
+        if (e[k] === undefined || e[k] === null || e[k] === '') return;
+        var v = parseFloat(e[k]);
+        if (isFinite(v)) e[k] = String(v * scale);
+      });
       e.BaseDamage = String(baseDmg);
       e.Multishot = String(ms);
       e.TotalDamage = String(baseDmg * ms);
@@ -725,7 +735,7 @@ function paintForcedMods(w) {
         '<label class="levelbox"><span>EVO3</span><select class="select" id="incEvo3" aria-label="EVO3 evolution">' + options(data.evo3 || [], state.inc[1]) + '</select></label>' +
         '<label class="levelbox"><span>EVO4</span><select class="select" id="incEvo4" aria-label="EVO4 evolution">' + options(data.evo4 || [], state.inc[2]) + '</select></label>' +
       '</div>' +
-      '<p class="muted" style="margin:10px 0 0;font-size:.85rem">EVO2 damage/multishot applies to Normal Attack and Incarnon Form (not the AoE); EVO3 reload and EVO4 base crit/status apply to Normal Attack; EVO4 Incarnon status applies to Incarnon Form. Blazing Barrel is modeled at 5 stacks. Status above 100% is modeled as guaranteed procs plus a fractional extra proc. Not modeled: weakpoint charge, transformation and the separate Incarnon magazine.</p></section>';
+      '<p class="muted" style="margin:10px 0 0;font-size:.85rem">EVO2 damage/multishot applies to Normal Attack and Incarnon Form (not the AoE); the flat damage is per pellet and raises the weapon\'s base damage before mods. EVO3 reload and EVO4 base crit/status apply to Normal Attack; EVO4 Incarnon status applies to Incarnon Form. Blazing Barrel is modeled at 5 stacks. Status above 100% is modeled as guaranteed procs plus a fractional extra proc. Not modeled: weakpoint charge, transformation and the separate Incarnon magazine.</p></section>';
   }
 
   function draw(R, head, loadMs) {
