@@ -54,6 +54,7 @@ Resultado actual: 200 primarias, 156 secundarias y 261 cuerpo a cuerpo.
 
 - Armas a distancia: se marcan si alguna fila tiene "Incarnon" en `AttackName`.
 - Cuerpo a cuerpo: el dataset no incluye filas Incarnon, así que se usa una lista de nombres exactos (`MELEE_INCARNON` en `app.js`). Si salen armas Incarnon nuevas, añádelas ahí.
+- La forma Incarnon se puede elegir en `build.html` como **Attack mode** y usa las estadísticas de esa fila (`Incarnon Form` / `Incarnon Form AoE`). Las **evoluciones de Incarnon Genesis** (EVO1–EVO4) no están modeladas: no hay tabla de evoluciones ni UI, y sus bonos a la forma base (daño por perdigón, crítico, estado, recarga, multishot) no se aplican. Tampoco se modelan la carga por weakpoints, la animación de transformación ni el cargador separado de la forma Incarnon.
 
 ### Fórmulas (`WF.calc` en `app.js`)
 
