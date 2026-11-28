@@ -159,6 +159,8 @@
         if (PRIMARY.indexOf(el) >= 0) els.push({ el: el, amt: m.elem }); else direct.push({ el: el, amt: m.elem });
       }
     });
+    // Incarnon evolution reload speed (e.g. Rapid Reinforcement) stacks additively with reload mods.
+    b.rl += opts.evoRl || 0;
     // Mods such as Semi-Pistol Cannonade or Pistol Acuity lock a stat: every bonus AND penalty to it is ignored
     if (locks.fr) b.fr = 0;
     if (locks.ms) b.ms = 0;

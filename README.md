@@ -28,6 +28,7 @@ data/
   mods.js                window.WARFRAME_MODS (biblioteca de mods del autobuild)
   enemies.js             window.WARFRAME_ENEMIES (facciones, debilidades y estadísticas base de enemigos)
   arcanes.js             window.WARFRAME_ARCANES (arcanos de arma para el slot de arcano)
+  incarnon.js            window.WARFRAME_INCARNON (evoluciones de Incarnon Genesis modeladas)
 ```
 
 Los datos se cargan con etiquetas `<script>` y no con `fetch()`, para que todo funcione al abrir los archivos con doble clic (`file://`). Cada página carga primero los `data/*.js`, luego `app.js` y al final su propio script (`build.html` carga además `sim.js` antes de `build.js`).
@@ -54,7 +55,9 @@ Resultado actual: 200 primarias, 156 secundarias y 261 cuerpo a cuerpo.
 
 - Armas a distancia: se marcan si alguna fila tiene "Incarnon" en `AttackName`.
 - Cuerpo a cuerpo: el dataset no incluye filas Incarnon, así que se usa una lista de nombres exactos (`MELEE_INCARNON` en `app.js`). Si salen armas Incarnon nuevas, añádelas ahí.
-- La forma Incarnon se puede elegir en `build.html` como **Attack mode** y usa las estadísticas de esa fila (`Incarnon Form` / `Incarnon Form AoE`). Las **evoluciones de Incarnon Genesis** (EVO1–EVO4) no están modeladas: no hay tabla de evoluciones ni UI, y sus bonos a la forma base (daño por perdigón, crítico, estado, recarga, multishot) no se aplican. Tampoco se modelan la carga por weakpoints, la animación de transformación ni el cargador separado de la forma Incarnon.
+- La forma Incarnon se puede elegir en `build.html` como **Attack mode** y usa las estadísticas de esa fila (`Incarnon Form` / `Incarnon Form AoE`). Las **evoluciones de Incarnon Genesis** (EVO1–EVO4) están modeladas para **Strun Wraith** en `data/incarnon.js`; el resto de armas siguen pendientes.
+- Para Strun Wraith aparece un panel **Incarnon Genesis** con un selector por cada tier (EVO2, EVO3, EVO4). El daño y el multishot de EVO2 se aplican a `Normal Attack` y a `Incarnon Form` (no al AoE); la recarga de EVO3 y el crítico/estado base de EVO4 se aplican al `Normal Attack`; el estado específico de Incarnon se aplica a `Incarnon Form`. La recarga de *Rapid Reinforcement* se suma de forma aditiva a los mods de recarga; *Blazing Barrel* se modela a 5 stacks.
+- No se modelan la carga por weakpoints, la animación de transformación, el cargador separado de 40 cargas de la forma Incarnon, ni el estado por encima de 100% (el motor lo limita a 100%). La interacción de las evoluciones con el AoE de la forma Incarnon tampoco se modela. La selección se guarda en la URL como `inc=EVO2,EVO3,EVO4` (índice de la opción; `-1` = ninguna).
 
 ### Fórmulas (`WF.calc` en `app.js`)
 

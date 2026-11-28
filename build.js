@@ -10,6 +10,7 @@
 
   var ARC = (window.WARFRAME_ARCANES && window.WARFRAME_ARCANES.arcanes) || [];
   var LIB = (window.WARFRAME_MODS && window.WARFRAME_MODS.families) || null;
+  var INC = (window.WARFRAME_INCARNON && window.WARFRAME_INCARNON.weapons) || {};
   var ED = window.WARFRAME_ENEMIES || null;
   if (!LIB || !ED) {
     out.innerHTML = '<div class="empty"><h2>Data not found</h2><p>Make sure data/mods.js and data/enemies.js sit next to the other data files.</p></div>';
@@ -33,8 +34,14 @@
   function intParam(k, d, lo, hi) { var v = parseInt(params.get(k), 10); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; }
   // Old links used ?enemy=<preset name>: use that preset's numbers as the starting custom stats
   var legacy = ED.enemies.filter(function (e) { return e.name === params.get('enemy'); })[0] || null;
+  function incParam(i) {
+    var a = (params.get('inc') || '').split(',');
+    var n = parseInt(a[i], 10);
+    return isFinite(n) ? n : -1;
+  }
   var state = {
     w: null, idx: 0, goal: GOALS[params.get('goal')] ? params.get('goal') : 'dps',
+    inc: [incParam(0), incParam(1), incParam(2)],
     simPending: true,
     T: TIMES.indexOf(intParam('time', 60, 1, 9999)) >= 0 ? intParam('time', 60, 1, 9999) : 60,
     reload: params.get('reload') !== '0', autoArc: params.get('autoarc') === '1', autoElem: params.get('autoelem') === '1', elemBonus: params.get('elembonus') || '', seed: 1,
@@ -311,6 +318,54 @@ function paintForcedMods(w) {
     return fixed.concat(best.mods);
   }
 
+  function applyIncarnon(w, entry) {
+    var data = INC[w.name];
+    if (!data) return { e: entry, evoRl: 0 };
+    var sel = state.inc || [-1, -1, -1];
+    if (!(sel[0] >= 0 || sel[1] >= 0 || sel[2] >= 0)) return { e: entry, evoRl: 0 };
+    var e = Object.assign({}, entry);
+    var isInc = /incarnon/i.test(e.AttackName || '');
+    var isAoe = /aoe/i.test(e.AttackName || '');
+    var evoRl = 0, changed = false;
+    // EVO2: flat base damage per pellet (both forms); Blazing Barrel also adds multishot.
+    var ev2 = data.evo2 && data.evo2[sel[0]];
+    if (ev2 && !isAoe) {
+      var baseDmg = parseFloat(e.BaseDamage);
+      if (!isFinite(baseDmg)) baseDmg = (parseFloat(e.TotalDamage) || 0) / Math.max(1, parseFloat(e.Multishot) || 1);
+      var ms = parseFloat(e.Multishot) || 1;
+      if (ev2.dmgPerPellet) baseDmg += ev2.dmgPerPellet;
+      if (ev2.msPerStack && ev2.maxStacks) ms += ev2.msPerStack * ev2.maxStacks;
+      e.BaseDamage = String(baseDmg);
+      e.Multishot = String(ms);
+      e.TotalDamage = String(baseDmg * ms);
+      changed = true;
+    }
+    // EVO3: reload speed stacks additively with reload mods, so it reaches sim.js through opts.
+    var ev3 = data.evo3 && data.evo3[sel[1]];
+    if (ev3 && ev3.reloadSpeed && !isInc) evoRl = ev3.reloadSpeed;
+    // EVO4: base-form stats on Normal Attack, Incarnon-form status on Incarnon attacks.
+    var ev4 = data.evo4 && data.evo4[sel[2]];
+    if (ev4) {
+      var sc = parseFloat(e.StatusChance) || 0, cc = parseFloat(e.CritChance) || 0;
+      if (isInc) {
+        if (ev4.incarnonStatus) { e.StatusChance = String(sc + ev4.incarnonStatus); changed = true; }
+      } else {
+        if (ev4.baseStatus) { e.StatusChance = String(sc + ev4.baseStatus); changed = true; }
+        if (ev4.baseCrit) { e.CritChance = String(cc + ev4.baseCrit); changed = true; }
+      }
+    }
+    if (changed) {
+      // Recompute the derived values. TotalDamage is the total per shot (not per pellet),
+      // so AvgShotDmg = TotalDamage x critEff; W.calc() uses it instead of its per-projectile fallback.
+      var total = parseFloat(e.TotalDamage) || 0;
+      var cc2 = parseFloat(e.CritChance) || 0, cm2 = parseFloat(e.CritMultiplier) || 1;
+      var critEff = 1 + cc2 * (cm2 - 1);
+      e.AvgShotDmg = String(total * critEff);
+      e.BaseDps = ''; e.BurstDps = ''; e.SustainedDps = ''; e.LifetimeDmg = '';
+    }
+    return { e: e, evoRl: evoRl };
+  }
+
   function context(w, idx) {
     var e = w.entries[idx];
     // Elemental Bonus (Kuva/Coda/Tenet): +60% of base damage of a chosen element, applied as base damage.
@@ -321,6 +376,8 @@ function paintForcedMods(w) {
       eb[state.elemBonus] = String(cur + baseDmg * 0.6);
       e = eb;
     }
+    var inc = applyIncarnon(w, e);
+    e = inc.e;
     var m = W.calc(e, w.slot), base = S.prepare(e, m, w.slot);
     var fam = familyFor(w), modelled = LIB[fam].mods.filter(function (x) { return x.modeled !== false; });
     var lib = modelled.filter(function (x) { return !disabled.has(x.name) && applicable(x, e) && (state.cond || !x.conditional); });
@@ -329,7 +386,7 @@ function paintForcedMods(w) {
     var forced = state.forcedMods.filter(Boolean).map(function (name) {
       return lib.find(function (x) { return x.name === name; }) || null;
     }).filter(Boolean);
-    return { w: w, e: e, m: m, base: base, fam: fam, modelled: modelled, lib: lib, fixed: (riven ? [riven] : []).concat(forced), opts: { reload: state.reload, weakRate: state.weak / 100, arcane: currentArcane(w) }, enemy: currentEnemy() };
+    return { w: w, e: e, m: m, base: base, fam: fam, modelled: modelled, lib: lib, fixed: (riven ? [riven] : []).concat(forced), opts: { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w) }, enemy: currentEnemy() };
   }
   function finish(ctx, chosen, exh) {
     var base = ctx.base, opts = ctx.opts, enemy = ctx.enemy, env = { T: state.T || 60 };
@@ -612,7 +669,7 @@ function paintForcedMods(w) {
   function rivenKey() { return state.rv.on ? JSON.stringify([state.rv.el, state.rv.fac, state.rv.stats]) : ''; }
   function cacheKey() {
     var c = state.custom;
-    return [rivenKey(), state.w.key, state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp,
+    return [rivenKey(), state.w.key, state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','),
       [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
   }
   function remember(key, R) { cache.set(key, R); if (cache.size > 12) cache.delete(cache.keys().next().value); }
@@ -644,6 +701,33 @@ function paintForcedMods(w) {
       '<p class="muted" style="margin:0;font-size:.92rem">' + esc(e.faction || faction.scaling) + ' · Weak to: <strong style="color:var(--text)">' + esc(weak.join(', ') || 'nothing in particular') + '</strong> · Resists: <strong style="color:var(--text)">' + esc(res.join(', ') || 'nothing in particular') + '</strong></p></section>';
   }
 
+  function incarnonPanel(w) {
+    var data = INC[w.name];
+    if (!data) return '';
+    function options(arr, sel) {
+      return '<option value="-1"' + (sel < 0 ? ' selected' : '') + '>— None —</option>' +
+        arr.map(function (x, i) {
+          var parts = [];
+          if (x.dmgPerPellet) parts.push('+' + x.dmgPerPellet + ' dmg/pellet');
+          if (x.msPerStack && x.maxStacks) parts.push('+' + (x.msPerStack * x.maxStacks).toFixed(2) + ' multishot');
+          if (x.reloadSpeed) parts.push('+' + Math.round(x.reloadSpeed * 100) + '% reload');
+          if (x.baseStatus) parts.push('+' + (x.baseStatus * 100).toFixed(1).replace(/\.0$/, '') + '% base status');
+          if (x.baseCrit) parts.push('+' + (x.baseCrit * 100).toFixed(1).replace(/\.0$/, '') + '% base crit');
+          if (x.incarnonStatus) parts.push('+' + Math.round(x.incarnonStatus * 100) + '% Incarnon status');
+          var text = x.name + (parts.length ? ' · ' + parts.join(', ') : '');
+          return '<option value="' + i + '"' + (sel === i ? ' selected' : '') + '>' + esc(text) + '</option>';
+        }).join('');
+    }
+    return '<section class="panel" style="margin-bottom:14px"><h3>Incarnon Genesis · ' + esc(w.name) + '</h3>' +
+      '<p class="muted" style="margin:0 0 12px;font-size:.9rem">' + esc(data.genesis) + ' installed. EVO1 (Incarnon Form) is always unlocked. Pick one perk per tier; leave a tier on None to ignore it.</p>' +
+      '<div class="scenario">' +
+        '<label class="levelbox"><span>EVO2</span><select class="select" id="incEvo2" aria-label="EVO2 evolution">' + options(data.evo2 || [], state.inc[0]) + '</select></label>' +
+        '<label class="levelbox"><span>EVO3</span><select class="select" id="incEvo3" aria-label="EVO3 evolution">' + options(data.evo3 || [], state.inc[1]) + '</select></label>' +
+        '<label class="levelbox"><span>EVO4</span><select class="select" id="incEvo4" aria-label="EVO4 evolution">' + options(data.evo4 || [], state.inc[2]) + '</select></label>' +
+      '</div>' +
+      '<p class="muted" style="margin:10px 0 0;font-size:.85rem">EVO2 damage/multishot applies to Normal Attack and Incarnon Form (not the AoE); EVO3 reload and EVO4 base crit/status apply to Normal Attack; EVO4 Incarnon status applies to Incarnon Form. Blazing Barrel is modeled at 5 stacks. Not modeled: weakpoint charge, transformation, the separate Incarnon magazine; status chance above 100% is capped.</p></section>';
+  }
+
   function draw(R, head, loadMs) {
     if (loadTimer) { clearInterval(loadTimer); loadTimer = null; }
     var w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, melee = w.slot === 'Melee', e = R.enemy;
@@ -651,7 +735,7 @@ function paintForcedMods(w) {
     // Per-slot DPS contribution: rate of the full build vs. the build without that mod.
     var slotPct = [];
     var fullRate = (ev.dps || ev.rate) || 0;
-    var opts = { reload: state.reload, weakRate: state.weak / 100, arcane: currentArcane(w) };
+    var opts = R.opts;
     for (var si = 0; si < SLOT_COUNT; si++) {
       var cc = R.chosen[si];
       if (!cc || cc.isRiven) { slotPct.push(null); continue; }
@@ -665,7 +749,7 @@ function paintForcedMods(w) {
     // Elemental bonus contribution % (relative to base weapon).
     var ebPct = 0, ebPctStr = '0.0';
     if (state.elemBonus || state.autoElem) {
-      var optsNoEb = Object.assign({}, { reload: state.reload, weakRate: state.weak / 100, arcane: currentArcane(w) });
+      var optsNoEb = Object.assign({}, R.opts);
       // remove elemBonus by forcing empty
       var savedEb = state.elemBonus, savedAuto = state.autoElem;
       state.elemBonus = ''; state.autoElem = false;
@@ -779,11 +863,13 @@ function paintForcedMods(w) {
       '<li>Weapons have 8 general slots plus one Exilus slot (it needs an Exilus Weapon Adapter). Only Exilus mods fit in the Exilus slot, and the wiki lists only utility mods there, so the slot does not change the time to kill; pick the one you prefer.</li>' +
       '<li>Cannonade mods only fit semi-auto triggers and lock fire rate; Acuity mods lock multishot. Locked stats ignore every bonus and penalty.</li>' +
       '<li>Armor reduces health damage linearly (90% × armor / 2700, capped at 2700 armor for 90%). Steel Path adds 100 levels and multiplies health and shields by 2.5.</li>' +
+      '<li>Incarnon Genesis: for the Strun Wraith, the evolution panel applies the selected perks. Base-form bonuses (damage per pellet, crit, status and reload) go to Normal Attack; Incarnon-form status goes to Incarnon Form. Weakpoint charge, transformation, the separate Incarnon magazine and status chance above 100% are not modeled (status is capped at 100%).</li>' +
       '<li>Not modelled: shield gate, shield regeneration, area effects, enemy abilities, punch through and Steel Path. Conditional mods are counted as always active at full stacks unless you turn them off.</li></ul></details>';
 
     out.innerHTML = head + loadHtml + exhBanner(R) + enemyPanel(R) +
       (w.entries.length > 1 ? '<div class="attack-picker"><label class="label" for="attackSel">Attack mode</label><select id="attackSel" class="select">' +
         w.entries.map(function (x, i) { return '<option value="' + i + '"' + (i === state.idx ? ' selected' : '') + '>' + esc(x.AttackName || 'Normal Attack') + '</option>'; }).join('') + '</select></div>' : '') +
+      incarnonPanel(w) +
       '<div class="build-layout one"><section class="panel"><h3>Elemental Bonus (Kuva/Coda/Tenet)</h3><div class="scenario"><label class="levelbox"><span>Element</span><select class="select" id="elemBonusSel"><option value="">— None —</option>' + ['Impact','Heat','Cold','Electricity','Toxin','Magnetic','Radiation'].map(function (el) { return '<option value="' + el + '"' + (state.elemBonus === el ? ' selected' : '') + '>' + el + '</option>'; }).join('') + '</select></label><label class="switch"><input type="checkbox" id="autoElemChk" ' + (state.autoElem ? 'checked' : '') + '><span class="track"></span>Auto elemental bonus</label>' + (state.elemBonus || state.autoElem ? ' <span class="muted" style="font-size:.78rem">(' + (ebPct >= 0 ? '+' : '') + ebPctStr + '% DPS)</span>' : '') + '</div></section>' +
      '<section class="panel"><h3>Recommended mods · ' + GOALS[state.goal].label + '</h3><div class="slots">' + slots + '</div>' + elemNote + '</section>' +
       '<section class="panel"><h3>Stock vs. built</h3>' + cmp + headline + '</section></div>' +
@@ -792,7 +878,14 @@ function paintForcedMods(w) {
       how + '<details class="how"><summary>Mod library · ' + esc(LIB[R.fam].label) + '</summary>' + libHtml + '</details>';
 
     var sel = document.getElementById('attackSel');
-    if (sel) sel.addEventListener('change', function () { state.idx = parseInt(sel.value, 10); sync(); renderIfPending(); });
+    if (sel) sel.addEventListener('change', function () { state.idx = parseInt(sel.value, 10); state.simPending = true; sync(); renderIfPending(); });
+    [['incEvo2', 0], ['incEvo3', 1], ['incEvo4', 2]].forEach(function (p) {
+      var el = document.getElementById(p[0]);
+      if (el) el.addEventListener('change', function () {
+        state.inc[p[1]] = parseInt(el.value, 10);
+        state.simPending = true; sync(); renderIfPending();
+      });
+    });
     runSim(R);
   }
 
@@ -853,6 +946,7 @@ function paintForcedMods(w) {
       }
       if (state.arc) { p.set('arc', state.arc); }
       if (state.autoArc) p.set('autoarc', '1');
+      if (state.inc.some(function (v) { return v >= 0; })) p.set('inc', state.inc.join(','));
       if (state.forcedMods.length) p.set('fm', state.forcedMods.join(','));
       if (state.elemBonus) p.set('elembonus', state.elemBonus);
       if (state.autoElem) p.set('autoelem', '1');
@@ -863,6 +957,7 @@ function paintForcedMods(w) {
     } catch (e) { /* file:// restrictions */ }
   }
   function choose(w, idx) {
+    if (state.w && state.w.name !== w.name) state.inc = [-1, -1, -1];
     state.w = w; state.idx = idx; input.value = w.name;
     document.title = 'Autobuild · ' + w.name + ' · Warframe Autobuild';
     sync(); state.simPending = true; // do NOT simulate: user must click Simular
