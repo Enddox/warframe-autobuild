@@ -62,12 +62,13 @@ npm run verify       # typecheck + test + e2e + build
 - Migración completa a React 19 + TypeScript + Vite + Tailwind 4 + React Router 7; archivos vanilla retirados. Redirects en `public/build.html`, `public/weapons.html` y `public/detail.html` conservan la query.
 - Páginas: Home, Weapon table, Weapon detail, Build. Build conserva optimizador, búsqueda exhaustiva, Riven, mods forzados, arcanos, sets, Incarnon (Strun Wraith), gráfica y stats de simulación.
 - Motor portado a `src/engines/` con fixture de paridad con la versión vanilla (`src/engines/__fixtures__/engine-parity.json`) y pruebas Vitest.
-- Datos convertidos a `src/data/*.json`: 200 primarias, 156 secundarias, 261 melee; 6 arcanos; mods y sets.
+- Datos convertidos a `src/data/*.json`: 202 primarias, 157 secundarias, 264 melee (623 armas, 87 Incarnon); 6 arcanos; mods y sets.
 - Estado >100% y daño plano de EVO2 modelados; detectado y corregido bug de `AvgShotDmg`/multishot doble.
 - Pendiente de modelado: resto de Incarnon Genesis fuera de Strun Wraith (incluye carga/transformación/AoE), ~23 mods `verified: false`, munición máxima, más arcanos, Gladiator y topes de armadura por unidad.
 - Verificación actual: 17 tests Vitest; E2E Chromium y móvil (smoke + axe) pasan; `npm run build` genera `dist/`.
 
 ## Historial de cambios recientes
+- data: actualización de armas desde los generadores de la wiki (`WarframeWeapons/generators`): 202 primarias, 157 secundarias y 264 melee (623 armas, 87 Incarnon); 453/285/881 filas. Nuevas armas: Rauta Prime, Vondar (primarias); Corecracker (secundaria); Dabormu, Rain & Shine, Vitrica Prime (melee). Nuevas filas de ataque de Artemis Bow/Prime y cambios reales en Artemis Bow/Prime (crítico de Concentrated Arrow Uncharged Headshot Explosion), Lanka (FireRate de `inf` a 1), Opticor/Opticor Vandal (ChargeTime de Quick Shot) e InternalName de Quassus Prime/Kuva Ghoulsaw. La wiki cambió la columna `ForcedProcs` HTML por `ForcedProcsPlainText` con «No forced procs» en todas las filas: se conservó el valor anterior como fallback cuando existía. Tests/fixtures/E2E actualizados a los nuevos conteos.
 - feat: migración completa a React 19 + TypeScript + Vite + Tailwind 4 + React Router 7; datos a JSON, motores a `src/engines/`, lógica de build a `src/lib/build/`, páginas React y E2E Playwright/axe. Redirects legacy y documentación (`README`, `docs/model.md`, `GLOSSARY`, ADR).
 - fix: Semi-Pistol Cannonade locks fire rate.
 - fix: Galvanized Shot per-unique-type bonus.

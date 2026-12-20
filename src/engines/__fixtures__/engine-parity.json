@@ -1,10 +1,10 @@
 {
   "source": "Vanilla Warframe Autobuild engines (parity checked 2026-12-20)",
   "counts": {
-    "primary": 200,
-    "secondary": 156,
-    "melee": 261,
-    "all": 617
+    "primary": 202,
+    "secondary": 157,
+    "melee": 264,
+    "all": 623
   },
   "weapons": [
     {

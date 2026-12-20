@@ -74,15 +74,15 @@ tasks/                     Plan y seguimiento de la migración
 
 Los datasets se convirtieron de `data/*.js` a JSON en `src/data/` y se importan mediante `src/data/index.ts`:
 
-- `primary_weapons.json`: 200 armas primarias
-- `secondary_weapons.json`: 156 secundarias
-- `melee_weapons.json`: 261 cuerpo a cuerpo
+- `primary_weapons.json`: 202 armas primarias
+- `secondary_weapons.json`: 157 secundarias
+- `melee_weapons.json`: 264 cuerpo a cuerpo
 - `mods.json`: familias rifle/shotgun/pistol/melee, sets y valores maximizados
 - `arcanes.json`: arcanos de arma
 - `enemies.json`: facciones, modificadores de daño y enemigos de referencia
 - `incarnon.json`: evoluciones de Incarnon Genesis modeladas (hoy Strun Wraith)
 
-Los datos se tratan como fuente de verdad local. Para actualizarlos, edita el JSON correspondiente y vuelve a ejecutar las pruebas.
+Los datos se tratan como fuente de verdad local. Para actualizarlos, ejecuta los generadores de `WarframeWeapons/generators` (`warframe_guns_to_js.py --slot Primary|Secondary` y `warframe_melee_to_js.py`), normaliza `ForcedProcs`/`ForcedProcsPlainText` si la wiki cambia esa columna y sustituye los JSON de `src/data/`. Última actualización: **2026-12-20** (202 primarias, 157 secundarias, 264 melee).
 
 ## Motor
 

@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 test('home shows the dataset overview and navigation', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Find the best weapon for your build.');
-  await expect(page.getByText('200', { exact: true })).toBeVisible();
-  await expect(page.getByText('156', { exact: true })).toBeVisible();
-  await expect(page.getByText('261', { exact: true })).toBeVisible();
+  await expect(page.getByText('202', { exact: true })).toBeVisible();
+  await expect(page.getByText('157', { exact: true })).toBeVisible();
+  await expect(page.getByText('264', { exact: true })).toBeVisible();
   await expect(page.getByText('87', { exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 });
@@ -25,7 +25,7 @@ test('weapon table filters, sorts, and opens a detail page', async ({ page }) =>
   await page.goto('/weapons?slot=Primary&q=strun');
   await expect(page.getByRole('heading', { name: 'Weapon table', level: 1 })).toBeVisible();
   await expect(page.locator('tbody tr')).toHaveCount(4);
-  await expect(page.locator('#summary')).toHaveText('Showing 4 of 200 primary weapons.');
+  await expect(page.locator('#summary')).toHaveText('Showing 4 of 202 primary weapons.');
   await page.getByText('Advanced stats', { exact: true }).click();
   await expect(page.getByRole('checkbox', { name: 'Advanced stats' })).toBeChecked();
   await expect(page.locator('thead')).toContainText('Expected DPS');
@@ -104,7 +104,7 @@ test('legacy html links redirect and keep the query string', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Mod autobuild', level: 1 })).toBeVisible();
   await page.goto('/weapons.html?slot=Secondary&q=lex');
   await expect(page).toHaveURL(/\/weapons\?slot=Secondary&q=lex/);
-  await expect(page.locator('#summary')).toHaveText(/of 156 secondary weapons/);
+  await expect(page.locator('#summary')).toHaveText(/of 157 secondary weapons/);
   await page.goto('/detail.html?weapon=Soma%20Prime&slot=Primary');
   await expect(page).toHaveURL(/\/detail\?weapon=Soma/);
   await expect(page.locator('.weapon-head h2')).toHaveText('Soma Prime');
