@@ -18,8 +18,8 @@ palette, buttons, cards, sections and footer, with a single Warframe theme and n
   Roboto for body/buttons and Imbue for uppercase section titles (Google Fonts).
 - Reuse the official site's visual patterns, not its content: dark fixed header with logo, nav
   and grunge white/outline buttons; home masthead with background art, logo lockup and tagline;
-  centered display section titles; red-titled cards with grunge buttons; guide cards; centered
-  footer with logo, nav and badges.
+  centered display section titles; red-titled cards with grunge buttons; centered footer with
+  logo, nav and badges.
 - Keep a small set of visual assets locally in `public/images/` (official logo, hero art,
   grunge textures, lotus pattern) so the app still works offline and does not hotlink the site.
   A fan-project attribution note stays in the footer.

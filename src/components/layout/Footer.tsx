@@ -22,7 +22,6 @@ export function Footer() {
           <Link to="/detail">Weapon Detail</Link>
           <Link to="/build">Mod Autobuild</Link>
           <a href="https://wiki.warframe.com/" target="_blank" rel="noopener noreferrer">WARFRAME Wiki</a>
-          <a href="https://lawsofux.com/" target="_blank" rel="noopener noreferrer">Laws of UX</a>
         </nav>
         <img className="footer-logo" src="/images/logo-nav.png" width={449} height={68} alt="Warframe" loading="lazy" />
         <span className="footer-submark">Autobuild</span>

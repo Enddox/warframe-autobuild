@@ -306,10 +306,10 @@ Reemplaza los archivos de `data/` conservando el formato (`window.NOMBRE = { ...
 
 ## Diseño
 
-Inspirado en [lawsofux.com](https://lawsofux.com/).
+Inspirado en [warframe.com/en](https://www.warframe.com/en), con tema único oscuro (sin selector claro/oscuro).
 
-- Los colores y el tema están definidos como variables CSS al inicio de `style.css`. El tema claro se activa con `data-theme="light"` en `<html>`.
-- La preferencia de tema se guarda en `localStorage` (clave `wf-theme`). Un pequeño script en el `<head>` de cada página la aplica antes de pintar para evitar parpadeos.
+- Los tokens y componentes están en `src/index.css`: fondo `#121214`, paneles negros, footer `#18181c`, rojo `#ff5151`, dorado `#ddc57d`, cian `#65c4ed`, tipografías Roboto e Imbue.
+- Los recursos visuales locales (logo, hero, texturas grunge y patrón lotus) viven en `public/images/`. La decisión está en `docs/adr/0002-warframe-visual-system.md`.
 - Accesibilidad: enlace "Skip to main content", foco visible, buscador tipo combobox con teclado (↑ ↓ Enter Esc), cabeceras de tabla ordenables con `aria-sort`, objetivos táctiles de 44 px y soporte de `prefers-reduced-motion`.
 
 ## Notas para mantener el código

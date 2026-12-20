@@ -2,24 +2,6 @@ import { Link } from 'react-router-dom';
 import { all, bySlot, missingData } from '../lib/catalog';
 import { useTitle } from '../lib/useTitle';
 
-const LAW_CARDS = [
-  ['Hick’s Law', 'hicks-law', 'Basic columns first; 11 extra stats sit behind one “Advanced” switch.', 'DECISION'],
-  ['Doherty Threshold', 'doherty-threshold', 'Search and filters update as you type, with no waiting or page reloads.', 'FEEDBACK'],
-  ['Chunking', 'chunking', 'Weapon stats are split into small, labelled cards instead of one long list.', 'STRUCTURE'],
-  ['Von Restorff Effect', 'von-restorff-effect', 'Incarnon weapons carry the only red accent badge, so they stand out at a glance.', 'EMPHASIS'],
-  ['Jakob’s Law', 'jakobs-law', 'Familiar patterns: sortable tables, a search box, a top navigation bar.', 'FAMILIARITY'],
-  ['Fitts’s Law', 'fittss-law', 'Buttons and options stay at least 40–44px tall, so they are easy to hit on touch screens.', 'TARGETS'],
-];
-
-const GUIDE_TONES = [
-  'linear-gradient(135deg, #2a1012 0%, #0d0d10 66%)',
-  'linear-gradient(135deg, #0e2631 0%, #0d0d10 66%)',
-  'linear-gradient(135deg, #2a2413 0%, #0d0d10 66%)',
-  'linear-gradient(135deg, #2a1012 0%, #1a1626 52%, #0d0d10 100%)',
-  'linear-gradient(135deg, #101d2b 0%, #0d0d10 66%)',
-  'linear-gradient(135deg, #221a31 0%, #0d0d10 66%)',
-];
-
 function ToolArt({ kind }: { kind: 'table' | 'detail' | 'build' }) {
   if (kind === 'table') {
     return (
@@ -115,7 +97,7 @@ export function HomePage() {
         <div className="wrap">
           <div className="section-head">
             <p className="eyebrow">Field toolkit</p>
-            <h2 id="tools-title">Tools &amp; guides</h2>
+            <h2 id="tools-title">Arsenal tools</h2>
             <p>Three focused views, one job each. Open the arsenal, inspect an attack, then forge the build.</p>
           </div>
           <div className="wf-card-grid">
@@ -143,29 +125,6 @@ export function HomePage() {
                 <span className="btn btn-sm">Generate a build →</span>
               </div>
             </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="wf-section-alt" aria-labelledby="laws-title">
-        <div className="wrap">
-          <div className="section-head">
-            <p className="eyebrow">Field notes</p>
-            <h2 id="laws-title">Designed with the Laws of UX</h2>
-            <p>The interface follows well-known usability principles from <a href="https://lawsofux.com/" target="_blank" rel="noopener noreferrer">lawsofux.com</a>.</p>
-          </div>
-          <div className="wf-guide-grid">
-            {LAW_CARDS.map(([title, slug, text, tag], i) => (
-              <a key={slug} className="wf-guide-card" href={`https://lawsofux.com/${slug}/`} target="_blank" rel="noopener noreferrer">
-                <div className="wf-guide-media" style={{ background: GUIDE_TONES[i % GUIDE_TONES.length] }}>
-                  <span className="wf-guide-num">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="wf-guide-tag">{tag}</span>
-                </div>
-                <h3>{title}</h3>
-                <p>{text}</p>
-                <span className="btn btn-sm">Read the law ↗</span>
-              </a>
-            ))}
           </div>
         </div>
       </section>

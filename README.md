@@ -124,7 +124,7 @@ La UI sigue el sistema visual de [warframe.com/en](https://www.warframe.com/en) 
 
 - Fondo `#121214`, paneles negros, footer `#18181c`, rojo `#ff5151`, dorado Prime `#ddc57d` y cian `#65c4ed`.
 - Tipografías Roboto (texto y botones) e Imbue (títulos de sección en mayúsculas), cargadas desde Google Fonts.
-- Cabecera fija oscura con logo, navegación y botones rectangulares con textura grunge; hero de inicio con imagen, logo, tagline y dos botones; tarjetas y guías con el mismo lenguaje; footer centrado con logo y enlaces.
+- Cabecera fija oscura con logo, navegación y botones rectangulares con textura grunge; hero de inicio con imagen, logo, tagline y dos botones; tarjetas de herramientas con el mismo lenguaje; footer centrado con logo y enlaces.
 - Los recursos visuales (`logo-nav.png`, `hero.webp`, `bg-grunge*.jpg`, `bg-pattern-lotus.png`) se sirven en local desde `public/images/`; el resto es CSS. La decisión está en [`docs/adr/0002-warframe-visual-system.md`](docs/adr/0002-warframe-visual-system.md).
 
 ## Limitaciones conocidas
