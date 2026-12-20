@@ -1,0 +1,320 @@
+> **Nota de migración (2026-12-20):** este documento conserva las reglas y decisiones del modelo de la versión vanilla. En la aplicación actual los motores viven en `src/engines/*.ts`, la lógica del autobuild en `src/lib/build/*.ts` y los datos en `src/data/*.json`. Las rutas y nombres de archivo que aparecen más abajo son históricos; el README principal describe la estructura nueva.
+
+# Warframe Autobuild
+
+Sitio web estático para comparar armas de Warframe, ver sus estadísticas en detalle y generar una build de mods recomendada. No usa frameworks ni servidor: se abre `index.html` directamente en el navegador.
+
+Los datos vienen de la [WARFRAME Wiki](https://wiki.warframe.com/). Proyecto de fans, sin relación con Digital Extremes.
+
+## Estructura
+
+```
+index.html        Inicio: estadísticas generales y accesos
+weapons.html      Tabla de armas (orden, búsqueda, filtros)
+detail.html       Detalle de un arma, con rankings
+build.html        Autobuild de mods
+
+style.css         Estilos compartidos (tema oscuro/claro)
+app.js            Capa de datos, fórmulas y utilidades compartidas (objeto global WF)
+weapons.js        Lógica de weapons.html
+detail.js         Lógica de detail.html
+sim.js            Motor de armas y estados: mods, combinación de elementos, stacks de estado
+enemy.js          Escalado de enemigos por nivel (fórmulas de la wiki)
+fight.js          Combate contra un enemigo: capas, debilidades, TTK y simulación con reaparición
+build.js          Lógica de build.html (optimizador, interfaz y gráficas)
+
+data/
+  primary_weapons.js     window.WARFRAME_PRIMARY_WEAPONS
+  secondary_weapons.js   window.WARFRAME_SECONDARY_WEAPONS
+  melee_weapons.js       window.WARFRAME_MELEE_WEAPONS
+  mods.js                window.WARFRAME_MODS (biblioteca de mods del autobuild)
+  enemies.js             window.WARFRAME_ENEMIES (facciones, debilidades y estadísticas base de enemigos)
+  arcanes.js             window.WARFRAME_ARCANES (arcanos de arma para el slot de arcano)
+  incarnon.js            window.WARFRAME_INCARNON (evoluciones de Incarnon Genesis modeladas)
+```
+
+Los datos se cargan con etiquetas `<script>` y no con `fetch()`, para que todo funcione al abrir los archivos con doble clic (`file://`). Cada página carga primero los `data/*.js`, luego `app.js` y al final su propio script (`build.html` carga además `sim.js` antes de `build.js`).
+
+## Cómo funciona
+
+### Datos de armas
+
+Cada archivo de `data/` contiene un objeto con `weapons: [...]`. Cada elemento es **un ataque**, no un arma: una misma arma puede tener varias filas (`AttackName`: "Normal Attack", "Slam Attack", "Incarnon Form"…).
+
+`app.js` agrupa las filas por `Name` y crea un objeto por arma:
+
+| Campo | Significado |
+|---|---|
+| `key` | `"Slot\|Nombre"`, identificador único |
+| `entries` | todas las filas (ataques) del arma |
+| `main` / `mainIdx` | el ataque principal (`Normal Attack` o el primero) |
+| `incarnon` | `true` si tiene forma Incarnon |
+| `m` | métricas calculadas del ataque principal |
+
+Resultado actual: 200 primarias, 156 secundarias y 261 cuerpo a cuerpo.
+
+### Detección de Incarnon
+
+- Armas a distancia: se marcan si alguna fila tiene "Incarnon" en `AttackName`.
+- Cuerpo a cuerpo: el dataset no incluye filas Incarnon, así que se usa una lista de nombres exactos (`MELEE_INCARNON` en `app.js`). Si salen armas Incarnon nuevas, añádelas ahí.
+- La forma Incarnon se puede elegir en `build.html` como **Attack mode** y usa las estadísticas de esa fila (`Incarnon Form` / `Incarnon Form AoE`). Las **evoluciones de Incarnon Genesis** (EVO1–EVO4) están modeladas para **Strun Wraith** en `data/incarnon.js`; el resto de armas siguen pendientes.
+- Para Strun Wraith aparece un panel **Incarnon Genesis** con un selector por cada tier (EVO2, EVO3, EVO4). El daño y el multishot de EVO2 se aplican a `Normal Attack` y a `Incarnon Form` (no al AoE); la recarga de EVO3 y el crítico/estado base de EVO4 se aplican al `Normal Attack`; el estado específico de Incarnon se aplica a `Incarnon Form`. La recarga de *Rapid Reinforcement* se suma de forma aditiva a los mods de recarga; *Blazing Barrel* se modela a 5 stacks. El daño plano de EVO2 es **por perdigón**, se reparte proporcionalmente entre los tipos de daño existentes y **sube el daño base del arma antes de los mods**: si el arma tiene 40 por perdigón y EVO2 da +24, pasa a 64 y los elementales, el daño de estado y los DoTs se calculan desde 64.
+- No se modelan la carga por weakpoints, la animación de transformación, el cargador separado de 40 cargas de la forma Incarnon ni la interacción de las evoluciones con el AoE. La selección se guarda en la URL como `inc=EVO2,EVO3,EVO4` (índice de la opción; `-1` = ninguna).
+
+### Fórmulas (`WF.calc` en `app.js`)
+
+- `critEff = 1 + CritChance × (CritMultiplier − 1)`
+- Daño esperado por disparo: se usa `AvgShotDmg` de la wiki (ya incluye multishot y críticos). Si falta, se calcula `TotalDamage × Multishot × critEff`.
+- Cadencia: `EffectiveFireRate` en armas a distancia, `FireRate` en melee (velocidad de ataque).
+- `expDps = expDmg × cadencia`; `baseDps` quita el bonus de críticos.
+- `procs/s = AvgProcCount × cadencia`.
+- `Burst DPS`, `Sustained DPS` y `Lifetime damage` usan los campos de la wiki y, si faltan, se calculan.
+
+### Rankings
+
+`WF.rank(slot, metrica, valor)` compara el ataque contra el ataque principal de cada arma del mismo slot. Los empates comparten posición.
+
+### Estado en la URL
+
+Las páginas guardan su estado en la URL con `history.replaceState`, así que los enlaces se pueden compartir:
+
+- `weapons.html?slot=Melee&q=skana&class=Sword&incarnon=1&advanced=1&sort=expDps&dir=desc`
+- `detail.html?weapon=Soma%20Prime&slot=Primary&attack=1`
+- `build.html?weapon=Lex%20Prime&slot=Secondary&goal=crit`
+
+## Autobuild de mods
+
+El autobuild busca las 8 mods de `data/mods.js` que **matan antes a un enemigo concreto**, contando los efectos de estado. Está repartido en cuatro archivos:
+
+- `sim.js`: arma y estados (mods, combinación de elementos, stacks). Objeto global `WFSim`.
+- `enemy.js`: estadísticas del enemigo según su nivel. Objeto global `WFEnemy`.
+- `fight.js`: el combate contra el enemigo (modelo analítico y simulación). Objeto global `WFFight`.
+- `build.js`: interfaz, optimizador (búsqueda de mods) y gráficas.
+
+### Qué simula
+
+Cada pellet tira crítico y estado. Cuando la probabilidad de estado supera el 100%, cada golpe garantiza `floor(sc)` procs y la fracción es la probabilidad de un proc extra (110% = 1 proc seguro + 10% de 2 procs; 210% = 2 seguros + 10% de 3). El modelo analítico usa la tasa esperada (`sc` procs por golpe) dentro del modelo de Poisson; la simulación tiro a tiro hace la tirada exacta. Cuando hay un proc, el tipo de estado se elige según el peso de cada tipo de daño en el daño modificado del arma (un arma casi toda de Heat casi siempre aplica Heat). Reglas de cada estado (WARFRAME Wiki, *Status Effect*):
+
+| Estado | Efecto modelado |
+|---|---|
+| Slash | Sangrado: 35% del daño base por tick × 6. Ignora armadura. Sin límite de stacks |
+| Heat | 50% por tick × 6 y -50% de armadura mientras esté activo |
+| Toxin / Electricity | 50% por tick × 6 |
+| Gas | 50% por tick × 6, máximo 10 stacks |
+| Blast | 30% del daño base tras 1.5 s |
+| Viral | Daño a la salud +100%, +25% por stack extra, máximo +325% (10 stacks) |
+| Corrosive | Armadura -26%, -6% por stack extra, máximo -80% |
+| Cold | Multiplicador crítico +0.1, +0.05 por stack, máximo +0.5 (congelado a 10 stacks: +1.0) |
+| Puncture | +5% de probabilidad de crítico por stack, máximo +25% |
+| Impact, Magnetic, Radiation, Void | Sin efecto de daño modelado |
+
+Los ticks de daño heredan el crítico del impacto que los provocó. Galvanized Shot cuenta cuántos tipos de estado distintos hay activos en cada momento.
+
+### Combinación de elementos
+
+Sigue las reglas de la wiki:
+
+- Los mods se leen **de izquierda a derecha y de arriba abajo** (slots 1-4 arriba, 5-8 abajo). Los mods elementales forman una lista ordenada.
+- Los elementos **innatos** del arma (Heat, Cold, Electricity o Toxin) cuentan como un **9º slot**: van después de todos los mods. Solo participan si algún mod añade un elemento; sin mods elementales, los innatos se quedan como tipos de daño separados.
+- Solo cuenta la **primera aparición** de cada elemento para fijar su posición; las siguientes instancias del mismo elemento suman su daño a esa primera.
+- La lista de elementos distintos se combina por pares: 1º + 2º, 3º + 4º. Si sobra uno, queda tal cual. Cold + Toxin → Viral, Heat + Toxin → Gas, Heat + Cold → Blast, Heat + Electricity → Radiation, Cold + Electricity → Magnetic, Toxin + Electricity → Corrosive.
+
+Ejemplos que cubre `WFSim.elementOutcome`: Toxin, Electricity, Heat → Corrosive + Heat; Toxin, Heat, Electricity → Gas + Electricity; Toxin, Electricity, Heat con Cold innato → Corrosive + Blast; Electricity, Toxin, Heat con Toxin innato → Corrosive + Heat (el Toxin innato no cuenta como instancia nueva).
+
+Los elementos combinados se usan para repartir los procs, para el daño y para el bonus de los daños por tiempo. La página indica en qué orden colocar los mods elementales y qué elementos resultan.
+
+### Enemigos
+
+**El enemigo siempre lo defines tú:** eliges su **facción** (fija las curvas de escalado, las debilidades y a qué grupo afectan los mods de facción), sus **estadísticas base** (vida, escudo, armadura y nivel base, que se copian de la página del enemigo en la wiki), su **nivel** (1-9999) y si es **Eximus**. No hay enemigos predefinidos en la interfaz; la lista de `data/enemies.js` (`enemies`) queda solo como referencia de estadísticas base ya comprobadas en la wiki.
+
+**Estadísticas por nivel** (`enemy.js`, fórmulas de la página *Enemy Level Scaling* de la wiki). Valor = base × multiplicador(nivel − nivel base), con una curva f1 para niveles bajos, una curva f2 para niveles altos y una transición suave (smoothstep) entre 70 y 80 niveles por encima del base. Cada facción tiene sus propios coeficientes para vida y escudo (Grineer y Scaldra, Corpus, Infested, Corrupted, Murmur/Sentient, Techrot). La armadura usa una curva común, con mínimo 200 al empezar (si el enemigo tiene armadura) y máximo 2700. **La reducción de daño de los enemigos es lineal: 90% × armadura / 2700** (2700 de armadura = 90%; 1000 = 33%; 360 = 12%), según la página *Armor* de la wiki. La fórmula armadura / (armadura + 300) es la de los Warframes, no la de los enemigos; una versión anterior de este proyecto la usaba por error y sobrestimaba mucho la armadura media.
+
+**Estadísticas base, no escaladas:** los campos del enemigo piden los valores **base** de su página en la wiki (por ejemplo el Butcher: vida 50, armadura 5, nivel base 1), no los valores que muestra la wiki a un nivel alto. Con esas estadísticas el Butcher tiene 360 de armadura a nivel 1000, igual que el control de nivel de la wiki. Si escribes 360 como armadura base, escala hasta el tope de 2700.
+
+**Tope de armadura por unidad (opcional):** algunas unidades no pasan de cierta armadura sin importar el nivel (el Butcher se queda en 360). El campo «Armor cap» lo aplica sobre el valor escalado: la armadura final es la menor entre la escalada, el tope de la unidad y el tope general de 2700. El tope de la unidad gana incluso sobre el mínimo de 200 del arranque (un tope de 150 da 150), y un tope mayor que 2700 no sube el límite general. Vacío o 0 significa sin tope. La URL guarda `cc`, y la lista de `data/enemies.js` admite `armorCap` por enemigo (el Butcher figura con 360, marcado como no verificado: es el valor que indica el responsable del proyecto y no lo encontré en el texto de la wiki). El panel del enemigo indica cuándo la armadura está limitada y cuál sería sin tope.
+
+**Steel Path** (interruptor en la página; página *The Steel Path* de la wiki): el enemigo tiene **+100 niveles** (se muestra, por ejemplo, «level 20 + 100 Steel Path = 120») y **vida y escudo ×2.5**. La wiki actual no lista un bonus de armadura. La URL guarda `sp=1`.
+
+**Eximus:** aumenta la vida y el escudo base según el nivel y añade **Overguard** (base 12 × su propia curva, que escala con nivel − 1).
+
+**Debilidades y resistencias** (desde la Actualización 36 dependen de la facción): ±50% por tipo de daño. Por ejemplo, Grineer +50% a Impact y Corrosive; Corpus +50% a Puncture y Magnetic; Infested +50% a Slash y Heat. Están en `data/enemies.js` (`factions[...].mods`).
+
+**Capas de defensa** (`fight.js`): el daño entra por Overguard, luego escudo, luego vida.
+
+| Capa | Reglas |
+|---|---|
+| Overguard | Sin armadura ni debilidades. Toxin **no** lo salta |
+| Escudo | Sin armadura. Toxin lo salta. Magnetic amplifica el daño al escudo y al Overguard (+100%, +25% por stack, máx. +325%) |
+| Vida | Armadura (con Corrosive y Heat quitándola) y Viral aplican. El daño de Slash ignora armadura y debilidades |
+
+**Resultado:** tiempo hasta matar (TTK), muertes por minuto y DPS efectivo contra ese enemigo. La puntuación del optimizador es la velocidad de muerte (1/TTK).
+
+### Dos motores, una configuración
+
+1. **Modelo analítico** (`WFFight.engage`). Los procs llegan como un proceso de Poisson y los stacks activos siguen una distribución de Poisson, con los topes promediados de forma exacta. Los stacks empiezan a acumularse **desde que el enemigo reaparece**, así que el efecto de cada estado depende del tiempo transcurrido. Es muy rápido, y sirve para puntuar miles de builds.
+2. **Simulación tiro a tiro** (`WFFight.fightSim`). Pellet por pellet: crítico, daño a cada capa, tiradas de estado, duración de cada stack y ticks. **Cuando el enemigo muere reaparece enseguida con stacks nuevos** y la pelea sigue hasta el final de la duración elegida; cuenta las muertes y el TTK. La gráfica muestra las muertes acumuladas frente al modelo.
+
+En pruebas, el TTK del modelo y el de la simulación coinciden con un margen de pocos por ciento cuando hay muertes suficientes.
+
+### Optimizador
+
+No prueba todas las combinaciones (con ~40 mods por familia serían decenas de millones), pero sí enumera exhaustivamente lo que más pesa:
+
+1. **Todos los conjuntos de hasta 4 mods elementales** libres de incompatibilidades. Los elementos se combinan en pares según el orden de los slots, y una mod elemental suelta suele parecer floja hasta que están sus compañeras. Para cada conjunto se evalúan todos los órdenes posibles y se queda el mejor.
+2. **Relleno voraz** de los slots restantes con mods no elementales, para cada conjunto de elementales.
+3. **Pulido** de los 12 mejores candidatos: se prueba cambiar cada mod por cualquier otra de la biblioteca hasta que no haya mejora.
+
+Una primera versión (solo voraz + cambios) se perdía sinergias de tres elementales: en Soma Prime encontraba 5.009 DPS frente a los 17.272 óptimos. Está corregido.
+
+**Validación:** el optimizador se comparó con una búsqueda exhaustiva (todos los subconjuntos de hasta 8 mods) en 20 armas × 2 objetivos. Con rifle, escopeta y melee la exhaustiva cubre toda la biblioteca y el resultado coincidió siempre. Con secundarias, la biblioteca completa es demasiado grande, así que se comparó sobre las 15 mods con más aporte: también coincidió, pero no hay prueba exhaustiva sobre las ~40 mods completas.
+
+### Riven (mod personalizado)
+
+El Riven se crea **fuera de los slots**, en la sección «5 · Riven» de la página, y un interruptor («Apply my Riven») decide si se aplica. No se simula cómo funcionan los rivens: es un **mod personalizado** con los números que escribes, tal cual los muestra el juego (en porcentaje; admite negativos; en blanco cuenta 0). Campos: daño, probabilidad crítica, daño crítico, probabilidad de estado, multishot, cadencia o velocidad de ataque, velocidad de recarga, cargador, duración de estado, Impact, Puncture, Slash, un elemento (Heat, Cold, Electricity o Toxin con su %) y daño contra una facción (Grineer, Corpus o Infested con su %).
+
+Cuando está aplicado ocupa **siempre uno de los 8 slots** y no se puede quitar de la build: el autobuild busca las **mejores 7 mods alrededor de él**, tanto en la búsqueda rápida como en la exhaustiva (que prueba combinaciones de 7 mods). El slot concreto solo importa si el Riven tiene un elemento, porque decide su posición en el orden de emparejado de elementos; el autobuild prueba todos los órdenes posibles y coloca el Riven donde mejor conviene, y la tarjeta de la build muestra en qué slot queda y en qué orden poner los elementales. Para quitarlo se apaga el interruptor. La URL guarda `rv=1` y los valores (`rvdmg`, `rvcc`, `rvcd`, `rvsc`, `rvms`, `rvfr`, `rvrl`, `rvmag`, `rvdur`, `rvimp`, `rvpun`, `rvsla`, `rvel`, `rvelv`, `rvfac`, `rvfacv`).
+
+**Disposición:** desde el Hotfix 44.1.3 (22 de octubre de 2026) la disposición de los rivens ya no existe: todos usan el mismo rango de valores, equivalente a la antigua disposición de 1.2. Por eso el Riven de esta página no depende del arma (y los datos de armas ya traen 1.2 en todas, salvo las Exalted, que no admiten rivens). Se quitó la columna «Disposition» de la tabla de armas, y la página de detalle muestra «Fixed range» o «Not available» (Exalted).
+
+Límites: un solo Riven y un solo elemento en él; no hay modo de comparar rivens ni de estimar sus tiradas máximas. La implementación está en `build.js` (`rivenMod`, `ctx.fixed`): el optimizador trabaja con los slots libres y evalúa cada candidato junto al Riven.
+
+### Procs forzados (Hunter Munitions)
+
+**Hunter Munitions** (mod de set, armas primarias: rifles, escopetas, arcos y lanzadores) fuerza un estado de **Slash en cada golpe crítico** con un 30% de probabilidad en rango 5. Esa probabilidad es independiente de la probabilidad de estado del arma y de su reparto de tipos de daño; solo depende de cuántos golpes son críticos. La implementación está en `sim.js` (campo `forceProc`) y en la simulación de `fight.js`:
+
+- **Frecuencia:** procs de Slash forzados por segundo = golpes por segundo × P(golpe crítico) × 30%. P(crítico) es 100% con 100% de probabilidad crítica o más (con Enervate se calcula sobre el ciclo de stacks, por lo que sube). La probabilidad crítica de Puncture (+5% por stack, máximo +25%) **sí se incluye** cuando el arma puede aplicar estado Puncture, contado a stacks máximos (convención de mods condicionales).
+- **Un Slash forzado por golpe:** según la wiki, varias fuentes forzadas no dan varios procs en el mismo golpe. Por eso se combinan como sorteos independientes, 1 − (1 − a)(1 − b), y no sumando. Con Hemorrhage o Internal Bleeding (35%) en un golpe crítico que aplica Impact se obtiene 54,5%, o 79% con la cadencia baja (70%), como indica la wiki; hay una prueba automática de esa cifra.
+- **Se suma al Slash normal:** el Slash que sale de la probabilidad de estado del arma se cuenta aparte.
+- **Daño:** el Slash forzado hace daño como cualquier otro Slash (35% por tick × 6, ignora armadura), por lo que destaca contra enemigos muy blindados y con armas de crítico alto y poco estado.
+- **Set Hunter:** el bonus (daño del compañero contra enemigos con Slash) no afecta al arma y no se cuenta; la página muestra cuántas piezas lleva la build.
+
+### Set Vigilante
+
+El set **Vigilante** tiene 6 piezas: 4 mods de arma primaria y 2 de Warframe. Con 1 a 6 piezas, los críticos de las armas primarias tienen un **5%–30% de probabilidad** (5% por pieza) de **subir un tier**: un crítico amarillo (tier 1) pasa a naranja (tier 2), y uno naranja a rojo. Solo mejora críticos que ya han salido; no convierte un golpe normal en crítico.
+
+- **Modelo:** el multiplicador esperado por golpe pasa de `1 + cc × (cm − 1)` a `1 + (cc + vigP × P(crítico)) × (cm − 1)`, donde `vigP = 0.05 × piezas`. En la simulación tiro a tiro (`fight.js`) se tira el dado después de calcular el tier y antes de comprobar el reinicio de Enervate, así que un crítico mejorado cuenta como crítico grande.
+- **Solo piezas del arma:** se cuentan los mods Vigilante equipados en el arma. Las piezas de Warframe (Vigilante Vigor, Vigilante Pursuit) no se modelan; la página ya avisa de que suman al contador. Hoy la librería solo tiene *Vigilante Armaments* y *Vigilante Fervor*, así que el máximo modelado es 2 piezas = 10%.
+- **Vigilante Fervor** da +45% de cadencia, duplicado a +90% en arcos (`frBow`); el motor elige el valor según la clase del arma.
+
+### Slot de arcano
+
+Debajo de los 8 slots y del Exilus hay un **slot de arcano** (requiere un Arcane Adapter). Se elige el arcano y su rango (por defecto el máximo). La URL guarda `arc` y `arcr`.
+
+**Arcanos secundarios modelados:**
+
+- **Secondary Merciless** (`kind: "killStacks"`): cada muerte añade un stack de daño (hasta 12) por 4 s. Daño por stack según rango. En rango máximo da además +30% de velocidad de recarga pasiva. El bonus es **aditivo con los mods de daño** y afecta a todos los tipos de daño.
+- **Secondary Enervate** (`kind: "critStacks"`): cada golpe suma +10% de probabilidad crítica absoluta (se añade después de los mods). Los stacks se reinician tras 1 a 6 críticos «grandes» según el rango. El crítico medio se calcula por ciclos y se sustituye en el modelo.
+- **Cascadia Flare** (`kind: "flareStacks"`): cada proc de Heat añade 1 stack de daño secundario durante 10 s, hasta 40 stacks (+480% daño base). **Todos los stacks comparten un único temporizador de 10 s:** cualquier proc de Heat lo refresca para todos los stacks; si pasan 10 s sin un proc de Heat, se pierden todos los stacks de golpe. Empieza en 0 stacks al inicio de la pelea y se acumula en tiempo real. El modelo analítico usa una estimación en estado estable a partir de la tasa de procs de Heat; la simulación tiro a tiro lleva los stacks de verdad.
+- **Galvanized Shot** (máx. 3 stacks, +40% daño directo por tipo de estado único por stack, temporizador 20 s): empieza en 0, cada muerte añade un stack.
+- **Galvanized Crosshairs** (máx. 5 stacks de golpe en punto débil, +40% daño crítico por stack, temporizador 20 s): empieza en 0, cada muerte en punto débil añade un stack.
+- **Galvanized Diffusion** (máx. 4 stacks de muerte, +30% multishot por stack, temporizador 20 s): empieza en 0, cada muerte añade un stack.
+
+Todos los arcanes basados en stacks empiezan en 0 al inicio de la pelea y se acumulan durante la simulación. La página muestra bajo «Stats during simulation» el valor máximo que alcanzó cada arcano basado en stacks durante la simulación, con el formato «Arcano: maxStacks = Stat valorBuilt - maxSim» (por ejemplo Secondary Enervate: 7 = Crit chance 10% - 17%), solo para los que variaron.
+
+**Cómo decae** (suposición, tomada de la wiki para Secondary Dexterity y los mods Galvanized): cuando el temporizador expira sin refrescarse, se pierden los stacks. Para Cascadia Flare se pierden todos a la vez; para Galvanized y Secondary Merciless se pierde uno por cada intervalo de temporizador transcurrido. Los stacks del jugador se conservan cuando el enemigo reaparece.
+
+**Cómo se calcula** (`fight.js`): para los arcanes de muerte (Merciless, Galvanized) el daño depende de las muertes recientes y las muertes dependen del daño. El modelo analítico pelea contra el enemigo una y otra vez hasta que el número de stacks se estabiliza (últimas 20 muertes). La simulación tiro a tiro lleva los stacks y el temporizador de verdad. La página muestra cuántos stacks se conservan al empezar cada pelea y cuánto acelera el arcano la muerte. «Stock vs. built» incluye el arcano en ambos lados.
+
+**Secondary Enervate** (`kind: "critStacks"`): cada golpe suma **+10% de probabilidad crítica absoluta** (se añade después de los mods: un Lato con 7 stacks tiene 10% + 70% = 80%). Los stacks se reinician tras 1 a 6 críticos «grandes» según el rango (crítico de tier 2 o más, los números naranja o rojos, que solo aparecen con más de 100% de probabilidad crítica). Como lo que cuenta es el crítico medio por golpe, se calcula una vez y se sustituye en el modelo: los golpes forman ciclos que empiezan en 0 stacks y terminan al llegar al número de críticos grandes del rango, y el promedio es (suma esperada del crítico por ciclo) / (golpes esperados por ciclo). La implementación está en `sim.js` (`critStackAvg`) y la simulación lleva los stacks golpe a golpe. **Validación:** coincide exactamente con la fórmula AFCC de la wiki a partir de 190% de crítico base, y queda por encima de ella como máximo 0,76 puntos porcentuales en el resto (ese rango difiere de la wiki en algún detalle que no pude identificar; el efecto es de ~0,3% en daño). Su efecto es mayor con crítico bajo y se reduce al subir el crítico propio, por lo que el optimizador puede dejar de usar mods de crítico al equiparlo. Simplificaciones: cada proyectil cuenta como un golpe (la wiki dice que los perdigones de escopeta no cuentan por separado y que varios golpes del mismo tick cuentan como uno), el límite de 30 activaciones por segundo y los golpes a varios enemigos a la vez no se modelan.
+
+### Búsqueda exhaustiva (toggle)
+
+El interruptor **Exhaustive search** de la página prueba las combinaciones una por una, con barra de progreso, tiempo estimado y botón para detenerla en cualquier momento. Solo se evalúan combinaciones que llenan todos los slots (hasta 8), sin mods incompatibles y con un máximo de 4 elementales.
+
+- **Rifle, escopeta y melee** (≤ 10 mods): se prueban todas las combinaciones y termina al instante.
+- **Secundarias** (41 mods, unos 95 millones de combinaciones): no caben en una pasada rápida, así que un selector de **presupuesto** limita cuántas se prueban: Fast (~300 mil, segundos), Deep (~3 millones, un par de minutos), Maximum (~30 millones, ~15 minutos) y Complete (todas, ~1 hora; los tiempos dependen del equipo). Con un presupuesto menor que el total, se buscan las mejores K mods: las de la búsqueda rápida más las que más aportan al sustituirlas en esa build.
+- La búsqueda gruesa usa un modelo más barato (6 pasos de tiempo) y los 80 mejores finalistas se re-evalúan con precisión. El resultado nunca es peor que la búsqueda rápida: si la exhaustiva no la mejora, la página lo dice; si la mejora, indica en cuánto.
+
+La implementación está en `build.js` (`Enumerator` y `startExhaustive`): un enumerador iterativo de combinaciones que cede el control cada ~30 ms para no congelar la página.
+
+Objetivos: `dps` («Fastest kill», menor TTK), `crit` (efectividad crítica y luego DPS) y `status` (procs por segundo y luego DPS).
+
+Escenario ajustable en la página: facción, estadísticas base, nivel y Eximus del enemigo; duración de la pelea simulada (30 s, 1 min, 2 min, 5 min); incluir o no el tiempo de recarga; contar o no los mods condicionales; y el porcentaje de golpes a punto débil (0/25/50/100%). La URL guarda estos valores (`cf` facción, `ch` vida, `cs` escudo, `ca` armadura, `cc` tope de armadura, `cb` nivel base, `level`, `eximus`, `time`, `sp`, `reload`, `cond`, `weak`, `arc`, `arcr`, `goal`). Los enlaces antiguos con `enemy=<nombre>` siguen funcionando: sus estadísticas se usan como valores iniciales.
+
+Familia de mods según el arma: melee → `melee`; secundaria → `pistol`; primaria con clase Shotgun → `shotgun`; el resto → `rifle`. Las armas de clase "Exalted Weapon" no se pueden modear.
+
+### Suposiciones y límites
+
+Un solo enemigo a la vez, efectos de área ignorados, la probabilidad de estado puede superar el 100% (procs garantizados + fracción) pero las conversiones forzadas tipo Hemorrhage siguen limitadas a un proc forzado por tipo y golpe, y los stacks de Heat se tratan como los de otros daños por tiempo. **No se modelan:** shield gate, regeneración de escudo, headshots, habilidades de los enemigos ni la atenuación de daño de enemigos. Las mods condicionales se calculan siempre activas y con los stacks al máximo. No considera capacidad de mods, polaridades, Rivens ni arcanos. **Es una estimación, no un simulador exacto del juego.**
+
+**Sobre los datos de enemigos:**
+
+- `data/enemies.js` (`enemies`) solo incluye, como referencia, los enemigos cuyas estadísticas pude leer en la wiki (Corpus, Scaldra, Amalgam y unos pocos Grineer e Infested). Las facciones Orokin, Sentient, Murmur, Techrot, Kuva Grineer e Infested Deimos ya tienen escalado y debilidades; basta elegir la facción y escribir sus estadísticas base. La vida base del Lancer no se pudo comprobar (`verified: false`).
+- En la página de escalado de la wiki, al extraer el texto se perdieron los símbolos de raíz cuadrada. El coeficiente de vida de Grineer y Scaldra (10.7332) está **confirmado** contra la wiki; el de Corrupted y Murmur usa el mismo valor según la página. Los de Corpus (30√5/5 ≈ 13.4164) e Infested (36√5/5 ≈ 16.0997) y el factor 2/15 de Eximus están reconstruidos a partir del patrón y conviene compararlos con la wiki.
+- **Punto débil:** se asume un multiplicador de 3× (ejemplo de la wiki con el Butcher) salvo que el enemigo indique `weakMult`. La probabilidad crítica de punto débil de Pistol Acuity se suma a los demás bonos de crítico, como indica la wiki; algunas guías la suman después de los mods, lo que daría resultados distintos.
+- **Bonos de facción:** Scaldra, Sentient y Techrot no tienen grupo de bono conocido, así que los Expel no les afectan. *Expel The Murmur* no está verificado.
+- Las debilidades de Scaldra, Techrot y Corpus Amalgam salen de varias fuentes que no siempre coinciden; revisa `factions[...].mods` si algún valor no cuadra con tu experiencia.
+
+### Mods que el usuario no tiene
+
+Cada mod recomendada tiene un botón **"I don't have this"**, y también hay uno en cada fila de la tabla "Mod library". Al pulsarlo, el autobuild deja de usar esa mod y elige la siguiente mejor. Las mods descartadas aparecen en el panel **"Mods you don't own"**, donde se reactivan una a una ("I have it now") o todas a la vez ("I have all of them").
+
+La lista se guarda en `localStorage` con la clave `wf-disabled-mods` (array de nombres de mod), así que se conserva entre visitas y se comparte entre armas. Si cambias el `name` de una mod en `data/mods.js`, esa mod se considerará de nuevo disponible.
+
+### Añadir o editar una mod
+
+Edita `data/mods.js`: añade un bloque a la lista `mods` de la familia correspondiente. No hay que tocar ningún otro archivo.
+
+```js
+{
+  "name": "Creeping Bullseye",
+  "cc": 2,
+  "fr": -0.2,
+  "excludes": ["Pistol Gambit"],
+  "verified": true
+}
+```
+
+| Campo | Efecto |
+|---|---|
+| `dmg` | Daño |
+| `elem` | Daño elemental |
+| `cc` | Probabilidad de crítico |
+| `cd` | Daño crítico |
+| `sc` | Probabilidad de estado |
+| `ms` | Multidisparo |
+| `fr` | Cadencia (velocidad de ataque en melee) |
+| `impact` / `puncture` / `slash` | Bonus a un solo tipo físico. Se escala por la proporción de ese tipo en el daño base del arma (p. ej. Pummel +120% impacto solo suma lo que pesa el impacto) |
+| `category` | Texto libre que se muestra en la tabla de la biblioteca de mods |
+| `dmgPerStatus` | Bonus de daño por cada tipo de estado activo en el objetivo, ya multiplicado por los stacks (Galvanized Shot: `1.2` = +40% × 3). El número de tipos de estado se estima como los tipos de daño del arma más uno por cada mod elemental de la build |
+| `sdmg` / `statusDamage` | Multiplica el daño de los procs y daños por tiempo (Pistol Elementalist: `0.9`) |
+| `dur` | Duración de estado (`0.9` = +90%): alarga stacks de Puncture, Cold, Magnetic, Corrosive, Viral y Heat, y añade ticks a Slash, Heat, Toxin y Gas |
+| `faction` + `fdmg` | Bono de facción (`fdmg: 0.55` = ×1.55 a todo el daño). Solo actúa si el enemigo pertenece a ese grupo (`bonus` de su facción en `data/enemies.js`) |
+| `wpd` / `wpcc` | Daño de punto débil y probabilidad crítica de punto débil (Pistol Acuity: `3.5`). Solo cuentan con «Weak point hits» > 0% |
+| `locks` | Lista de estadísticas que el mod bloquea: `"fr"` (cadencia) o `"ms"` (multishot). Se ignoran todos los bonos **y penalizaciones** de esa estadística |
+| `requiresTrigger` | El mod solo se ofrece si el `Trigger` del ataque coincide (`"Semi-Auto"` acepta `Semi-Auto` y `Semi`, no modos mixtos como `Semi / Charge`) |
+| `procConvert` | Conversión de procs (Hemorrhage): `{ from, to, chance, slowChance, slowBelow }`. `slowChance` se usa si la cadencia modificada es menor que `slowBelow` |
+| `exilus` | `true` si el mod cabe en el slot Exilus (utilidad: munición, retroceso, zoom, velocidad de proyectil…). Cada arma tiene 8 slots generales + 1 Exilus; la wiki solo lista ahí mods que no afectan al DPS, así que elegir uno **no cambia el cálculo**. Se combina con `requiresTrigger` cuando aplica (p. ej. Ruinous Extension solo con `Held`) |
+| `set` | Nombre del set al que pertenece la mod (`Augur`, `Carnis`, `Jugulus`, `Saxum`, `Hunter`). El texto del bonus por número de piezas y si afecta al daño del arma están en la tabla `sets` de `data/mods.js` |
+| `forceProc` | Fuerza un estado en cada golpe crítico, independiente de la probabilidad de estado: `{ type, chance, on: "crit" }` (Hunter Munitions: Slash, `0.30`). Ver «Procs forzados» más abajo |
+| `conditional` | `true` si el mod depende de una condición (kill, apuntar, stacks). Se cuenta siempre activo salvo que se apague «Count conditional mods» |
+| `modeled` | `false` = la mod se lista pero el autobuild la ignora (de utilidad o sin valor verificado; las condicionales sí se calculan, con la condición siempre activa) |
+| `note` | Texto libre junto a la mod (condiciones, efectos no modelados) |
+| `element` | `Heat`, `Cold`, `Electricity` o `Toxin` en mods elementales (participan en el emparejado). Un elemento ya combinado (`Radiation`, `Magnetic`…) suma su daño directamente y **no** entra en el emparejado. Obligatorio si la mod tiene `elem` |
+| `mag` / `rl` | Bonus de tamaño del cargador / de velocidad de recarga (negativo = más lenta) |
+| `type` | `"elem"` en mods elementales |
+| `excludes` | Nombres de mods incompatibles con esta |
+| `verified` | `true` si el valor se comprobó en la wiki; si es `false`, la página lo muestra con ≈ |
+
+Los valores son fracciones (`1.65` = +165%) y pueden ser negativos. **Regla de condiciones:** las mods condicionales (al hacer headshot, al matar, al apuntar…) se calculan como si su condición fuera siempre verdadera y con los stacks al máximo. Por ejemplo, Galvanized Crosshairs vale `cc: 3.2` (+120% + 5 × 40%) y Galvanized Diffusion `ms: 2.3` (+110% + 4 × 30%). Documenta la cuenta en la `note` de cada mod. `"modeled": false` queda solo para mods de utilidad o sin valor verificado. Las mods con varios efectos simplemente combinan campos.
+
+Aviso: los valores de mods cambian con las actualizaciones del juego. Solo algunos están marcados como `verified: true`; el resto conviene revisarlos en la wiki.
+
+## Actualizar los datos de armas
+
+Reemplaza los archivos de `data/` conservando el formato (`window.NOMBRE = { ..., "weapons": [...] };`) y los nombres de campo (`Name`, `AttackName`, `TotalDamage`, `CritChance`, `AvgShotDmg`, etc.). La fecha que aparece en el pie de página sale de `downloaded_at_utc`.
+
+## Diseño
+
+Inspirado en [lawsofux.com](https://lawsofux.com/).
+
+- Los colores y el tema están definidos como variables CSS al inicio de `style.css`. El tema claro se activa con `data-theme="light"` en `<html>`.
+- La preferencia de tema se guarda en `localStorage` (clave `wf-theme`). Un pequeño script en el `<head>` de cada página la aplica antes de pintar para evitar parpadeos.
+- Accesibilidad: enlace "Skip to main content", foco visible, buscador tipo combobox con teclado (↑ ↓ Enter Esc), cabeceras de tabla ordenables con `aria-sort`, objetivos táctiles de 44 px y soporte de `prefers-reduced-motion`.
+
+## Notas para mantener el código
+
+- La cabecera y el pie de página están repetidos en los 4 HTML (son estáticos). Si cambias la navegación, edítala en las cuatro páginas.
+- Todo el texto de la interfaz está en inglés.
+- Los nombres de arma se escapan con `WF.esc()` antes de insertarlos en HTML; mantenlo en cualquier código nuevo que use `innerHTML`.
+- No hay dependencias ni paso de compilación.

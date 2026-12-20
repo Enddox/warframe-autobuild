@@ -1,0 +1,442 @@
+/* Build optimizer and configuration logic, ported from vanilla build.js.
+ * State is passed in explicitly; UI concerns live in React components. */
+import { ARCANES_DATA, ENEMIES_DATA, INCARNON_DATA, MODS_DATA } from '../../data';
+import type { EvolutionPerk, IncarnonWeapon, Mod, ModSet, WeaponEntry } from '../../types/warframe';
+import * as S from '../../engines/sim';
+import * as F from '../../engines/fight';
+import * as EN from '../../engines/enemy';
+import { calc, type Weapon } from '../catalog';
+import type { BudgetKey, BuildContext, BuildOpts, BuildResult, BuildState, ExhaustiveHandle, ExhaustiveInfo, ExhaustiveUi, Goal, RivenState } from './types';
+
+export const SLOT_COUNT = 8;
+export const MAX_ELEMENTS = 4;
+
+export const GOALS: Record<Goal, { label: string; hint: string }> = {
+  dps: { label: 'Fastest kill', hint: 'Shortest time to kill the chosen enemy, counting every status effect.' },
+  crit: { label: 'Crit focus', hint: 'Maximise critical effectiveness first, then kill speed.' },
+  status: { label: 'Status focus', hint: 'Maximise status procs per second first, then kill speed.' },
+};
+export const TIMES = [30, 60, 120, 300];
+export const BUDGETS: Record<BudgetKey, { label: string; combos: number }> = {
+  fast: { label: 'Fast', combos: 3e5 },
+  deep: { label: 'Deep', combos: 3e6 },
+  max: { label: 'Maximum', combos: 3e7 },
+  all: { label: 'Complete', combos: Infinity },
+};
+
+const ARC = ARCANES_DATA.arcanes || [];
+const LIB = MODS_DATA.families;
+const INC = INCARNON_DATA.weapons || {};
+const ED = ENEMIES_DATA;
+
+const STORE_KEY = 'wf-disabled-mods';
+export const disabled = new Set<string>();
+try {
+  if (typeof localStorage !== 'undefined') JSON.parse(localStorage.getItem(STORE_KEY) || '[]').forEach((n: string) => disabled.add(n));
+} catch { /* storage unavailable */ }
+export function saveDisabled() { try { if (typeof localStorage !== 'undefined') localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(disabled))); } catch { /* storage unavailable */ } }
+
+export const RV_FIELDS: Array<[string, string]> = [
+  ['dmg', 'rvdmg'], ['cc', 'rvcc'], ['cd', 'rvcd'], ['sc', 'rvsc'], ['ms', 'rvms'], ['fr', 'rvfr'], ['rl', 'rvrl'], ['mag', 'rvmag'],
+  ['dur', 'rvdur'], ['impact', 'rvimp'], ['puncture', 'rvpun'], ['slash', 'rvsla'], ['elv', 'rvelv'], ['facv', 'rvfacv'],
+];
+export function rvNum(rv: RivenState, k: string) { const v = parseFloat(rv.stats[k]); return isFinite(v) ? v / 100 : 0; }
+export function rivenMod(rv: RivenState): Mod | null {
+  if (!rv.on) return null;
+  const m: Mod = { name: 'Your Riven', category: 'Riven', verified: true, isRiven: true };
+  [['dmg', 'dmg'], ['cc', 'cc'], ['cd', 'cd'], ['sc', 'sc'], ['ms', 'ms'], ['fr', 'fr'], ['rl', 'rl'], ['mag', 'mag'], ['dur', 'dur'], ['impact', 'impact'], ['puncture', 'puncture'], ['slash', 'slash']]
+    .forEach((p) => { const v = rvNum(rv, p[0]); if (v) m[p[1]] = v; });
+  if (rv.el && rvNum(rv, 'elv')) { m.elem = rvNum(rv, 'elv'); m.element = rv.el as Mod['element']; m.type = 'elem'; }
+  if (rv.fac && rvNum(rv, 'facv')) { m.faction = rv.fac; m.fdmg = rvNum(rv, 'facv'); }
+  return m;
+}
+
+export function familyFor(w: Weapon) {
+  if (w.slot === 'Melee') return 'melee';
+  if (w.slot === 'Secondary') return 'pistol';
+  return w.cls === 'Shotgun' ? 'shotgun' : 'rifle';
+}
+export function forcedModOptions(w: Weapon) {
+  const fam = familyFor(w), modelled = (LIB[fam] && LIB[fam].mods) || [];
+  return modelled.filter((x) => x.modeled !== false).map((x) => x.name).filter(Boolean);
+}
+/* set bonuses: how many pieces of each set the build uses (weapon pieces only; Warframe pieces add to the count) */
+export function setSummary(mods: Mod[]) {
+  const sets: Record<string, ModSet> = MODS_DATA.sets || {}, count: Record<string, number> = {};
+  const out: Array<{ name: string; n: number; of: number; text: string; affects: boolean; why: string }> = [];
+  mods.forEach((m) => { if (m.set) count[m.set] = (count[m.set] || 0) + 1; });
+  Object.keys(count).forEach((name) => {
+    const s = sets[name]; if (!s) return;
+    const t = s.tiers[Math.min(count[name], s.tiers.length) - 1];
+    out.push({ name, n: count[name], of: s.pieces, text: s.tierText.replace('{t}', t), affects: !!s.affectsWeaponDamage, why: s.why });
+  });
+  return out;
+}
+
+/* Arcane slot */
+export function arcaneOptions(w: Weapon) { return ARC.filter((a) => a.slot === w.slot); }
+export function currentArcane(w: Weapon, arcName: string): any {
+  const a = arcaneOptions(w).filter((x) => x.name === arcName)[0];
+  if (!a) return null;
+  const r = a.ranks[0];   // max rank only
+  if (a.kind === 'critStacks') return { name: a.name, kind: 'critStacks', bonus: a.critPerHit, reset: r.resetBigCrits };
+  if (a.kind === 'flatOnProc') return { name: a.name, kind: 'flatOnProc', flat: r.flatDamage || 0 };
+  if (a.kind === 'flareStacks') { const maxStacks = Math.ceil((r.maxDamage || 0) / Math.max(r.damagePerStack || 0.01, 0.01)); return { name: a.name, kind: 'flareStacks', per: r.damagePerStack || 0, max: maxStacks, dur: a.durationS || 10 }; }
+  if (a.kind === 'conditionalCrit') return { name: a.name, kind: 'conditionalCrit', bonus: r.bonus || 0 };
+  if (a.kind === 'ammoEfficiency') return { name: a.name, kind: 'ammoEfficiency', ammoEff: r.ammoEfficiency || 0, modeled: a.modeled || false };
+  return { name: a.name, kind: 'killStacks', per: r.damagePerStack, max: a.maxStacks, dur: a.durationS, rl: r.reloadSpeed || 0 };
+}
+export function arcaneInfo(w: Weapon, arcName: string) {
+  const c = currentArcane(w, arcName);
+  if (!c) return '';
+  if (c.kind === 'critStacks') return '+' + Math.round(c.bonus * 100) + '% absolute crit chance per hit; the stacks reset after ' + c.reset + ' big critical hit' + (c.reset > 1 ? 's' : '') + ' (orange or red crits)';
+  if (c.kind === 'flatOnProc') return 'Deals ' + c.flat + ' flat damage on every status proc (matches the proc type). Not affected by damage mods or crit; scales with proc rate.';
+  if (c.kind === 'flareStacks') return 'Each Heat proc adds 1 stack of secondary damage for ' + c.dur + ' s, up to ' + c.max + ' stacks (' + Math.round(c.per * 100) + '% per stack, max ' + Math.round(c.per * c.max * 100) + '% base damage). ALL stacks share one timer: every Heat proc refreshes it for all stacks; if ' + c.dur + ' s pass without a Heat proc, all stacks are lost at once. Estimated from Heat proc rate.';
+  if (c.kind === 'conditionalCrit') return '+' + Math.round(c.bonus * 100) + '% critical chance while Overshields are active. Counted as always active (Overshields assumed present). Multiplicative: base crit × ' + c.bonus + '.';
+  if (c.kind === 'ammoEfficiency') return '+' + Math.round(c.ammoEff * 100) + '% Ammo Efficiency while sliding or aim gliding with Dual Pistols. Reduces ammo cost per shot: Base * (1 - ' + c.ammoEff + '). Hard capped at +75%. Cannot be equipped on Exalted Weapons.';
+  return '+' + Math.round(c.per * 100) + '% damage per kill stack (up to ' + c.max + ' stacks = +' + Math.round(c.per * c.max * 100) + '%), ' + c.dur + ' s timer' + (c.rl ? '; passive +' + Math.round(c.rl * 100) + '% reload speed' : '; the passive reload bonus needs max rank');
+}
+
+/* Exilus slot */
+export function exilusOptions(w: Weapon, entry: WeaponEntry) {
+  return LIB[familyFor(w)].mods.filter((m) => m.exilus && applicable(m, entry));
+}
+export function exilusInfo(m: Mod | null) { return m ? m.note || 'Utility mod.' : ''; }
+
+/* weapon trigger required by a mod (Semi-Pistol Cannonade) */
+export function normTrigger(t: unknown) { return String(t || '').toLowerCase().replace(/\s+/g, '').replace(/-auto$/, ''); }
+export function applicable(mod: Mod, entry: WeaponEntry) {
+  if (!mod.requiresTrigger) return true;
+  return normTrigger(entry.Trigger) === normTrigger(mod.requiresTrigger);
+}
+
+/* ---------- optimisation ---------- */
+export function conflicts(mod: Mod, chosen: Mod[], ignore?: Mod) {
+  return chosen.some((c) => c !== ignore && ((mod.excludes || []).indexOf(c.name) >= 0 || (c.excludes || []).indexOf(mod.name) >= 0));
+}
+export function elemCount(list: Mod[]) { return list.filter((m) => m.elem).length; }
+export function without(cfg: any, type: string) { const c = Object.assign({}, cfg); c.lamT = Object.assign({}, cfg.lamT); c.lamT[type] = 0; return c; }
+
+/* Search strategy:
+ *  1. Every conflict-free set of up to 4 elementals is tried explicitly.
+ *  2. For each elemental set, the remaining slots are filled greedily from the non-elemental mods.
+ *  3. The best candidates are polished with swap moves over the whole library. */
+export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { thorough?: boolean } = {}): Mod[] {
+  if (!env.T) env.T = ctx.T || 60;
+  const fixed = ctx.fixed || [], slotsFree = SLOT_COUNT - fixed.length, maxEl = MAX_ELEMENTS - elemCount(fixed);
+  const base = ctx.base, goal = ctx.goal;
+  function score(mods: Mod[]) { return F.evaluateBuild(base, fixed.concat(mods), ctx.enemy, env, goal, ctx.opts).score; }
+  function scoreCoarse(mods: Mod[]) { return F.evaluateBuild(base, fixed.concat(mods), ctx.enemy, { T: ctx.T || 60, coarse: true }, goal, ctx.opts).score; }
+  const elems = lib.filter((m) => m.elem), plain = lib.filter((m) => !m.elem);
+  function fill(fixedMods: Mod[], pool: Mod[], sc0?: any): { mods: Mod[]; score: any } {
+    const scoreFn = sc0 || scoreCoarse;
+    const chosen = fixedMods.slice();
+    let cur = scoreFn(chosen);
+    while (chosen.length < slotsFree) {
+      let best: Mod | null = null, bestScore = cur;
+      for (let k = 0; k < pool.length; k++) {
+        const mod = pool[k];
+        if (chosen.indexOf(mod) >= 0 || conflicts(mod, chosen)) continue;
+        const sc = scoreFn(chosen.concat(mod));
+        if (S.better(sc, bestScore)) { best = mod; bestScore = sc; }
+      }
+      if (!best) break;
+      chosen.push(best); cur = bestScore;
+    }
+    return { mods: chosen, score: cur };
+  }
+  function polish(input: Mod[], cur: any): { mods: Mod[]; score: any } {
+    const chosen = input.slice();
+    for (let round = 0; round < 4; round++) {
+      let improved = false;
+      for (let i = 0; i < chosen.length; i++) {
+        let bestSwap: Mod | null = null, swapScore = cur;
+        for (let c = 0; c < lib.length; c++) {
+          const cand = lib[c];
+          if (chosen.indexOf(cand) >= 0 || conflicts(cand, chosen, chosen[i])) continue;
+          const trial = chosen.slice(); trial[i] = cand;
+          if (elemCount(trial) > maxEl) continue;
+          const sc2 = score(trial);
+          if (S.better(sc2, swapScore)) { bestSwap = cand; swapScore = sc2; }
+        }
+        if (bestSwap) { chosen[i] = bestSwap; cur = swapScore; improved = true; }
+      }
+      if (chosen.length < slotsFree) {
+        const f = fill(chosen, lib, score);
+        if (S.better(f.score, cur)) { chosen.splice(0, chosen.length, ...f.mods); cur = f.score; improved = true; }
+      }
+      if (!improved) break;
+    }
+    return { mods: chosen, score: cur };
+  }
+  const subsets: Mod[][] = [];
+  (function rec(start: number, cur: Mod[]) {
+    subsets.push(cur.slice());
+    if (cur.length >= maxEl) return;
+    for (let j = start; j < elems.length; j++) {
+      if (conflicts(elems[j], cur)) continue;
+      cur.push(elems[j]); rec(j + 1, cur); cur.pop();
+    }
+  })(0, []);
+  let chosenSets = subsets;
+  if (!flags.thorough && subsets.length > 60) {
+    const p0 = fill([], plain, scoreCoarse).mods;
+    chosenSets = subsets.map((E) => {
+      const mods = E.concat(p0.filter((m) => !conflicts(m, E)).slice(0, slotsFree - E.length));
+      return { E, score: scoreCoarse(mods) };
+    }).sort((a, c) => S.better(a.score, c.score) ? -1 : S.better(c.score, a.score) ? 1 : 0).slice(0, 40).map((o) => o.E);
+  }
+  const cands = chosenSets.map((E) => fill(E, plain, scoreCoarse));
+  cands.sort((a, b) => S.better(a.score, b.score) ? -1 : S.better(b.score, a.score) ? 1 : 0);
+  let best: { mods: Mod[]; score: any } | null = null;
+  for (const c of cands.slice(0, 12)) {
+    const p = polish(c.mods, c.score);
+    if (!best || S.better(p.score, best.score)) best = p;
+  }
+  return fixed.concat(best ? best.mods : []);
+}
+
+/* Incarnon Genesis evolutions (currently modeled for Strun Wraith). */
+export function applyIncarnon(w: Weapon, entry: WeaponEntry, sel: [number, number, number]) {
+  const data: IncarnonWeapon | undefined = INC[w.name];
+  if (!data) return { e: entry, evoRl: 0 };
+  if (!(sel[0] >= 0 || sel[1] >= 0 || sel[2] >= 0)) return { e: entry, evoRl: 0 };
+  const e: WeaponEntry = Object.assign({}, entry);
+  const isInc = /incarnon/i.test(e.AttackName || '');
+  const isAoe = /aoe/i.test(e.AttackName || '');
+  let evoRl = 0, changed = false;
+  // EVO2: flat base damage per pellet (both forms); Blazing Barrel also adds multishot.
+  const ev2: EvolutionPerk | undefined = data.evo2 && data.evo2[sel[0]];
+  if (ev2 && !isAoe) {
+    let baseDmg = parseFloat(e.BaseDamage || '');
+    if (!isFinite(baseDmg)) baseDmg = (parseFloat(e.TotalDamage || '') || 0) / Math.max(1, parseFloat(e.Multishot || '') || 1);
+    const oldBase = baseDmg;
+    let ms = parseFloat(e.Multishot || '') || 1;
+    if (ev2.dmgPerPellet) baseDmg += ev2.dmgPerPellet;
+    if (ev2.msPerStack && ev2.maxStacks) ms += ev2.msPerStack * ev2.maxStacks;
+    // Flat damage is per pellet and spread proportionally over the weapon's existing damage types.
+    const scale = oldBase > 0 ? baseDmg / oldBase : 1;
+    if (scale !== 1) S.TYPES.forEach((k) => {
+      if (e[k] === undefined || e[k] === null || e[k] === '') return;
+      const v = parseFloat(e[k] as string);
+      if (isFinite(v)) e[k] = String(v * scale);
+    });
+    e.BaseDamage = String(baseDmg);
+    e.Multishot = String(ms);
+    e.TotalDamage = String(baseDmg * ms);
+    changed = true;
+  }
+  // EVO3: reload speed stacks additively with reload mods, so it reaches sim.ts through opts.
+  const ev3: EvolutionPerk | undefined = data.evo3 && data.evo3[sel[1]];
+  if (ev3 && ev3.reloadSpeed && !isInc) evoRl = ev3.reloadSpeed;
+  // EVO4: base-form stats on Normal Attack, Incarnon-form status on Incarnon attacks.
+  const ev4: EvolutionPerk | undefined = data.evo4 && data.evo4[sel[2]];
+  if (ev4) {
+    const sc = parseFloat(e.StatusChance || '') || 0, cc = parseFloat(e.CritChance || '') || 0;
+    if (isInc) {
+      if (ev4.incarnonStatus) { e.StatusChance = String(sc + ev4.incarnonStatus); changed = true; }
+    } else {
+      if (ev4.baseStatus) { e.StatusChance = String(sc + ev4.baseStatus); changed = true; }
+      if (ev4.baseCrit) { e.CritChance = String(cc + ev4.baseCrit); changed = true; }
+    }
+  }
+  if (changed) {
+    // TotalDamage is total per shot (not per pellet), so AvgShotDmg = TotalDamage x critEff.
+    const total = parseFloat(e.TotalDamage || '') || 0;
+    const cc2 = parseFloat(e.CritChance || '') || 0, cm2 = parseFloat(e.CritMultiplier || '') || 1;
+    const critEff = 1 + cc2 * (cm2 - 1);
+    e.AvgShotDmg = String(total * critEff);
+    e.BaseDps = ''; e.BurstDps = ''; e.SustainedDps = ''; e.LifetimeDmg = '';
+  }
+  return { e, evoRl };
+}
+
+export function currentEnemy(state: BuildState) {
+  const c = state.custom, faction = ED.factions[c.faction];
+  const def = { name: c.faction + ' enemy', factionName: c.faction, health: c.health, shield: c.shield, armor: c.armor, armorCap: c.cap, baseLevel: c.base };
+  return EN.build(def, faction, state.level, state.eximus, state.sp);
+}
+
+export function context(w: Weapon, idx: number, state: BuildState): BuildContext {
+  let e: WeaponEntry = w.entries[idx] || w.entries[0];
+  // Elemental Bonus (Kuva/Coda/Tenet): +60% of base damage of a chosen element, applied as base damage.
+  if (state.elemBonus) {
+    const eb: WeaponEntry = Object.assign({}, e);
+    const baseDmg = parseFloat(e.BaseDamage || '') || 0;
+    const cur = parseFloat(eb[state.elemBonus] || '') || 0;
+    eb[state.elemBonus] = String(cur + baseDmg * 0.6);
+    e = eb;
+  }
+  const inc = applyIncarnon(w, e, state.inc);
+  e = inc.e;
+  const m = calc(e, w.slot);
+  const base = S.prepare(e as unknown as Record<string, unknown>, m, w.slot);
+  const fam = familyFor(w), modelled = LIB[fam].mods.filter((x) => x.modeled !== false);
+  const lib = modelled.filter((x) => !disabled.has(x.name) && applicable(x, e) && (state.cond || !x.conditional));
+  const riven = rivenMod(state.rv);
+  const forced = state.forcedMods.filter(Boolean).map((name) => lib.find((x) => x.name === name) || null).filter((x): x is Mod => !!x);
+  const opts: BuildOpts = { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w, state.arc) };
+  return { w, e, m, base, fam, modelled, lib, fixed: (riven ? [riven] : []).concat(forced), opts, enemy: currentEnemy(state), goal: state.goal, T: state.T || 60 };
+}
+
+export function finish(ctx: BuildContext, chosen: Mod[], exh: ExhaustiveInfo | null = null): BuildResult {
+  const base = ctx.base, opts = ctx.opts, enemy = ctx.enemy, env = { T: ctx.T || 60 };
+  const built = F.evaluateBuild(base, chosen, enemy, env, ctx.goal, opts);
+  const stockOpts = Object.assign({}, opts, { arcane: null });
+  const stock = F.evaluateBuild(base, [], enemy, env, ctx.goal, stockOpts);
+  const noProcs = Object.assign({}, built.cfg); noProcs.lamT = {}; S.TYPES.forEach((k) => { noProcs.lamT[k] = 0; });
+  const evNone = F.engage(noProcs, enemy, env);
+  let evNoArc: any = null;
+  if (opts.arcane) evNoArc = F.evaluateBuild(base, chosen, enemy, env, ctx.goal, Object.assign({}, opts, { arcane: null })).ev;
+  const contrib: Record<string, number> = {};
+  S.TYPES.forEach((k) => {
+    if (built.cfg.lamT[k] > 1e-6) { const r0 = F.engage(without(built.cfg, k), enemy, env).rate; contrib[k] = r0 > 0 ? built.ev.rate / r0 - 1 : 0; }
+  });
+  const steady = S.evaluate(built.cfg, { armor: enemy.armor, T: 60, steps: 48, detail: true }).steady;
+  return { w: ctx.w, e: ctx.e, m: ctx.m, base, modelled: ctx.modelled, lib: ctx.lib, chosen: built.mods, built, stock,
+    evNone, evNoArc, contrib, steady, enemy, fam: ctx.fam, exh: exh || null, opts };
+}
+
+/* ---------- exhaustive search ---------- */
+export function binom(n: number, k: number) { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); }
+
+/* iterates every conflict-free combination of r mods from pool (at most MAX_ELEMENTS elementals) */
+export class Enumerator {
+  pool: Mod[];
+  r: number;
+  maxEl: number;
+  n: number;
+  chosen: Mod[] = [];
+  ptr: number[] = [0];
+  depth = 0;
+  ne = 0;
+  started = false;
+  constructor(pool: Mod[], r: number, maxEl = MAX_ELEMENTS) {
+    this.pool = pool; this.r = r; this.maxEl = maxEl; this.n = pool.length;
+  }
+  next(): Mod[] | null {
+    if (this.started) { this.depth = this.r - 1; const last = this.chosen.pop(); if (last && last.elem) this.ne--; this.ptr[this.depth]++; }
+    this.started = true;
+    while (this.depth >= 0) {
+      if (this.depth === this.r) return this.chosen;
+      let j = this.ptr[this.depth], maxJ = this.n - (this.r - this.depth), placed = false;
+      while (j <= maxJ) {
+        const mod = this.pool[j];
+        if (!conflicts(mod, this.chosen) && !(mod.elem && this.ne >= this.maxEl)) {
+          this.chosen.push(mod); if (mod.elem) this.ne++;
+          this.ptr[this.depth] = j; this.ptr[this.depth + 1] = j + 1; this.depth++; placed = true; break;
+        }
+        j++;
+      }
+      if (!placed) { this.depth--; if (this.depth < 0) return null; const m = this.chosen.pop(); if (m && m.elem) this.ne--; this.ptr[this.depth]++; }
+    }
+    return null;
+  }
+  fraction() {
+    const total = binom(this.n, this.r); let rank = 0, prev = -1;
+    for (let d = 0; d < this.chosen.length; d++) {
+      for (let j = prev + 1; j < this.ptr[d]; j++) rank += binom(this.n - 1 - j, this.r - 1 - d);
+      prev = this.ptr[d];
+    }
+    return total ? Math.min(1, rank / total) : 1;
+  }
+}
+
+export function startExhaustive(ctx: BuildContext, heurAll: Mod[], budget: BudgetKey, ui: ExhaustiveUi): ExhaustiveHandle {
+  const fixed = ctx.fixed || [], slotsFree = SLOT_COUNT - fixed.length, maxEl = MAX_ELEMENTS - elemCount(fixed);
+  const heurMods = heurAll.filter((m) => fixed.indexOf(m) < 0);
+  const base = ctx.base, lib = ctx.lib, goal = ctx.goal, enemy = ctx.enemy, size = Math.min(slotsFree, lib.length);
+  const combos = BUDGETS[budget].combos;
+  let K = lib.length;
+  while (K > Math.max(size, heurMods.length) && binom(K, size) > combos) K--;
+  function ev(mods: Mod[], env: any) { return F.evaluateBuild(base, fixed.concat(mods), enemy, env, goal, ctx.opts); }
+  const heurScore = ev(heurMods, {}).score;
+  let pool = heurMods.slice();
+  let rest = lib.filter((x) => pool.indexOf(x) < 0);
+  if (pool.length + rest.length > K) {
+    const ranked = rest.map((cand) => {
+      let bestSc: any = null;
+      if (heurMods.length < slotsFree && !conflicts(cand, heurMods)) bestSc = ev(heurMods.concat(cand), {}).score;
+      heurMods.forEach((x) => {
+        if (conflicts(cand, heurMods, x)) return;
+        const sc = ev(heurMods.map((y) => y === x ? cand : y), {}).score;
+        if (!bestSc || S.better(sc, bestSc)) bestSc = sc;
+      });
+      return { m: cand, s: bestSc || [-1, -1] };
+    }).sort((a, c) => S.better(a.s, c.s) ? -1 : S.better(c.s, a.s) ? 1 : 0);
+    rest = ranked.map((o) => o.m);
+  }
+  pool = pool.concat(rest.slice(0, Math.max(0, K - pool.length)));
+  const r = Math.min(size, pool.length), en = new Enumerator(pool, r, maxEl);
+  const scanEnv = { T: ctx.T || 60, coarse: true };
+  const top: Array<{ mods: Mod[]; score: any }> = [], TOP = 80;
+  let tested = 0, lastUi = 0, cancelled = false;
+  const t0 = performance.now();
+  const job: ExhaustiveHandle = { upper: binom(pool.length, r), cancel: () => { cancelled = true; }, start: () => { setTimeout(tick, 0); } };
+
+  function consider(combo: Mod[], sc: any) {
+    if (top.length >= TOP && !S.better(sc, top[top.length - 1].score)) return;
+    const item = { mods: combo.slice(), score: sc };
+    let i = top.length;
+    top.push(item);
+    while (i > 0 && S.better(item.score, top[i - 1].score)) { top[i] = top[i - 1]; i--; }
+    top[i] = item;
+    if (top.length > TOP) top.pop();
+  }
+  function done() {
+    let best = { mods: heurMods, score: heurScore }, improved = false;
+    top.forEach((t) => {
+      const e2 = ev(t.mods, {});
+      if (S.better(e2.score, best.score)) { best = { mods: t.mods, score: e2.score }; improved = true; }
+    });
+    ui.done(fixed.concat(best.mods), { complete: !cancelled && pool.length === lib.length, cancelled, tested, pool: pool.length, lib: lib.length, r,
+      seconds: (performance.now() - t0) / 1000, improved, gain: improved ? (best.score[0] / heurScore[0] - 1) * 100 : 0, fullSpace: binom(lib.length, size) });
+  }
+  function tick() {
+    if (cancelled) { done(); return; }
+    const stop = performance.now() + 30; let n = 0;
+    for (;;) {
+      const combo = en.next();
+      if (!combo) { done(); return; }
+      tested++;
+      consider(combo, ev(combo, scanEnv).score);
+      if ((++n & 15) === 0 && performance.now() > stop) break;
+    }
+    const now = performance.now();
+    if (now - lastUi > 150) {
+      lastUi = now;
+      const f = en.fraction(), el = (now - t0) / 1000;
+      ui.progress({ tested, fraction: f, elapsed: el, eta: f > 0.002 ? el * (1 - f) / f : null, pool: pool.length, lib: lib.length, r, upper: job.upper });
+    }
+    setTimeout(tick, 0);
+  }
+  return job;
+}
+
+export function rivenKey(state: BuildState) { return state.rv.on ? JSON.stringify([state.rv.el, state.rv.fac, state.rv.stats]) : ''; }
+export function cacheKey(state: BuildState) {
+  const c = state.custom;
+  return [rivenKey(state), state.w ? state.w.key : '', state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','),
+    [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
+}
+
+export function fxText(m: Mod, melee = false) {
+  const p: string[] = [];
+  const add = (v: unknown, label: string) => { if (v) p.push((Number(v) > 0 ? '+' : '−') + Math.abs(Math.round(Number(v) * 100)) + '% ' + label); };
+  add(m.dmg, 'damage'); add(m.elem, 'elemental');
+  add(m.impact, 'impact'); add(m.puncture, 'puncture'); add(m.slash, 'slash');
+  add(m.dmgPerStatus, 'direct damage per unique status type');
+  add(m.cc, 'crit chance'); add(m.cd, 'crit damage');
+  add(m.sc, 'status chance'); add(m.sdmg || m.statusDamage, 'status damage'); add(m.dur, 'status duration');
+  add(m.ms, 'multishot');
+  add(m.fr, melee ? 'attack speed' : 'fire rate');
+  add(m.mag, 'magazine'); add(m.rl, 'reload speed');
+  add(m.wpd, 'weak point damage'); add(m.wpcc, 'weak point crit chance');
+  if (m.fdmg && m.faction) p.push('×' + (1 + Number(m.fdmg)).toFixed(2) + ' damage to ' + m.faction);
+  if (m.forceProc) p.push(Math.round(m.forceProc.chance * 100) + '% chance on each ' + (m.forceProc.on === 'crit' ? 'critical hit' : 'hit') + ' to force a ' + m.forceProc.type + ' status');
+  if (m.procConvert) p.push(Math.round(m.procConvert.chance * 100) + '% of ' + m.procConvert.from + ' procs also proc ' + m.procConvert.to + (m.procConvert.slowChance ? ' (' + Math.round(m.procConvert.slowChance * 100) + '% below ' + m.procConvert.slowBelow + ' fire rate)' : ''));
+  (m.locks || []).forEach((l) => { p.push(l === 'fr' ? 'fire rate locked' : l === 'ms' ? 'multishot locked' : l + ' locked'); });
+  return p.join(' · ');
+}
+
+export { ARC, INC, LIB };

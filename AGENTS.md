@@ -3,18 +3,35 @@
 Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza conforme evoluciona el proyecto.
 
 ## Proyecto
-- App estática (HTML/CSS/JS) para optimizar builds de mods de armas de Warframe.
-- Motor: `sim.js` (modelo analítico + Monte Carlo), `build.js` (optimizador), `fight.js` (combate contra enemigo), `enemy.js` (escalado de enemigos).
-- Datos: `data/mods.js`, `data/primary_weapons.js`, `data/secondary_weapons.js`, `data/melee_weapons.js`, `data/enemies.js`, `data/arcanes.js`.
+- SPA local para consultar armas de Warframe y optimizar builds de mods contra un enemigo configurable.
+- Stack (tomado de `Diamond_Scorer` en lo que aplica): **React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + React Router 7**, con **Vitest** y **Playwright/axe-core**.
+- Sin backend: no hay Supabase, Dexie ni TanStack Query. Todo se calcula en el navegador.
+- Motores: `src/engines/sim.ts` (modelo analítico + Monte Carlo), `src/engines/fight.ts` (combate/engage), `src/engines/enemy.ts` (escalado). Lógica de build: `src/lib/build/model.ts` y `src/lib/build/state.ts`.
+- Datos: `src/data/*.json` (armas, mods, arcanos, enemigos, Incarnon) importados desde `src/data/index.ts`.
+- Páginas: `src/pages/` (`HomePage`, `WeaponsPage`, `WeaponDetailPage`, `BuildPage`).
 - Repo git en `warframe-autobuild/`. `warframe-autobuild.zip` se deja **sin trackear**.
+
+## Comandos
+```bash
+npm install
+npm run dev          # Vite en http://localhost:5176/
+npm run dev:clean    # limpia caché de Vite y arranca
+npm run typecheck
+npm test             # Vitest
+npm run test:e2e     # Playwright (chromium + mobile)
+npm run build
+npm run preview      # http://localhost:5177/
+npm run verify       # typecheck + test + e2e + build
+```
 
 ## Convenciones de trabajo
 - Verificar mods **uno por uno** cuando el usuario lo pida; reportar qué campos están modelados y cuáles no.
 - `modeled: false` marca mods/utilidades no puntuados por el autobuild.
 - `requiresTrigger` filtra mods por el trigger del arma (coincidencia por inclusión).
-- Commits locales para cambios de datos/código; `warframe-autobuild.zip` sin trackear.
-- Mantener `todo.md` actualizado con brechas de modelado y features.
-- Commits en español/inglés descriptivos, uno por cambio lógico.
+- Mantener `todo.md` actualizado con brechas de modelado y features; `tasks/todo.md` es el seguimiento de la migración.
+- Documentar decisiones de arquitectura en `docs/adr/` y vocabulario en `GLOSSARY.md`.
+- Commits locales en español/inglés descriptivos, uno por cambio lógico; no commitear `warframe-autobuild.zip`.
+- Las skills relevantes de `Diamond_Scorer` se leen antes de tocar código: `grill-with-docs`, `planning-and-task-breakdown`, `vercel-react-best-practices`, `web-design-guidelines`, `ui-ux-pro-max`, `codebase-design`, `verification-before-completion`, `humanizer` para prosa y `qa-checklist` adaptada.
 
 ## Estilo de trabajo del agente (preferencias del usuario)
 - Explicar en español, claro y directo, sin jerga innecesaria.
@@ -22,7 +39,6 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - Documentar lo hecho y lo pendiente.
 - Cuando el usuario pregunta "verifica", revisar código real antes de responder.
 - Si hay cambios manuales del usuario, revisarlos y documentarlos antes de tocar.
-- Preferir editar archivos existentes sobre crear nuevos.
 - Reportar errores de caché/navegador cuando el código está correcto pero no se ve.
 - **Al inicio de cada tarea, leer este AGENTS.md** para recordar convenciones, errores conocidos y soluciones.
 
@@ -30,24 +46,29 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - **PowerShell no soporta `&&`** como separador de comandos. Usar comandos separados o `;`.
 - **PowerShell no tiene `grep`, `head`, `sed`, `wc`**. Usar `Select-String`, `Select-Object`, `Get-Content`.
 - **Edit falla por indentación/espacios**: el `oldString` debe coincidir exactamente, incluyendo espacios. Si falla, acortar el match a una línea única o usar menos contexto.
-- **Edit falla por caracteres especiales** (×, acentos): reemplazar por ASCII equivalente (x) o buscar el substring exacto.
-- **Caché del navegador**: si el código está correcto pero no se ve, subir la versión del query string (`build.js?v=N`) en `build.html`.
-- **`git add -A` incluye `warframe-autobuild.zip`**: siempre hacer `git rm --cached warframe-autobuild.zip` antes de commitear, para dejarlo sin trackear.
+- **Edit falla por caracteres especiales** (×, acentos): reemplazar por ASCII equivalente o buscar el substring exacto.
+- **Caché del navegador**: Vite sirve el código nuevo en desarrollo; si no aparece, usar `npm run dev:clean` o recargar forzado. Los datos ya no llevan `?v=N`; los redirects de `public/*.html` se copian a `dist/`.
+- **`file://` ya no sirve**: la app usa módulos ES de Vite; ejecutar con `npm run dev` o `npm run preview` (o servir `dist/` con fallback de SPA).
 - **`evaluateBuild` argumentos**: firma es `(base, mods, enemy, env, goal, opts)` — 6 args. No cambiar el orden.
-- **Conditional arcanes (Cascadia Overcharge)**: counted as always active (external condition assumed present). **MULTIPLICATIVE**, not additive: base crit chance × `bonus` (3.00 = ×300%). `arcCondCrit` multiplies cc and ccWp in `sim.js` (was added before). Handle kind `conditionalCrit` in `currentArcane` and `arcaneInfo`.
-- **Arcanes max rank only, no rank dropdown**: `data/arcanes.js` stores only rank 5 per arcane. `currentArcane` uses `a.ranks[Math.min(state.arcRank, a.ranks.length - 1)]` so it always picks the single max-rank entry. The rank selector dropdown was removed from `arcaneCard` (redundant). **Bug**: `a` is scoped inside `opts.map` callback; to reference the selected arcane outside that scope, look it up with `opts.filter(x => x.name === cur.name)[0]`.
-- **Manual Simular button**: `state.simPending` gates `render()`. UI changes call `changed()` (paint + sync + set `simPending=true`) only. The floating "Simular" button calls `renderIfPending()` which renders if pending. The button shows a `pending` pulse class while changes are unsimulated.
-- **`TotalDamage` / `AvgShotDmg`**: en el dataset, `TotalDamage` es el daño **total por disparo** (ya incluye multishot); `BaseDamage` es por perdigón. Si se modifica un ataque (p. ej. evoluciones Incarnon), **no** dejar `AvgShotDmg` vacío: el fallback de `W.calc` es `TotalDamage × Multishot × critEff` y multiplica el multishot dos veces. Recalcular `AvgShotDmg = TotalDamage × critEff` y limpiar `BaseDps`/`BurstDps`/`SustainedDps`/`LifetimeDmg`. Si el daño plano se reparte proporcionalmente, escalar también los campos de tipo (`Impact`, `Puncture`, `Slash`, elementos…) para que sumen el nuevo `BaseDamage`; así el entry queda consistente aunque `S.prepare` ya normalice por shares.
-- **Recarga de evoluciones Incarnon**: *Rapid Reinforcement* debe sumarse de forma aditiva a los mods (`+60%` + `+60%` = `+120%`), no multiplicarse. Se pasa como `opts.evoRl` y `sim.js` hace `b.rl += opts.evoRl`.
-- **Estado >100%**: `configure()` usa `p = Math.max(0, sc)` (sin clamp) y `lam = h * p`. Las simulaciones de `sim.js` y `fight.js` deben tirar `floor(p) + Bernoulli(frac(p))` procs por golpe; no usar `rand() < cfg.p` como un único proc cuando `p > 1`.
+- **Manual Simular button**: `BuildPage` mantiene `pending`; los controles solo actualizan estado/URL y el botón flotante `#simBtn` ejecuta la build. El resultado mostrado usa el último snapshot calculado; no recalcular en cada cambio de control.
+- **`TotalDamage` / `AvgShotDmg`**: `TotalDamage` es el daño **total por disparo** (incluye multishot); `BaseDamage` es por perdigón. Al modificar un ataque (p. ej. evoluciones Incarnon), recalcular `AvgShotDmg = TotalDamage × critEff` y limpiar derivados; si el daño plano se reparte proporcionalmente, escalar los tipos (`Impact`, `Puncture`, `Slash`, elementos…) para que sumen el nuevo `BaseDamage`.
+- **Recarga de evoluciones Incarnon**: *Rapid Reinforcement* se suma de forma aditiva a los mods (`opts.evoRl`; `sim.configure` hace `b.rl += opts.evoRl`).
+- **Estado >100%**: `configure()` usa `p = Math.max(0, sc)` y `lam = h * p`; `sim.ts`/`fight.ts` tiran `floor(p) + Bernoulli(frac(p))` procs por golpe.
+- **E2E y switches**: el `<input>` de los switches está oculto; en Playwright hacer clic en el texto de la etiqueta (p. ej. `getByText('Advanced stats').click()`) en vez de `check()` directo. El tema inicial depende de `colorScheme`; el proyecto Playwright fija `dark` para tests.
+- **A11y**: `npm run test:e2e` incluye axe en `/`, `/weapons`, `/detail` y `/build`; no introducir contraste bajo en botones/pills ni quitar labels.
+- **Chunk grande**: los JSON de armas van en el chunk principal (~200 KB gzip); es aceptable para herramienta local, no añadir warnings de build sin medición.
 
 ## Estado actual (resumen)
-- Motor soporta: daño de estado (`sdmg`), duración de estado (`dur`), bono de facción (`fdmg`), punto débil (`wpd`/`wpcc`), locks (`locks`), procs forzados (`forceProc`), conversión de procs (`procConvert`), arcanes, bonus de set Vigilante, evoluciones Incarnon Genesis (Strun Wraith), estado por encima de 100%, enemigos con escalado, TTK.
-- Mods verificados/modelados: Pistol Elementalist, Galvanized Shot, Semi-Pistol Cannonade, Quickdraw/Primed Quickdraw, Accelerated Isotope, Magnetic Might, Merciless Gunfight, Air Recon, Ice Storm, Hemorrhage, Primed Steady Hands, Primed Convulsion, etc.
-- Pendiente: ~23 mods con `verified: false`, munición máxima (no modelada), más arcanes, sets con bonus de daño (Gladiator), PvP mods, topes de armadura por unidad.
+- Migración completa a React 19 + TypeScript + Vite + Tailwind 4 + React Router 7; archivos vanilla retirados. Redirects en `public/build.html`, `public/weapons.html` y `public/detail.html` conservan la query.
+- Páginas: Home, Weapon table, Weapon detail, Build. Build conserva optimizador, búsqueda exhaustiva, Riven, mods forzados, arcanos, sets, Incarnon (Strun Wraith), gráfica y stats de simulación.
+- Motor portado a `src/engines/` con fixture de paridad con la versión vanilla (`src/engines/__fixtures__/engine-parity.json`) y pruebas Vitest.
+- Datos convertidos a `src/data/*.json`: 200 primarias, 156 secundarias, 261 melee; 6 arcanos; mods y sets.
+- Estado >100% y daño plano de EVO2 modelados; detectado y corregido bug de `AvgShotDmg`/multishot doble.
+- Pendiente de modelado: resto de Incarnon Genesis fuera de Strun Wraith (incluye carga/transformación/AoE), ~23 mods `verified: false`, munición máxima, más arcanos, Gladiator y topes de armadura por unidad.
+- Verificación actual: 17 tests Vitest; E2E Chromium y móvil (smoke + axe) pasan; `npm run build` genera `dist/`.
 
 ## Historial de cambios recientes
-- feat: model status damage (sdmg) + Pistol Elementalist.
+- feat: migración completa a React 19 + TypeScript + Vite + Tailwind 4 + React Router 7; datos a JSON, motores a `src/engines/`, lógica de build a `src/lib/build/`, páginas React y E2E Playwright/axe. Redirects legacy y documentación (`README`, `docs/model.md`, `GLOSSARY`, ADR).
 - fix: Semi-Pistol Cannonade locks fire rate.
 - fix: Galvanized Shot per-unique-type bonus.
 - fix: include Puncture crit bonus in forced-proc crit chance.

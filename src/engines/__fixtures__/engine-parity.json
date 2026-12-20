@@ -1,0 +1,4258 @@
+{
+  "source": "Vanilla Warframe Autobuild engines (parity checked 2026-12-20)",
+  "counts": {
+    "primary": 200,
+    "secondary": 156,
+    "melee": 261,
+    "all": 617
+  },
+  "weapons": [
+    {
+      "name": "Strun Wraith",
+      "key": "Primary|Strun Wraith",
+      "m": {
+        "total": 400,
+        "cc": 0.18,
+        "cm": 2.2,
+        "sc": 0.12,
+        "ms": 10,
+        "rate": 2.5,
+        "reload": 5,
+        "mag": 10,
+        "critEff": 1.216,
+        "expDmg": 486.4,
+        "baseShot": 400,
+        "baseDps": 1000,
+        "expDps": 1216,
+        "critBonus": 216,
+        "procs": 28,
+        "procsShot": 11.2,
+        "crits": 4.5,
+        "burst": 1216,
+        "sustained": 540.44444444444,
+        "magDmg": 4864,
+        "lifetime": 63232
+      }
+    },
+    {
+      "name": "Soma Prime",
+      "key": "Primary|Soma Prime",
+      "m": {
+        "total": 12,
+        "cc": 0.3,
+        "cm": 3,
+        "sc": 0.1,
+        "ms": 1,
+        "rate": 15,
+        "reload": 3,
+        "mag": 200,
+        "critEff": 1.6,
+        "expDmg": 19.2,
+        "baseShot": 11.999999999999998,
+        "baseDps": 179.99999999999997,
+        "expDps": 288,
+        "critBonus": 108.00000000000003,
+        "procs": 1.5,
+        "procsShot": 0.1,
+        "crits": 4.5,
+        "burst": 288,
+        "sustained": 235.10204081633,
+        "magDmg": 3840,
+        "lifetime": 19200
+      }
+    },
+    {
+      "name": "Lex Prime",
+      "key": "Secondary|Lex Prime",
+      "m": {
+        "total": 180,
+        "cc": 0.25,
+        "cm": 2,
+        "sc": 0.25,
+        "ms": 1,
+        "rate": 2.08,
+        "reload": 2.35,
+        "mag": 8,
+        "critEff": 1.25,
+        "expDmg": 225,
+        "baseShot": 180,
+        "baseDps": 374.40000000000003,
+        "expDps": 468,
+        "critBonus": 93.59999999999997,
+        "procs": 0.52,
+        "procsShot": 0.25,
+        "crits": 0.52,
+        "burst": 468,
+        "sustained": 290.50279329609,
+        "magDmg": 1800,
+        "lifetime": 49050
+      }
+    },
+    {
+      "name": "Skana Prime",
+      "key": "Melee|Skana Prime",
+      "m": {
+        "total": 210,
+        "cc": 0.26,
+        "cm": 2.6,
+        "sc": 0.26,
+        "ms": 1,
+        "rate": 1,
+        "reload": null,
+        "mag": null,
+        "critEff": 1.416,
+        "expDmg": 297.36,
+        "baseShot": 210.00000000000003,
+        "baseDps": 210.00000000000003,
+        "expDps": 297.36,
+        "critBonus": 87.35999999999999,
+        "procs": 0.26,
+        "procsShot": 0.26,
+        "crits": 0.26,
+        "burst": null,
+        "sustained": null,
+        "magDmg": null,
+        "lifetime": null
+      }
+    }
+  ],
+  "enemyCases": [
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.16666666666666666,
+        "pool": 300,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 500,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 330,
+        "shield": 0,
+        "armor": 500,
+        "overguard": 12,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.16666666666666666,
+        "pool": 342,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 500,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 211175.42273704673,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.9,
+        "pool": 211175.42273704673,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 19849.67771612432,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.9,
+        "pool": 19849.67771612432,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 95278.45303739673,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.9,
+        "pool": 217729.9127426208,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 300471.48017275543,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.9,
+        "pool": 300471.48017275543,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 114455.82700578823,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.9,
+        "pool": 114455.82700578823,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 686734.9620347294,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.9,
+        "pool": 968599.6854643016,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 419676.22558325675,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.9,
+        "pool": 419676.22558325675,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 50,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 50,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 237.5,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 12,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 249.5,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 37077.1093983365,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 37077.1093983365,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 4308.606651410526,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 4308.606651410526,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 98236.23165216,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 220687.69135738406,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 51724.46093122056,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 51724.46093122056,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 19746.69407424507,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 19746.69407424507,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 562780.7811159845,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 844645.5045455566,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 71394.34458312753,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 71394.34458312753,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0,
+        "pool": 210,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 247.5,
+        "shield": 132,
+        "armor": 0,
+        "overguard": 12,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0,
+        "pool": 391.5,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 66738.7969170057,
+        "shield": 15478.932768808223,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0,
+        "pool": 82217.72968581393,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 7755.491972538947,
+        "shield": 3134.409585225054,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0,
+        "pool": 10889.901557764002,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 102372.4940375141,
+        "shield": 15045.166009080258,
+        "armor": 0,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0,
+        "pool": 239869.11975181842,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 93104.02967619701,
+        "shield": 21792.606162863794,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0,
+        "pool": 114896.63583906081,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 35544.04933364113,
+        "shield": 8308.246910452975,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0,
+        "pool": 43852.296244094105,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 586476.8140050786,
+        "shield": 49849.48146271785,
+        "armor": 0,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0,
+        "pool": 918191.0188973686,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Grineer",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Grineer",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 128509.82024962956,
+        "shield": 30387.821762233612,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Impact": 1.5,
+          "Corrosive": 1.5
+        },
+        "dr": 0,
+        "pool": 158897.64201186318,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.16666666666666666,
+        "pool": 300,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 500,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 330,
+        "shield": 0,
+        "armor": 500,
+        "overguard": 12,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.16666666666666666,
+        "pool": 342,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 500,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 122470.33463294338,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.9,
+        "pool": 122470.33463294338,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 19849.67771612432,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.9,
+        "pool": 19849.67771612432,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 95278.45303739673,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.9,
+        "pool": 217729.9127426208,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 160231.93242219536,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.9,
+        "pool": 160231.93242219536,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 61749.180679573576,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.9,
+        "pool": 61749.180679573576,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 370495.0840774415,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.9,
+        "pool": 652359.8075070137,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 206716.20509190415,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.9,
+        "pool": 206716.20509190415,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 50,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 50,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 237.5,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 12,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 249.5,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 21237.820995302554,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 21237.820995302554,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 4308.606651410526,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 4308.606651410526,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 98236.23165216,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 220687.69135738406,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 27371.74855714706,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 27371.74855714706,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 10566.196790835555,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 10566.196790835555,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 301136.6085388133,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 583001.3319683855,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 34995.31788101705,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 34995.31788101705,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0,
+        "pool": 210,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 247.5,
+        "shield": 132,
+        "armor": 0,
+        "overguard": 12,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0,
+        "pool": 391.5,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 38228.0777915446,
+        "shield": 20167.867288955465,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0,
+        "pool": 58395.94508050007,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 7755.491972538947,
+        "shield": 3259.863600501232,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0,
+        "pool": 11015.355573040179,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 102372.4940375141,
+        "shield": 15647.345282405915,
+        "armor": 0,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0,
+        "pool": 240471.29902514408,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 49269.147402864706,
+        "shield": 28562.662010081956,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0,
+        "pool": 77831.80941294666,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 19019.154223504,
+        "shield": 10880.508767905394,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0,
+        "pool": 29899.662991409394,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 313816.044687816,
+        "shield": 65283.052607432364,
+        "armor": 0,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0,
+        "pool": 660963.8207248205,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Corpus",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Corpus",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 62991.57218583069,
+        "shield": 40043.192856686546,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Puncture": 1.5,
+          "Magnetic": 1.5
+        },
+        "dr": 0,
+        "pool": 103034.76504251725,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.16666666666666666,
+        "pool": 300,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 500,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 330,
+        "shield": 0,
+        "armor": 500,
+        "overguard": 12,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.16666666666666666,
+        "pool": 342,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 500,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 316385.9665268511,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.9,
+        "pool": 316385.9665268511,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 29624.516574186477,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.9,
+        "pool": 29624.516574186477,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 142197.6795560951,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.9,
+        "pool": 264649.1392613192,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 450329.13284748106,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.9,
+        "pool": 450329.13284748106,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 171532.564596865,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.9,
+        "pool": 171532.564596865,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 1029195.3875811901,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.9,
+        "pool": 1311060.1110107622,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 629135.0230428325,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.9,
+        "pool": 629135.0230428325,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 50,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 50,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 237.5,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 12,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 249.5,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 55552.78345620719,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 55552.78345620719,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 6437.909977115788,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 6437.909977115788,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 146784.34747823997,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 269235.80718346406,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 77523.65987410904,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 77523.65987410904,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 29594.83821699128,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 29594.83821699128,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 843452.8891842515,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 1125317.6126138237,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 107028.2827337656,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 107028.2827337656,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0,
+        "pool": 210,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 247.5,
+        "shield": 132,
+        "armor": 0,
+        "overguard": 12,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0,
+        "pool": 391.5,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 99995.01022117294,
+        "shield": 20167.867288955465,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0,
+        "pool": 120162.8775101284,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 11588.237958808419,
+        "shield": 3259.863600501232,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0,
+        "pool": 14848.10155930965,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 152964.74105627113,
+        "shield": 15647.345282405915,
+        "armor": 0,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0,
+        "pool": 291063.5460439011,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 139542.58777339628,
+        "shield": 28562.662010081956,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0,
+        "pool": 168105.24978347824,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 53270.70879058431,
+        "shield": 10880.508767905394,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0,
+        "pool": 64151.217558489705,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 878966.695044641,
+        "shield": 65283.052607432364,
+        "armor": 0,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0,
+        "pool": 1226114.4710816455,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "Infested",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Infested",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 192650.90892077808,
+        "shield": 40043.192856686546,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Slash": 1.5,
+          "Heat": 1.5
+        },
+        "dr": 0,
+        "pool": 232694.10177746462,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.16666666666666666,
+        "pool": 300,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 500,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 330,
+        "shield": 0,
+        "armor": 500,
+        "overguard": 12,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.16666666666666666,
+        "pool": 342,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 500,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 78380.42426091719,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.9,
+        "pool": 78380.42426091719,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 12467.999999999998,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.9,
+        "pool": 12467.999999999998,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 59846.399999999994,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.9,
+        "pool": 182297.85970522405,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 99995.83256499993,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.9,
+        "pool": 99995.83256499993,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 38670.2517717463,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.9,
+        "pool": 38670.2517717463,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 232021.51063047777,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.9,
+        "pool": 513886.2340600499,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Custom",
+        "health": 300,
+        "shield": 0,
+        "armor": 500,
+        "baseLevel": 8
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Custom",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 125977.05531321895,
+        "shield": 0,
+        "armor": 2700,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.9,
+        "pool": 125977.05531321895,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 2700,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 50,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 50,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 237.5,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 12,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 249.5,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 13541.499999999998,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 13541.499999999998,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 2660.75,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 2660.75,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 60665.1,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 183116.55970522406,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 17042.562793662095,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 17042.562793662095,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 6600.770136739649,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 6600.770136739649,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 188121.94889708,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 469986.6723266521,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Butcher-like",
+        "health": 50,
+        "shield": 0,
+        "armor": 5,
+        "baseLevel": 1,
+        "armorCap": 360
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Butcher-like",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 21295.87990383253,
+        "shield": 0,
+        "armor": 200,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0.06666666666666667,
+        "pool": 21295.87990383253,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 360,
+        "armorUncapped": 200,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": false,
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0,
+        "pool": 210,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 1,
+        "eximus": true,
+        "health": 247.5,
+        "shield": 132,
+        "armor": 0,
+        "overguard": 12,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0,
+        "pool": 391.5,
+        "steelPath": false,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 1,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 101,
+        "eximus": false,
+        "health": 24374.699999999997,
+        "shield": 20167.867288955465,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0,
+        "pool": 44542.56728895546,
+        "steelPath": true,
+        "inputLevel": 1,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": false,
+        "health": 4789.349999999999,
+        "shield": 3259.863600501232,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0,
+        "pool": 8049.213600501232,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 60,
+        "eximus": true,
+        "health": 63219.42,
+        "shield": 15647.345282405915,
+        "armor": 0,
+        "overguard": 122451.45970522406,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0,
+        "pool": 201318.22498762998,
+        "steelPath": false,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 60,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 160,
+        "eximus": false,
+        "health": 30676.613028591768,
+        "shield": 28562.662010081956,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0,
+        "pool": 59239.275038673724,
+        "steelPath": true,
+        "inputLevel": 60,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": false,
+        "health": 11881.38624613137,
+        "shield": 10880.508767905394,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0,
+        "pool": 22761.895014036763,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": true,
+      "steelPath": false,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 150,
+        "eximus": true,
+        "health": 196042.87306116757,
+        "shield": 65283.052607432364,
+        "armor": 0,
+        "overguard": 281864.7234295721,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0,
+        "pool": 543190.6490981721,
+        "steelPath": false,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    },
+    {
+      "subject": "The Murmur",
+      "def": {
+        "name": "Shield unit",
+        "health": 90,
+        "shield": 120,
+        "armor": 0,
+        "baseLevel": 1
+      },
+      "level": 150,
+      "eximus": false,
+      "steelPath": true,
+      "expected": {
+        "name": "Shield unit",
+        "faction": "",
+        "bonusGroup": "Murmur",
+        "weakMult": 3,
+        "level": 250,
+        "eximus": false,
+        "health": 38332.583826898546,
+        "shield": 40043.192856686546,
+        "armor": 0,
+        "overguard": 0,
+        "mods": {
+          "Electricity": 1.5,
+          "Radiation": 1.5,
+          "Viral": 0.5
+        },
+        "dr": 0,
+        "pool": 78375.77668358509,
+        "steelPath": true,
+        "inputLevel": 150,
+        "armorCap": 0,
+        "armorUncapped": 0,
+        "armorCapped": false
+      }
+    }
+  ],
+  "enemy": {
+    "name": "Test",
+    "faction": "",
+    "bonusGroup": "Grineer",
+    "weakMult": 3,
+    "level": 60,
+    "eximus": false,
+    "health": 19849.67771612432,
+    "shield": 0,
+    "armor": 2700,
+    "overguard": 0,
+    "mods": {
+      "Impact": 1.5,
+      "Corrosive": 1.5
+    },
+    "dr": 0.9,
+    "pool": 19849.67771612432,
+    "steelPath": false,
+    "inputLevel": 60,
+    "armorCap": 0,
+    "armorUncapped": 2700,
+    "armorCapped": false
+  },
+  "engineCases": [
+    {
+      "name": "Strun Wraith",
+      "mods": [
+        "Hell’s Chamber",
+        "Primed Point Blank",
+        "Frigid Blast",
+        "Scattering Inferno",
+        "Shotgun Barrage",
+        "Ravage",
+        "Blunderbuss"
+      ],
+      "arcane": {
+        "kind": "flareStacks",
+        "per": 0.12,
+        "max": 40,
+        "dur": 10
+      },
+      "opts": {},
+      "expected": {
+        "lam": 8.174222222222223,
+        "rate": 4.75,
+        "baseCritEff": 1.86184,
+        "ttk": 11.405472495218016,
+        "engageRate": 0.08767720937639989,
+        "dps": 1724.3560913039873,
+        "direct": 1126.2521074925362,
+        "dot": 598.1039838114513
+      }
+    },
+    {
+      "name": "Strun Wraith",
+      "mods": [
+        "Hell’s Chamber",
+        "Vigilante Armaments",
+        "Vigilante Fervor",
+        "Hunter Munitions"
+      ],
+      "arcane": null,
+      "opts": {
+        "evoRl": 0.6
+      },
+      "expected": {
+        "lam": 11.849846153846155,
+        "rate": 3.625,
+        "baseCritEff": 1.2376,
+        "ttk": 18.20283402688418,
+        "engageRate": 0.05493650046597564,
+        "dps": 1148.9152884176583,
+        "direct": 285.8533412161584,
+        "dot": 863.0619472015
+      }
+    },
+    {
+      "name": "Soma Prime",
+      "mods": [
+        "Serration",
+        "Split Chamber",
+        "Point Strike",
+        "Vital Sense",
+        "Hellfire",
+        "Cryo Rounds",
+        "Speed Trigger"
+      ],
+      "arcane": null,
+      "opts": {},
+      "expected": {
+        "lam": 3.352941176470588,
+        "rate": 24,
+        "baseCritEff": 5.2,
+        "ttk": 13.753548790693554,
+        "engageRate": 0.07270850710739164,
+        "dps": 1539.5789851693241,
+        "direct": 1123.9727354872532,
+        "dot": 415.606249682071
+      }
+    },
+    {
+      "name": "Lex Prime",
+      "mods": [
+        "Hornet Strike",
+        "Barrel Diffusion",
+        "Pistol Gambit",
+        "Target Cracker",
+        "Heated Charge"
+      ],
+      "arcane": null,
+      "opts": {},
+      "expected": {
+        "lam": 0.7101179391682185,
+        "rate": 2.08,
+        "baseCritEff": 2.21,
+        "ttk": 10.014434507876897,
+        "engageRate": 0.09985586297593195,
+        "dps": 2483.354655830702,
+        "direct": 1885.4961503226095,
+        "dot": 597.8585055080923
+      }
+    },
+    {
+      "name": "Skana Prime",
+      "mods": [
+        "Pressure Point",
+        "True Steel",
+        "Organ Shatter",
+        "Fury"
+      ],
+      "arcane": null,
+      "opts": {},
+      "expected": {
+        "lam": 0.338,
+        "rate": 1.3,
+        "baseCritEff": 3.25368,
+        "ttk": 23.50345551838407,
+        "engageRate": 0.042546935246088144,
+        "dps": 908.8260479525669,
+        "direct": 198.83560130711882,
+        "dot": 709.9904466454481
+      }
+    }
+  ],
+  "fightSim": {
+    "name": "Strun Wraith",
+    "mods": [
+      "Hell’s Chamber",
+      "Primed Point Blank",
+      "Frigid Blast",
+      "Scattering Inferno",
+      "Shotgun Barrage",
+      "Ravage"
+    ],
+    "opts": {
+      "reload": true,
+      "weakRate": 0.25
+    },
+    "T": 12,
+    "runs": 4,
+    "seed": 12345,
+    "expected": {
+      "mean": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.5,
+        1,
+        1,
+        1,
+        1
+      ],
+      "kills": 1,
+      "procs": {
+        "Impact": 3.9791666666666665,
+        "Puncture": 1.1666666666666667,
+        "Slash": 1.375,
+        "Blast": 3.125
+      }
+    }
+  }
+}

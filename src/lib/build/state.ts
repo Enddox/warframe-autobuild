@@ -1,0 +1,102 @@
+import { ENEMIES_DATA } from '../../data';
+import { findFromParams, type Weapon } from '../catalog';
+import { BUDGETS, GOALS, RV_FIELDS, TIMES } from './model';
+import type { BudgetKey, BuildState, Goal, RivenState } from './types';
+
+const ED = ENEMIES_DATA;
+
+function intParam(params: URLSearchParams, k: string, d: number, lo: number, hi: number) {
+  const v = parseInt(params.get(k) || '', 10);
+  return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+}
+
+function incParam(params: URLSearchParams, i: number) {
+  const a = (params.get('inc') || '').split(',');
+  const n = parseInt(a[i] || '', 10);
+  return isFinite(n) ? n : -1;
+}
+
+export function parseBuildState(params: URLSearchParams): BuildState {
+  const legacy = ED.enemies.find((e) => e.name === params.get('enemy')) || null;
+  const tRaw = intParam(params, 'time', 60, 1, 9999);
+  const weakRaw = intParam(params, 'weak', 0, 0, 100);
+  const w = findFromParams(params);
+  const ai = parseInt(params.get('attack') || '', 10);
+  const idx = w ? (isNaN(ai) ? w.mainIdx : Math.min(Math.max(ai, 0), w.entries.length - 1)) : 0;
+  const rv: RivenState = {
+    on: params.get('rv') === '1',
+    el: ['Heat', 'Cold', 'Electricity', 'Toxin'].includes(params.get('rvel') || '') ? (params.get('rvel') || '') : '',
+    fac: ['Grineer', 'Corpus', 'Infested'].includes(params.get('rvfac') || '') ? (params.get('rvfac') || '') : '',
+    stats: {},
+  };
+  RV_FIELDS.forEach(([key, param]) => {
+    const v = params.get(param);
+    rv.stats[key] = v !== null && isFinite(parseFloat(v)) ? String(v) : '';
+  });
+  const faction = params.get('cf');
+  return {
+    w, idx,
+    goal: (GOALS[params.get('goal') as Goal] ? params.get('goal') : 'dps') as Goal,
+    inc: [incParam(params, 0), incParam(params, 1), incParam(params, 2)],
+    T: TIMES.includes(tRaw) ? tRaw : 60,
+    reload: params.get('reload') !== '0',
+    autoArc: params.get('autoarc') === '1',
+    autoElem: params.get('autoelem') === '1',
+    elemBonus: params.get('elembonus') || '',
+    seed: 1,
+    exilus: params.get('exilus') || '',
+    arc: params.get('arc') || '',
+    weak: [0, 25, 50, 100].includes(weakRaw) ? weakRaw : 0,
+    cond: params.get('cond') !== '0',
+    exh: params.get('exh') === '1',
+    budget: (BUDGETS[params.get('budget') as BudgetKey] ? params.get('budget') : 'fast') as BudgetKey,
+    level: intParam(params, 'level', 60, 1, 9999),
+    eximus: params.get('eximus') === '1',
+    sp: params.get('sp') === '1',
+    custom: {
+      faction: faction && ED.factions[faction] ? faction : (legacy ? legacy.faction : 'Grineer'),
+      health: intParam(params, 'ch', legacy ? legacy.health : 300, 1, 1e9),
+      shield: intParam(params, 'cs', legacy ? legacy.shield : 0, 0, 1e9),
+      armor: intParam(params, 'ca', legacy ? legacy.armor : 500, 0, 1e9),
+      cap: intParam(params, 'cc', legacy ? (legacy.armorCap || 0) : 0, 0, 1e9),
+      base: intParam(params, 'cb', legacy ? legacy.baseLevel : 8, 1, 9999),
+    },
+    rv,
+    forcedMods: (params.get('fm') || '').split(',').filter(Boolean).slice(0, 8),
+  };
+}
+
+export function buildParams(state: BuildState) {
+  if (!state.w) return new URLSearchParams();
+  const p = new URLSearchParams({ weapon: state.w.name, slot: state.w.slot, goal: state.goal, time: String(state.T), level: String(state.level) });
+  if (state.eximus) p.set('eximus', '1');
+  if (state.sp) p.set('sp', '1');
+  const c = state.custom;
+  p.set('cf', c.faction); p.set('ch', String(c.health)); p.set('cs', String(c.shield)); p.set('ca', String(c.armor));
+  if (c.cap) p.set('cc', String(c.cap));
+  p.set('cb', String(c.base));
+  if (!state.reload) p.set('reload', '0');
+  if (state.weak) p.set('weak', String(state.weak));
+  if (state.exilus) p.set('exilus', state.exilus);
+  if (state.rv.on) {
+    p.set('rv', '1');
+    if (state.rv.el) p.set('rvel', state.rv.el);
+    if (state.rv.fac) p.set('rvfac', state.rv.fac);
+    RV_FIELDS.forEach(([key, param]) => { if (state.rv.stats[key] !== '') p.set(param, state.rv.stats[key]); });
+  }
+  if (state.arc) p.set('arc', state.arc);
+  if (state.autoArc) p.set('autoarc', '1');
+  if (state.inc.some((v) => v >= 0)) p.set('inc', state.inc.join(','));
+  if (state.forcedMods.length) p.set('fm', state.forcedMods.join(','));
+  if (state.elemBonus) p.set('elembonus', state.elemBonus);
+  if (state.autoElem) p.set('autoelem', '1');
+  if (!state.cond) p.set('cond', '0');
+  if (state.exh) { p.set('exh', '1'); p.set('budget', state.budget); }
+  if (state.idx !== state.w.mainIdx) p.set('attack', String(state.idx));
+  return p;
+}
+
+export function setWeapon(state: BuildState, w: Weapon, idx = w.mainIdx): BuildState {
+  const inc: [number, number, number] = state.w && state.w.name !== w.name ? [-1, -1, -1] : state.inc;
+  return { ...state, w, idx, inc };
+}

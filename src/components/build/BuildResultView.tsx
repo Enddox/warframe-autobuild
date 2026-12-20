@@ -1,0 +1,525 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import * as F from '../../engines/fight';
+import * as S from '../../engines/sim';
+import { ENEMIES_DATA, MODS_DATA } from '../../data';
+import { fmt, pct } from '../../lib/format';
+import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, setSummary } from '../../lib/build/model';
+import type { BuildResult, BuildState, ExhaustiveInfo } from '../../lib/build/types';
+import type { Mod } from '../../types/warframe';
+import { WeaponBadges } from '../WeaponBadges';
+import { FightChart } from './FightChart';
+
+export interface BuildSnapshot {
+  state: BuildState;
+  result: BuildResult;
+  loadMs: number;
+}
+
+interface Props {
+  snapshot: BuildSnapshot;
+  liveState: BuildState;
+  onArcChange: (value: string) => void;
+  onAutoArcChange: (checked: boolean) => void;
+  onElemChange: (value: string) => void;
+  onAutoElemChange: (checked: boolean) => void;
+  onExilusChange: (value: string) => void;
+  onToggleOwned: (name: string, owned: boolean) => void;
+  onEnableAll: () => void;
+}
+
+const STATUS_TEXT: Record<string, string> = {
+  Slash: 'Bleed: 35% of base damage per tick × 6, true damage (ignores armor and weaknesses)',
+  Heat: 'Burn: 50% per tick × 6, strips 50% armor while active',
+  Toxin: 'Poison: 50% per tick × 6, skips shields',
+  Electricity: 'Shock: 50% per tick × 6',
+  Gas: 'Gas cloud: 50% per tick × 6, max 10 stacks',
+  Blast: 'Detonates for 30% of base damage after 1.5 s',
+  Viral: 'Raises health damage taken (+100%, +25% per stack, max +325%)',
+  Corrosive: 'Strips armor (26%, +6% per stack, max 80%)',
+  Cold: 'Raises crit multiplier taken (+0.1, +0.05 per stack, max +0.5; freeze at 10)',
+  Puncture: 'Raises your crit chance (+5% per stack, max +25%)',
+  Magnetic: 'Raises damage to shields and Overguard (+100%, +25% per stack, max +325%)',
+};
+
+function fmtTtk(s: number, capped?: boolean) {
+  if (!isFinite(s)) return '∞';
+  const v = s >= 600 ? fmt(s / 60, 0) + ' min' : s >= 100 ? fmt(s, 0) + ' s' : fmt(s, 1) + ' s';
+  return (capped ? '~' : '') + v;
+}
+
+function effectNow(k: string, R: BuildResult) {
+  const st = R.steady ? R.steady.state : null;
+  if (!st) return STATUS_TEXT[k] || 'No solo damage effect modelled';
+  if (k === 'Viral') return 'Health damage ×' + fmt(st.viralE, 2) + ' on average';
+  if (k === 'Corrosive') return 'Armor −' + fmt(st.eCorr * 100, 0) + '% on average';
+  if (k === 'Heat') return 'Burns 50%/tick ×6; armor −50% for ' + fmt(st.pHeat * 100, 0) + '% of the time';
+  if (k === 'Cold') return 'Crit multiplier +' + fmt(st.eCold, 2) + ' on average';
+  if (k === 'Puncture') return 'Crit chance +' + fmt(st.ePun * 100, 0) + '% on average';
+  if (k === 'Magnetic') return 'Shield/Overguard damage ×' + fmt(S.expMin(R.built.cfg.lamT.Magnetic * 6, 10, S.curves.viralMult), 2) + ' on average';
+  return STATUS_TEXT[k] || 'No solo damage effect modelled';
+}
+
+function CompareRow({ label, a, b, f, lower = false }: { label: string; a: number; b: number; f: (v: number) => string; lower?: boolean }) {
+  let d: ReactNode = <span className="muted">—</span>;
+  if (a > 0 && isFinite(a) && isFinite(b)) {
+    const ch = b / a - 1;
+    if (Math.abs(ch) > 0.0005) d = <span className={(lower ? ch < 0 : ch > 0) ? 'up' : 'down'}>{(ch > 0 ? '+' : '') + fmt(ch * 100, 0)}%</span>;
+  }
+  return <tr><td>{label}</td><td>{f(a)}</td><td>{f(b)}</td><td>{d}</td></tr>;
+}
+
+function ExhBanner({ R, exhEnabled }: { R: BuildResult; exhEnabled: boolean }) {
+  const x: ExhaustiveInfo | null = R.exh;
+  if (!x) return exhEnabled ? null : <p className="muted" style={{ margin: '0 0 14px', fontSize: '.9rem' }}>Quick search: tests every set of elemental mods (and all their slot orders) and fills the rest greedily. Turn on <strong>Exhaustive search</strong> to test combinations one by one.</p>;
+  const t = fmt(x.seconds, 1) + ' s';
+  const verdict = x.improved ? <>It found a build that kills <strong>{fmt(x.gain, 1)}%</strong> faster than the quick search.</> : <>The quick search had already found the best build.</>;
+  let body: ReactNode;
+  if (x.cancelled) body = <>Stopped after testing {fmt(x.tested, 0)} combinations ({t}). Showing the best build found so far. {verdict}</>;
+  else if (x.complete) body = <>Tested <strong>every</strong> valid way of filling {x.r} slots from your {x.lib} available mods (incompatible mods and more than 4 elementals excluded): {fmt(x.tested, 0)} builds in {t}. {verdict}</>;
+  else body = <>Tested {fmt(x.tested, 0)} combinations in {t} using the best {x.pool} of your {x.lib} available mods. A complete search would need up to {fmt(x.fullSpace, 0)} combinations; pick a larger budget to widen it. {verdict}</>;
+  return <div className="notice ok"><strong>Exhaustive search.</strong> {body}</div>;
+}
+
+function EnemyPanel({ result, state }: { result: BuildResult; state: BuildState }) {
+  const e = result.enemy, ev = result.built.ev, faction = ENEMIES_DATA.factions[state.custom.faction];
+  const weak: string[] = [], res: string[] = [];
+  const mods = faction.mods || {};
+  Object.keys(mods).forEach((k) => {
+    const v = mods[k as keyof typeof mods] || 0;
+    (v > 0 ? weak : res).push(`${k} ${v > 0 ? '+' : '−'}${Math.abs(v * 100)}%`);
+  });
+  const cell = (label: string, v: ReactNode, sub?: ReactNode) => <div><span>{label}</span><strong>{v}</strong>{sub ? <small>{sub}</small> : null}</div>;
+  return (
+    <section className="panel" style={{ marginBottom: 20 }}>
+      <h3>Target · {e.name} · level {e.steelPath ? `${e.inputLevel} + 100 Steel Path = ${e.level}` : e.level}{e.eximus ? ' · Eximus' : ''}</h3>
+      <div className="simstats enemystats">
+        {e.overguard > 0 ? cell('Overguard', fmt(e.overguard, 0), ev.tOverguard ? `gone in ${fmtTtk(ev.tOverguard)}` : '') : null}
+        {e.shield > 0 ? cell('Shield', fmt(e.shield, 0), ev.tShield ? `gone in ${fmtTtk(ev.tShield)}` : '') : null}
+        {cell('Health', fmt(e.health, 0))}
+        {cell('Armor', e.armor > 0 ? fmt(e.armor, 0) : '0', e.armor > 0
+          ? `${fmt(e.dr * 100, 0)}% damage reduction${e.armorCapped ? ` · capped (would be ${fmt(e.armorUncapped, 0)})` : (e.armorCap ? ` · unit cap ${fmt(e.armorCap, 0)}` : '')}`
+          : 'no reduction')}
+        {cell('Total to remove', fmt(e.pool, 0))}
+      </div>
+      <p className="muted" style={{ margin: 0, fontSize: '.92rem' }}>
+        {e.faction || faction.scaling} · Weak to: <strong style={{ color: 'var(--text)' }}>{weak.join(', ') || 'nothing in particular'}</strong> · Resists: <strong style={{ color: 'var(--text)' }}>{res.join(', ') || 'nothing in particular'}</strong>
+      </p>
+    </section>
+  );
+}
+
+function ModLibrary({ list, result, cond, onToggleOwned }: { list: Mod[]; result: BuildResult; cond: boolean; onToggleOwned: (name: string, owned: boolean) => void }) {
+  const melee = result.w.slot === 'Melee';
+  return (
+    <table className="lib">
+      <thead><tr><th>Mod</th><th>Group</th><th>Max-rank effect</th><th>Source</th><th>Owned</th></tr></thead>
+      <tbody>
+        {list.map((x) => {
+          const fx = fxText(x, melee);
+          const own = x.modeled === false ? <span className="muted">—</span>
+            : !applicable(x, result.e) ? <span className="muted">Not usable on this weapon</span>
+            : (!cond && x.conditional) ? <span className="muted">Conditional mods are off</span>
+            : disabled.has(x.name)
+              ? <button type="button" className="own-btn on" onClick={() => onToggleOwned(x.name, true)}>I have it now</button>
+              : <button type="button" className="own-btn" onClick={() => onToggleOwned(x.name, false)}>I don’t have this</button>;
+          return (
+            <tr key={x.name}>
+              <td>{x.name}</td>
+              <td>{x.category || ''}</td>
+              <td>{fx}{fx && x.note ? <br /> : null}{x.note ? <span className="muted">{x.note}</span> : null}</td>
+              <td>{x.verified ? 'Checked' : 'Not re-checked'}</td>
+              <td>{own}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function HowItWorks() {
+  return (
+    <details className="how">
+      <summary>How the simulation works</summary>
+      <ul>
+        <li>The enemy is defined by you: its faction and its base stats at the base level. They scale with the wiki’s Enemy Level Scaling formulas (health, shield, armor, Eximus bonus, Overguard). Weaknesses and resistances are the faction’s damage type modifiers.</li>
+        <li>Damage hits Overguard first, then shields, then health. Armor only reduces health damage (90% × armor / 2700); Toxin skips shields; Slash status damage ignores armor and weaknesses; Magnetic boosts shield and Overguard damage; Viral boosts health damage.</li>
+        <li>Every pellet rolls crit and status. The status type is chosen by each damage type’s share of the modded damage, so a mostly-Heat weapon mostly procs Heat.</li>
+        <li>Bleed, Burn, Poison, Shock and Gas deal their per-tick damage for 6 ticks and stack. Corrosive and Heat strip armor, Cold adds crit multiplier and Puncture adds crit chance, each with its stack cap.</li>
+        <li>Elements combine like in the game: mods are read left to right, top to bottom; only the first mod of each element sets its position; the weapon’s innate elements count as a 9th slot; the distinct elements then combine in pairs (1st + 2nd, 3rd + 4th).</li>
+        <li>The optimiser uses an analytic expected-value model (stacks are Poisson-distributed, and they build up from the moment the enemy spawns). The chart is a separate shot-by-shot simulation of the final build: when the enemy dies it respawns at once with fresh stacks, and kills are counted.</li>
+        <li>Weak point hits (set with “Weak point hits”) multiply damage by the enemy’s weak point multiplier (3× unless stated) and use weak point crit chance. Pistol Acuity adds 1.5× per +100% weak point damage and locks multishot.</li>
+        <li>Faction mods (Expel…) multiply all damage against their faction only. Status damage multiplies the damage of status procs. Status duration lengthens debuff stacks and adds DoT ticks. Hemorrhage turns a share of Impact procs into extra Slash procs.</li>
+        <li>Weapon arcanes (Arcane Adapter slot): Secondary Merciless adds damage per kill stack (additive with damage mods) and, at max rank, +30% reload speed; Secondary Enervate adds +10% absolute crit chance per hit and resets after a number of big crits; its average crit chance is computed from that cycle (it matches the wiki’s formula within 0.8 percentage points).</li>
+        <li>Weapons have 8 general slots plus one Exilus slot (it needs an Exilus Weapon Adapter). Only Exilus mods fit in the Exilus slot, and the wiki lists only utility mods there, so the slot does not change the time to kill; pick the one you prefer.</li>
+        <li>Cannonade mods only fit semi-auto triggers and lock fire rate; Acuity mods lock multishot. Locked stats ignore every bonus and penalty.</li>
+        <li>Armor reduces health damage linearly (90% × armor / 2700, capped at 2700 armor for 90%). Steel Path adds 100 levels and multiplies health and shields by 2.5.</li>
+        <li>Incarnon Genesis: for the Strun Wraith, the evolution panel applies the selected perks. EVO2 damage/multishot goes to Normal Attack and Incarnon Form; EVO3 reload and EVO4 base crit/status go to Normal Attack; EVO4 Incarnon status goes to Incarnon Form. Weakpoint charge, transformation and the separate Incarnon magazine are not modeled.</li>
+        <li>Status chance above 100% is modeled like the game: floor(sc) guaranteed procs per hit plus the fraction as a chance of one extra proc (110% = 1 proc + 10% chance of 2). The analytic model uses the expected proc rate; the shot-by-shot simulation rolls it exactly.</li>
+        <li>Not modelled: shield gate, shield regeneration, area effects, enemy abilities and punch through. Conditional mods are counted as always active at full stacks unless you turn them off.</li>
+      </ul>
+    </details>
+  );
+}
+
+export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcChange, onElemChange, onAutoElemChange, onExilusChange, onToggleOwned, onEnableAll }: Props) {
+  const { state: snapState, result: R, loadMs } = snapshot;
+  const w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, e = R.enemy;
+  const melee = w.slot === 'Melee';
+
+  const fullRate = (ev.dps || ev.rate) || 0;
+
+  const slotPct = useMemo(() => {
+    const out: Array<number | null> = [];
+    const opts = R.opts;
+    for (let si = 0; si < 8; si++) {
+      const cc = R.chosen[si];
+      if (!cc || cc.isRiven) { out.push(null); continue; }
+      const withoutMod = R.chosen.filter((_m, idx) => idx !== si);
+      const wBuild = F.evaluateBuild(R.base, withoutMod, R.enemy, { T: snapState.T || 60 }, snapState.goal, opts);
+      const wRate = (wBuild && wBuild.ev) ? wBuild.ev.rate : 0;
+      const baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
+      out.push((fullRate - wRate) / baseRate * 100);
+    }
+    return out;
+  }, [snapshot, fullRate]);
+
+  const ebPct = useMemo(() => {
+    if (!(snapState.elemBonus || snapState.autoElem)) return 0;
+    const tmp: BuildState = { ...snapState, elemBonus: '', autoElem: false };
+    const noEbCtx = context(w, tmp.idx, tmp);
+    const noEbBuild = F.evaluateBuild(noEbCtx.base, R.chosen, noEbCtx.enemy, { T: snapState.T || 60 }, snapState.goal, R.opts);
+    const noEbRate = (noEbBuild && noEbBuild.ev) ? (noEbBuild.ev.dps || noEbBuild.ev.rate) : 0;
+    const baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
+    return (fullRate - noEbRate) / baseRate * 100;
+  }, [snapshot, fullRate, w, R.chosen, R.opts, R.stock]);
+  const ebPctStr = (ebPct >= 1000 || ebPct <= -1000) ? ((ebPct / 1000).toFixed(1) + 'k') : ebPct.toFixed(1);
+
+  const slots: ReactNode[] = [];
+  for (let i = 0; i < 8; i++) {
+    const c = R.chosen[i];
+    const p = slotPct[i];
+    const ps = p == null ? '' : (p >= 1000 || p <= -1000 ? (p / 1000).toFixed(1) + 'k' : p.toFixed(1));
+    slots.push(
+      <div key={i} className={`slot${c ? (c.isRiven ? ' riven-slot' : '') : ' empty-slot'}`}>
+        <span className="n">SLOT {i + 1}{c && c.isRiven ? ' · RIVEN' : ''}</span>
+        {c && c.isRiven ? (
+          <>
+            <span className="name">Your Riven</span>
+            <span className="fx">{fxText(c, melee) || 'no stats yet'}</span>
+            <span className="muted" style={{ fontSize: '.78rem' }}>Locked in. Turn the Riven off above to remove it.</span>
+          </>
+        ) : c ? (
+          <>
+            <span className="name">{c.name}{c.verified ? '' : <span className="muted" title="Value not re-checked against the wiki"> ≈</span>}{p != null ? <span className="muted" style={{ fontSize: '.78rem' }}> ({p >= 0 ? '+' : ''}{ps}% DPS)</span> : null}</span>
+            <span className="fx">{fxText(c, melee)}</span>
+            {disabled.has(c.name)
+              ? <button type="button" className="own-btn on" onClick={() => onToggleOwned(c.name, true)}>I have it now</button>
+              : <button type="button" className="own-btn" onClick={() => onToggleOwned(c.name, false)}>I don’t have this</button>}
+          </>
+        ) : (
+          <span className="name">Free — no further gain from the mod library</span>
+        )}
+      </div>,
+    );
+  }
+
+  const exOpts = exilusOptions(w, R.e);
+  const curEx = exOpts.find((m) => m.name === liveState.exilus) || null;
+  const exBlock = (
+    <div className="slot exilus-slot">
+      <span className="n">EXILUS SLOT</span>
+      {exOpts.length ? (
+        <>
+          <label className="sr-only" htmlFor="exilusSel">Exilus mod</label>
+          <select id="exilusSel" className="select" value={curEx ? curEx.name : ''} onChange={(ev2) => onExilusChange(ev2.target.value)}>
+            <option value="">— Empty —</option>
+            {exOpts.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
+          </select>
+          <span className="fx">{exilusInfo(curEx)}</span>
+        </>
+      ) : <span className="muted" style={{ fontSize: '.88rem' }}>No Exilus mods in the library for this weapon type yet.</span>}
+      <span className="muted exilus-note">Needs an Exilus Weapon Adapter. Only Exilus mods fit here, and the wiki lists only utility mods (ammo, recoil, zoom, projectile speed…), so this slot does not change the time to kill.</span>
+    </div>
+  );
+
+  const arcOpts = arcaneOptions(w);
+  const arcCurrent = currentArcane(w, liveState.arc);
+  const arcValue = arcCurrent ? arcCurrent.name : '';
+  let arcPctStr = '';
+  if (arcCurrent) {
+    const noArcBuild = F.evaluateBuild(R.base, R.chosen, R.enemy, { T: snapState.T || 60 }, snapState.goal, Object.assign({}, R.opts, { arcane: null }));
+    const noArcRate = (noArcBuild && noArcBuild.ev) ? noArcBuild.ev.rate : 0;
+    const baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
+    const ap = (fullRate - noArcRate) / baseRate * 100;
+    const aps = (ap >= 1000 || ap <= -1000) ? ((ap / 1000).toFixed(1) + 'k') : ap.toFixed(1);
+    arcPctStr = `(${ap >= 0 ? '+' : ''}${aps}% DPS)`;
+  }
+  const arcBlock = (
+    <div className="slot exilus-slot arcane-slot">
+      <span className="n">ARCANE SLOT</span>
+      {arcOpts.length ? (
+        <>
+          <label className="sr-only" htmlFor="arcSel">Arcane</label>
+          <select id="arcSel" className="select" value={arcValue} onChange={(ev2) => onArcChange(ev2.target.value)}>
+            <option value="">— None —</option>
+            {arcOpts.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
+          </select>
+        </>
+      ) : <span className="muted" style={{ fontSize: '.88rem' }}>No arcanes in the library for this weapon type yet. Add them to data/arcanes.</span>}
+      <span className="fx">{arcaneInfo(w, arcValue)}</span>
+      <label style={{ marginLeft: 8, fontSize: '.85rem' }}>
+        <input type="checkbox" checked={liveState.autoArc} onChange={(ev2) => onAutoArcChange(ev2.target.checked)} /> Auto arcanes
+      </label>
+      {arcPctStr ? <span className="muted" style={{ fontSize: '.78rem' }}>{arcPctStr}</span> : null}
+      <span className="muted exilus-note">Needs an Arcane Adapter.</span>
+    </div>
+  );
+
+  const elOrder = R.chosen.filter((x) => x.elem);
+  const elems = cfg.elemResult.map((r: any) => r.parts.length > 1 ? `${r.type} (${r.parts.join(' + ')})` : r.type);
+  const natives = ['Heat', 'Cold', 'Electricity', 'Toxin'].filter((k) => R.base.share[k] > 0);
+  const setLines = setSummary(R.chosen);
+  const sT = fmtTtk(sEv.ttk, sEv.capped), bT = fmtTtk(ev.ttk, ev.capped);
+  const lift = R.evNone.rate > 0 ? (ev.rate / R.evNone.rate - 1) * 100 : 0;
+
+  const compareRows: ReactNode[] = [
+    <tr key="ttk" className="key">
+      <td>Time to kill</td><td>{sT}</td><td>{bT}</td>
+      <td>{isFinite(sEv.ttk) && isFinite(ev.ttk) && sEv.ttk > ev.ttk * 1.0005 ? <span className="up">{fmt((ev.ttk / sEv.ttk - 1) * 100, 0)}%</span> : <span className="muted">—</span>}</td>
+    </tr>,
+    <CompareRow key="kpm" label="Kills per minute" a={60 * sEv.rate} b={60 * ev.rate} f={(v) => fmt(v, v < 10 ? 2 : 1)} />,
+    <CompareRow key="dps" label="Effective DPS vs this enemy" a={e.pool * sEv.rate} b={e.pool * ev.rate} f={(v) => fmt(v, 0)} />,
+    <CompareRow key="procs" label="Status procs / s" a={sCfg.lam} b={cfg.lam} f={(v) => fmt(v, 2)} />,
+    <CompareRow key="crits" label="Critical hits / s" a={Math.min(1, sCfg.cc) * sCfg.rate * sCfg.P} b={Math.min(1, cfg.cc) * cfg.rate * cfg.P} f={(v) => fmt(v, 2)} />,
+    <CompareRow key="cc" label="Crit chance" a={sCfg.cc} b={cfg.cc} f={(v) => pct(v, 1)} />,
+    <CompareRow key="cm" label="Crit multiplier" a={sCfg.cm} b={cfg.cm} f={(v) => fmt(v, 2) + '×'} />,
+    <CompareRow key="sc" label="Status chance" a={sCfg.sc} b={cfg.sc} f={(v) => pct(v, 1)} />,
+  ];
+  if (!melee) compareRows.push(<CompareRow key="pellets" label="Pellets per shot" a={sCfg.P} b={cfg.P} f={(v) => fmt(v, 2)} />);
+  compareRows.push(<CompareRow key="rate" label={melee ? 'Attack speed' : 'Fire rate'} a={sCfg.rate} b={cfg.rate} f={(v) => fmt(v, 2)} />);
+  if (cfg.mag) {
+    compareRows.push(<CompareRow key="mag" label="Magazine" a={sCfg.mag} b={cfg.mag} f={(v) => fmt(v, 0)} />);
+    compareRows.push(<CompareRow key="reload" label="Reload time (s)" a={sCfg.reload} b={cfg.reload} f={(v) => fmt(v, 2)} lower />);
+  }
+
+  let headline: ReactNode = (
+    <>
+      Status effects make this build kill <strong style={{ color: 'var(--text)' }}>{fmt(lift, 0)}%</strong> faster ({fmtTtk(R.evNone.ttk, R.evNone.capped)} → {bT}).
+      {ev.capped ? ' This enemy is too tough to kill in 10 minutes with this weapon, so the time is an extrapolation.' : ''}
+    </>
+  );
+  if (R.evNoArc) {
+    const gainArc = R.evNoArc.rate > 0 ? (ev.rate / R.evNoArc.rate - 1) * 100 : 0;
+    if (cfg.arcCrit) {
+      headline = (
+        <>
+          {headline} {snapState.arc} raises this build’s average crit chance from <strong style={{ color: 'var(--text)' }}>{pct(cfg.cc, 0)}</strong> to <strong style={{ color: 'var(--text)' }}>{pct(cfg.ccAvg, 0)}</strong> and makes it kill <strong style={{ color: 'var(--text)' }}>{fmt(gainArc, 0)}%</strong> faster ({fmtTtk(R.evNoArc.ttk, R.evNoArc.capped)} → {bT}). Its gain is largest when your own crit chance is low and shrinks as it rises, so it can replace crit chance mods.
+        </>
+      );
+    } else {
+      headline = (
+        <>
+          {headline} {snapState.arc} makes it kill <strong style={{ color: 'var(--text)' }}>{fmt(gainArc, 0)}%</strong> faster ({fmtTtk(R.evNoArc.ttk, R.evNoArc.capped)} → {bT}); you keep about <strong style={{ color: 'var(--text)' }}>{fmt(ev.arcStart || 0, 1)}</strong> stacks when each fight starts ({fmt(ev.arcAvg || 0, 1)} on average during it).
+        </>
+      );
+    }
+  }
+
+  const statusTypes = S.TYPES.filter((k) => cfg.lamT[k] > 1e-6).sort((a, b) => (R.contrib[b] || 0) - (R.contrib[a] || 0));
+  const per = R.steady ? R.steady.perType : {};
+
+  const off = R.modelled.filter((x) => disabled.has(x.name));
+  const unused = MODS_DATA.families[R.fam].mods.filter((x) => x.modeled === false);
+
+  return (
+    <div>
+      <div className="weapon-head">
+        <div>
+          <h2>{w.name}</h2>
+          <div className="meta"><WeaponBadges weapon={w} /><span>{w.cls || ''}</span></div>
+        </div>
+        <Link className="btn btn-ghost" to={`/detail?weapon=${encodeURIComponent(w.name)}&slot=${w.slot}`}>View full stats</Link>
+      </div>
+      {loadMs ? <p className="muted" style={{ fontSize: '.85rem', marginTop: 6 }}>Calculated in {(loadMs / 1000).toFixed(1)} s</p> : null}
+      <ExhBanner R={R} exhEnabled={snapState.exh} />
+      <EnemyPanel result={R} state={snapState} />
+
+      <div className="build-layout one">
+        <section className="panel">
+          <h3>Elemental Bonus (Kuva/Coda/Tenet)</h3>
+          <div className="scenario">
+            <label className="levelbox">
+              <span>Element</span>
+              <select className="select" id="elemBonusSel" value={liveState.elemBonus} onChange={(ev2) => onElemChange(ev2.target.value)}>
+                <option value="">— None —</option>
+                {['Impact', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Magnetic', 'Radiation'].map((el) => <option key={el} value={el}>{el}</option>)}
+              </select>
+            </label>
+            <label className="switch">
+              <input type="checkbox" id="autoElemChk" checked={liveState.autoElem} onChange={(ev2) => onAutoElemChange(ev2.target.checked)} />
+              <span className="track" /> Auto elemental bonus
+            </label>
+            {liveState.elemBonus || liveState.autoElem ? <span className="muted" style={{ fontSize: '.78rem' }}>({ebPct >= 0 ? '+' : ''}{ebPctStr}% DPS)</span> : null}
+          </div>
+        </section>
+
+        <section className="panel">
+          <h3>Recommended mods · {snapState.goal === 'dps' ? 'Fastest kill' : snapState.goal === 'crit' ? 'Crit focus' : 'Status focus'}</h3>
+          <div className="slots">{slots}{exBlock}{arcBlock}</div>
+          {elOrder.length ? (
+            <p className="muted" style={{ marginTop: 14, fontSize: '.9rem' }}>
+              Slots are read left to right, top to bottom. {elOrder.length > 1 ? <>Place the elemental mods in this order: <strong style={{ color: 'var(--text)' }}>{elOrder.map((x) => x.name).join(' → ')}</strong>. </> : null}
+              Resulting elements: <strong style={{ color: 'var(--text)' }}>{elems.join(' · ')}</strong>.
+              {natives.length ? ` This weapon’s innate ${natives.join(' + ')} counts as a 9th slot and joins the combination.` : ''}
+            </p>
+          ) : null}
+          {setLines.map((x) => (
+            <p key={x.name} className="muted" style={{ marginTop: 10, fontSize: '.9rem' }}>
+              <strong style={{ color: 'var(--text)' }}>{x.name} set</strong> · {x.n} of {x.of} pieces on this weapon (Warframe pieces add to the count): {x.text}. {x.affects ? 'This bonus is included in the calculation.' : `Not counted: ${x.why}`}
+            </p>
+          ))}
+        </section>
+
+        <section className="panel">
+          <h3>Stock vs. built</h3>
+          <table className="cmp">
+            <thead><tr><th scope="col">Stat</th><th scope="col">Stock</th><th scope="col">Built</th><th scope="col">Change</th></tr></thead>
+            <tbody>{compareRows}</tbody>
+          </table>
+          <p className="muted" style={{ margin: '14px 0 0', fontSize: '.92rem' }}>{headline}</p>
+        </section>
+      </div>
+
+      <section className="panel" style={{ marginTop: 20 }}>
+        <h3>Status effects against this enemy</h3>
+        {statusTypes.length ? (
+          <>
+            <div className="table-scroll" style={{ maxHeight: 'none' }}>
+              <table className="lib">
+                <thead><tr><th>Status</th><th>Proc share</th><th>Procs/s</th><th>Avg stacks</th><th>Effect</th><th className="num">Kill speed gained</th></tr></thead>
+                <tbody>
+                  {statusTypes.map((k) => {
+                    const c = R.contrib[k] || 0;
+                    const stacks = per[k] ? fmt(per[k].stacks, 1) : <span className="muted">—</span>;
+                    return (
+                      <tr key={k}>
+                        <td><strong>{k}</strong></td>
+                        <td>{fmt(cfg.w[k] * 100, 0)}%</td>
+                        <td>{fmt(cfg.lamT[k], 2)}</td>
+                        <td>{stacks}</td>
+                        <td>{effectNow(k, R)}</td>
+                        <td className="num">{c > 0.0005 ? '+' + fmt(c * 100, 0) + '%' : <span className="muted">—</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted" style={{ margin: '12px 0 0', fontSize: '.88rem' }}>“Proc share” is how often each damage type is picked when a status procs. “Kill speed gained” compares this build with the same build if that status never procced, so it includes buffs like Viral, Corrosive and Magnetic.</p>
+          </>
+        ) : <p className="muted" style={{ paddingTop: 12 }}>This build barely procs any status effects (status chance {pct(cfg.sc, 1)}).</p>}
+      </section>
+
+      <SimPanel snapshot={snapshot} />
+
+      <section className="panel owned-panel" style={{ marginTop: 20 }}>
+        <h3 tabIndex={-1}>Mods you don’t own{off.length ? ` (${off.length})` : ''}</h3>
+        {off.length ? (
+          <>
+            <p className="muted" style={{ margin: '12px 0 0', fontSize: '.92rem' }}>The autobuild skips these. Select one when you get it to bring it back.</p>
+            <div className="chips">
+              {off.map((x) => <button key={x.name} type="button" className="chip" onClick={() => onToggleOwned(x.name, true)}>{x.name} · I have it now</button>)}
+            </div>
+            <p style={{ marginTop: 14 }}><button type="button" className="btn btn-ghost btn-sm" onClick={onEnableAll}>I have all of them</button></p>
+          </>
+        ) : <p className="muted" style={{ margin: '12px 0 0', fontSize: '.92rem' }}>None. Use “I don’t have this” on any recommended mod and the autobuild will pick the next best one.</p>}
+      </section>
+
+      <div className="notice">
+        <strong>Estimate, not a game-accurate simulator.</strong> Uses max-rank standard mods only and ignores mod capacity, polarities and enemy abilities. Enemy base stats come from the wiki; the scaling formulas were derived by the community from in-game testing. Mod values marked ≈ were not re-checked against the wiki.
+      </div>
+      <HowItWorks />
+      <details className="how">
+        <summary>Mod library · {MODS_DATA.families[R.fam].label}</summary>
+        <h4 style={{ margin: '6px 0 10px' }}>Used by the autobuild ({R.modelled.length})</h4>
+        <div className="table-scroll" style={{ maxHeight: 420 }}><ModLibrary list={R.modelled} result={R} cond={liveState.cond} onToggleOwned={onToggleOwned} /></div>
+        {unused.length ? (
+          <>
+            <h4 style={{ margin: '18px 0 10px' }}>Listed but not used ({unused.length})</h4>
+            <p className="muted" style={{ margin: '0 0 10px', fontSize: '.9rem' }}>Utility mods or mods without a verified value. They can’t be scored reliably, so the autobuild ignores them.</p>
+            <div className="table-scroll" style={{ maxHeight: 420 }}><ModLibrary list={unused} result={R} cond={liveState.cond} onToggleOwned={onToggleOwned} /></div>
+          </>
+        ) : null}
+      </details>
+    </div>
+  );
+}
+
+type SimState =
+  | { status: 'loading' }
+  | { status: 'ready'; sim: ReturnType<typeof F.fightSim>; runs: number; ms: number }
+  | { status: 'error'; message: string };
+function SimPanel({ snapshot }: { snapshot: BuildSnapshot }) {
+  const { result: R, state: snapState } = snapshot;
+  const [sim, setSim] = useState<SimState>({ status: 'loading' });
+  const [seed, setSeed] = useState(1);
+  const T = snapState.T;
+
+  useEffect(() => {
+    let alive = true;
+    setSim({ status: 'loading' });
+    const runs = T >= 120 ? 60 : 120;
+    const t0 = performance.now();
+    const timer = window.setTimeout(() => {
+      if (!alive) return;
+      try {
+        const sim = F.fightSim(R.built.cfg, R.enemy, { T }, runs, seed);
+        if (alive) setSim({ status: 'ready', sim, runs, ms: Math.round(performance.now() - t0) });
+      } catch (err) {
+        if (alive) setSim({ status: 'error', message: err instanceof Error ? err.message : String(err) });
+      }
+    }, 20);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [snapshot, T, seed, R.built.cfg, R.enemy]);
+
+  const bc = R.built.cfg;
+  const statInfo: Record<string, { name: string; stat: string; cur: () => string; max: (s: { min: number; max: number }) => string; active: () => boolean; key: string }> = {
+    enS: { name: 'Secondary Enervate', stat: 'Crit chance', cur: () => pct(bc.cc, 1), max: (s) => pct(bc.cc + s.max * 0.10, 1), active: () => !!bc.arcCrit, key: 'enS' },
+    gsN: { name: 'Galvanized Shot', stat: 'Direct damage', cur: () => '100%', max: (s) => (100 + s.max * 40) + '%', active: () => !!bc.gsStacks, key: 'gsN' },
+    gcN: { name: 'Galvanized Crosshairs', stat: 'Crit damage', cur: () => fmt(bc.cm * 100, 0) + '%', max: (s) => fmt((bc.cm + s.max * 0.40) * 100, 0) + '%', active: () => !!bc.gcStacks, key: 'gcN' },
+    gdN: { name: 'Galvanized Diffusion', stat: 'Multishot', cur: () => fmt(bc.P, 2) + 'x', max: (s) => fmt(bc.P * (1 + s.max * 0.30), 2) + 'x', active: () => !!bc.gdStacks, key: 'gdN' },
+    arcN: { name: 'Secondary Merciless', stat: 'Damage', cur: () => '100%', max: (s) => (100 + s.max * (bc.arc ? bc.arc.per * 100 : 0)) + '%', active: () => !!bc.arc, key: 'arcN' },
+    flareStacks: { name: 'Cascadia Flare', stat: 'Damage', cur: () => '100%', max: (s) => (100 + s.max * (bc.arcFlare ? bc.arcFlare.per * 100 : 0)) + '%', active: () => !!bc.arcFlare, key: 'flareStacks' },
+  };
+  const rows = Object.keys(statInfo).sort().filter((k) => statInfo[k].active()).map((k) => {
+    const info = statInfo[k];
+    const changed = sim.status === 'ready' ? (sim.sim.changedStats && (sim.sim.changedStats as any)[info.key]) : null;
+    const s = changed || { min: 0, max: 0 };
+    return <span key={k} className="stack">{info.name}: {s.max} = {info.stat} {info.cur()} - {info.max(s)}</span>;
+  });
+
+  const ttk = R.built.ev.ttk;
+  return (
+    <section className="panel" style={{ marginTop: 20 }}>
+      <h3>Fight simulation · {T >= 120 ? T / 60 + ' min' : T + ' s'}</h3>
+      {sim.status === 'loading' ? <p className="muted" style={{ paddingTop: 12 }}>Running simulation…</p> : null}
+      {sim.status === 'error' ? <p role="alert" className="muted" style={{ paddingTop: 12 }}>Simulation failed: {sim.message}</p> : null}
+      {sim.status === 'ready' ? (
+        <>
+          <div className="simstats">
+            <div><span>Kills in {T >= 120 ? T / 60 + ' min' : T + ' s'}</span><strong>{fmt(sim.sim.kills, 1)}</strong><small>{sim.sim.killsP10}–{sim.sim.killsP90} typical</small></div>
+            <div><span>Time to kill (simulated)</span><strong>{sim.sim.ttk === null ? 'no kills' : fmtTtk(sim.sim.ttk)}</strong>{sim.sim.killedRuns < 1 && sim.sim.ttk !== null ? <small>only in {fmt(sim.sim.killedRuns * 100, 0)}% of runs</small> : null}</div>
+            <div><span>Time to kill (model)</span><strong>{fmtTtk(ttk, R.built.ev.capped)}</strong></div>
+            <div><span>Kills (model)</span><strong>{fmt(T / ttk, 1)}</strong></div>
+          </div>
+          {rows.length ? <div className="stackstats"><span style={{ fontWeight: 'bold' }}>Stats during simulation:</span> {rows}</div> : null}
+          <FightChart sim={sim.sim} />
+          <p className="muted" style={{ fontSize: '.88rem', margin: '6px 0 12px' }}>{sim.runs} simulated fights ({sim.ms} ms). The simulated time to kill averages only enemies that died within the fight, so it reads low when kills are rare; the first magazine also fires before any reload.</p>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSeed((s) => (s * 7919 + 13) % 1000003)}>Run again</button>
+        </>
+      ) : null}
+    </section>
+  );
+}

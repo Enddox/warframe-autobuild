@@ -1,69 +1,24 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" data-theme="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warframe Autobuild · Weapon stats and mod builds</title>
-<meta name="description" content="Compare Warframe weapons, explore detailed stats and generate mod builds.">
-<script>
-(function(){var t;try{t=localStorage.getItem('wf-theme')}catch(e){}
-if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}
-document.documentElement.setAttribute('data-theme',t)})();
-</script>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to main content</a>
-<header class="site-header"><div class="wrap bar">
-  <a class="brand" href="index.html" aria-label="Warframe Autobuild home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#6c5ce7"/><path d="M16 6 26 24H6z" fill="#fff" opacity=".95"/><circle cx="16" cy="19" r="3.4" fill="#6c5ce7"/></svg><span>Warframe <b>Autobuild</b></span></a>
-  <nav class="main-nav" aria-label="Main">
-    <a href="weapons.html">Weapons</a><a href="detail.html">Weapon detail</a><a href="build.html">Mod autobuild</a>
-  </nav>
-  <button id="themeToggle" class="theme-toggle" type="button"><span class="tt-icon" aria-hidden="true">☀</span><span class="tt-label">Light mode</span></button>
-</div></header>
-<main id="main">
-<div class="wrap">
-  <section class="hero">
-    <p class="eyebrow">Warframe weapon analysis</p>
-    <h1>Find the best <span>weapon</span> for your build.</h1>
-    <p class="lede">Compare every primary, secondary and melee weapon, dig into the full stats of any attack, and generate a recommended mod setup in seconds.</p>
-    <div class="cta-row"><a class="btn" href="weapons.html">Browse weapons</a><a class="btn btn-ghost" href="build.html">Try the mod autobuild</a></div>
-  </section>
-  <section class="stats" aria-label="Dataset overview">
-    <div class="stat"><strong id="statPrimary">–</strong><span>Primary weapons</span></div>
-    <div class="stat"><strong id="statSecondary">–</strong><span>Secondary weapons</span></div>
-    <div class="stat"><strong id="statMelee">–</strong><span>Melee weapons</span></div>
-    <div class="stat incarnon"><strong id="statIncarnon">–</strong><span>Incarnon weapons</span></div>
-  </section>
-  <section class="section">
-    <div class="section-head"><h2>Tools</h2><p>Three focused pages, one job each.</p></div>
-    <div class="cards">
-      <a class="card" href="weapons.html"><div class="art"><svg viewBox="0 0 320 180" aria-hidden="true"><rect x="40" y="36" width="240" height="108" rx="12" fill="var(--surface)" stroke="var(--border)"/><rect x="40" y="36" width="240" height="26" rx="12" fill="var(--accent-strong)" opacity=".9"/><g fill="var(--muted)" opacity=".55"><rect x="56" y="76" width="70" height="8" rx="4"/><rect x="150" y="76" width="40" height="8" rx="4"/><rect x="212" y="76" width="48" height="8" rx="4"/><rect x="56" y="96" width="60" height="8" rx="4"/><rect x="150" y="96" width="52" height="8" rx="4"/><rect x="212" y="96" width="34" height="8" rx="4"/><rect x="56" y="116" width="76" height="8" rx="4"/><rect x="150" y="116" width="30" height="8" rx="4"/><rect x="212" y="116" width="52" height="8" rx="4"/></g><circle cx="270" cy="150" r="14" fill="var(--pink)"/></svg></div><div class="body"><h3>Weapon table</h3><p>Sort and filter every weapon by damage, crit, status, fire rate and more.</p><span class="more">Open the table →</span></div></a>
-      <a class="card" href="detail.html"><div class="art"><svg viewBox="0 0 320 180" aria-hidden="true"><circle cx="110" cy="90" r="52" fill="none" stroke="var(--border)" stroke-width="14"/><path d="M110 38a52 52 0 0 1 49 70" fill="none" stroke="var(--teal)" stroke-width="14" stroke-linecap="round"/><path d="M110 38a52 52 0 0 0-47 72" fill="none" stroke="var(--accent-strong)" stroke-width="14" stroke-linecap="round"/><g fill="var(--muted)" opacity=".55"><rect x="190" y="58" width="92" height="9" rx="4.5"/><rect x="190" y="82" width="70" height="9" rx="4.5"/><rect x="190" y="106" width="84" height="9" rx="4.5"/></g><path d="M170 150 190 128 210 150Z" fill="var(--yellow)"/></svg></div><div class="body"><h3>Weapon detail</h3><p>Damage types, attack modes, DPS formulas and how each weapon ranks in its slot.</p><span class="more">Look up a weapon →</span></div></a>
-      <a class="card" href="build.html"><div class="art"><svg viewBox="0 0 320 180" aria-hidden="true"><g fill="var(--surface)" stroke="var(--border)"><rect x="48" y="32" width="56" height="56" rx="12"/><rect x="132" y="32" width="56" height="56" rx="12"/><rect x="216" y="32" width="56" height="56" rx="12"/><rect x="48" y="104" width="56" height="44" rx="12"/><rect x="132" y="104" width="56" height="44" rx="12"/></g><rect x="48" y="32" width="56" height="56" rx="12" fill="var(--accent-strong)"/><rect x="132" y="32" width="56" height="56" rx="12" fill="var(--teal)" opacity=".85"/><rect x="216" y="32" width="56" height="56" rx="12" fill="var(--pink)" opacity=".85"/><rect x="216" y="104" width="56" height="44" rx="12" fill="none" stroke="var(--muted)" stroke-dasharray="5 5"/></svg></div><div class="body"><h3>Mod autobuild</h3><p>Pick a weapon and a goal. Get an 8-mod recommendation with a before/after comparison.</p><span class="more">Generate a build →</span></div></a>
-    </div>
-  </section>
-  <section class="section">
-    <div class="section-head"><h2>Designed with the Laws of UX</h2><p>The interface follows well-known usability principles from <a href="https://lawsofux.com/" rel="noopener">lawsofux.com</a>.</p></div>
-    <div class="cards"><a class="card law" href="https://lawsofux.com/hicks-law/" rel="noopener"><div class="body"><h3>Hick’s Law</h3><p>Basic columns first; 11 extra stats sit behind one “Advanced” switch.</p><span class="more">Read the law ↗</span></div></a><a class="card law" href="https://lawsofux.com/doherty-threshold/" rel="noopener"><div class="body"><h3>Doherty Threshold</h3><p>Search and filters update as you type, with no waiting or page reloads.</p><span class="more">Read the law ↗</span></div></a><a class="card law" href="https://lawsofux.com/chunking/" rel="noopener"><div class="body"><h3>Chunking</h3><p>Weapon stats are split into small, labelled cards instead of one long list.</p><span class="more">Read the law ↗</span></div></a><a class="card law" href="https://lawsofux.com/von-restorff-effect/" rel="noopener"><div class="body"><h3>Von Restorff Effect</h3><p>Incarnon weapons carry the only purple badge, so they stand out at a glance.</p><span class="more">Read the law ↗</span></div></a><a class="card law" href="https://lawsofux.com/jakobs-law/" rel="noopener"><div class="body"><h3>Jakob’s Law</h3><p>Familiar patterns: sortable tables, a search box, a top navigation bar.</p><span class="more">Read the law ↗</span></div></a><a class="card law" href="https://lawsofux.com/fittss-law/" rel="noopener"><div class="body"><h3>Fitts’s Law</h3><p>Buttons and options are at least 44px tall, so they are easy to hit on touch screens.</p><span class="more">Read the law ↗</span></div></a></div>
-  </section>
-</div>
-</main>
-<footer class="site-footer"><div class="wrap footer-grid">
-  <p>© 2026 Warframe Autobuild · Unofficial fan project, not affiliated with Digital Extremes.</p>
-  <p>Data from the <a href="https://wiki.warframe.com/" rel="noopener">WARFRAME Wiki</a>. <span id="snapshot"></span> Design inspired by <a href="https://lawsofux.com/" rel="noopener">Laws of UX</a>.</p>
-</div></footer>
-<script src="data/primary_weapons.js"></script>
-<script src="data/secondary_weapons.js"></script>
-<script src="data/melee_weapons.js"></script>
-<script src="app.js"></script>
-<script>
-(function(){
-  if (WF.missingData()) return;
-  var set=function(id,n){document.getElementById(id).textContent=n.toLocaleString('en-US')};
-  set('statPrimary',WF.bySlot.Primary.length);set('statSecondary',WF.bySlot.Secondary.length);set('statMelee',WF.bySlot.Melee.length);
-  set('statIncarnon',WF.all.filter(function(w){return w.incarnon}).length);
-})();
-</script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Compare Warframe weapons, explore detailed stats and generate mod builds." />
+    <meta name="color-scheme" content="dark light" />
+    <title>Warframe Autobuild · Weapon stats and mod builds</title>
+    <script>
+      (function () {
+        var t;
+        try { t = localStorage.getItem('wf-theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') { t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
