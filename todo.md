@@ -36,6 +36,15 @@ Seguimiento de **modelado pendiente** y **features pendientes** (verificación m
 - [x] **Forced mods (sección 6 en src/pages/BuildPage.tsx)**: hasta 8 mods forzados de la lista del arma, mínimo 1. El autobuild los incluye y llena los slots restantes, eligiendo el orden. Guardado en URL como `fm=mod1,mod2,...`. Implementado en `src/lib/build/model.ts` (`state.forcedMods`, `forcedModOptions`, `buildForcedModUI`, `paintForcedMods`, integrado en `context()` como `fixed`) y `src/pages/BuildPage.tsx` (sección HTML).
 - [ ] Revisar `verified`/valores restantes (ver abajo).
 
+## Update 45: Tau (extracción en `docs/update-45-tau.md`)
+- [ ] **Motor de daño Tau**: añadir tipos Tau/Bind/Marrow/Rend, stacks de Tau (10 × 10% status chance, 8 s, tope ×2), combinación Tau+IPS con mods, y status de Puncture +1 (Bore y afines).
+- [ ] **Datos**: corregir Haalvu (33/34 Tau 100%; el JSON actual la deja en Impact 1). Añadir `Tau` al schema/generador.
+- [ ] **Mods**: actualizar valores IPS rework (Bore, Concussion Rounds, Pummel, Saxum Spittle, No Return, Jugulus Spines, Carnis Stinger, Maim + `dur`, Razor Shot); agregar Sensate ×4, Focus Fire, Overkill, Crack Shot, Caustic ×4, Kinbound ×2, Exploitation/Death Sender/Final Mercy y Point Attraction (estos últimos probablemente `modeled: false`).
+- [ ] **Set Kinbound**: bonos de 2 piezas (+25% stat primario y ×1.70 a Sentients con ambos) e incompatibilidades con Hornet Strike/Gunslinger.
+- [ ] **Arcanos U45**: añadir arcanos Primary/Shotgun/Melee (Melee Scourge, Secondary Dauntless, Shotgun Chipflip final, Primary Darkshot, Secondary Targe) y sus `kind` en el motor/UI o marcarlos `modeled: false`.
+- [ ] **Facciones**: agregar Fornax Drowners (Cold +50, Electricity +50, Toxin −50, bonus Sentient) y Sump Dazannah (Impact +50, Tau +50, Radiation −50); `bonus: "Sentient"` en Sentient; confirmar curvas de escalado.
+- [ ] **UI/docs/tests**: textos de combinación y tipos nuevos, Riven IPS ×1.5/Tau no válido, pruebas de Tau/combinación/Kinbound y documentación.
+
 ## Modelado por mod
 - [x] **Pistol Acuity** — `wpd`, `wpcc` y bloqueo de multishot modelados.
 - [x] **Semi-Pistol Cannonade** — `dmg` +300%, bloqueo de cadencia y restricción de `Trigger` modelados; perforación no modelada.
