@@ -489,7 +489,7 @@ export function BuildPage() {
               </label>
             </div>
           </div>
-          <p className="muted" id="rvHint" style={{ marginTop: 10, fontSize: '.92rem', color: rvEmpty ? 'var(--pink)' : undefined }}>
+          <p className="muted" id="rvHint" style={{ marginTop: 10, fontSize: '.92rem', color: rvEmpty ? 'var(--red)' : undefined }}>
             {rvEmpty ? 'Your Riven has no stats yet, so it only takes up a slot. Type its numbers above.' : 'Make your Riven here, outside the slots. When applied, it always takes one of the 8 slots and the autobuild finds the best 7 other mods around it, choosing where it goes. Type the numbers exactly as the game shows them (negative values are fine, blank counts as 0). Since Hotfix 44.1.3 every Riven uses the same stat range (the old 1.2 disposition), so no weapon-specific multiplier is involved.'}
           </p>
         </div>

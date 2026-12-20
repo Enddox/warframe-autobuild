@@ -1,7 +1,4 @@
-import { NavLink } from 'react-router-dom';
-import { APP_NAME } from '../../config';
-import { useTheme } from '../../lib/theme';
-import { LogoIcon, MoonIcon, SunIcon } from '../ui/Icons';
+import { Link, NavLink } from 'react-router-dom';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -11,15 +8,13 @@ const NAV = [
 ];
 
 export function Header() {
-  const { theme, toggle } = useTheme();
-  const next = theme === 'light' ? 'dark' : 'light';
   return (
     <header className="site-header">
       <div className="wrap bar">
-        <NavLink className="brand" to="/" aria-label={`${APP_NAME} home`}>
-          <LogoIcon />
-          <span>Warframe <b>Autobuild</b></span>
-        </NavLink>
+        <Link className="brand" to="/" aria-label="Warframe Autobuild home">
+          <img className="brand-logo" src="/images/logo-nav.png" width={449} height={68} alt="Warframe" />
+          <span className="brand-sub">Autobuild</span>
+        </Link>
         <nav className="main-nav" aria-label="Main">
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>
@@ -27,15 +22,10 @@ export function Header() {
             </NavLink>
           ))}
         </nav>
-        <button
-          type="button"
-          className="theme-toggle"
-          onClick={toggle}
-          aria-label={`Switch to ${next} mode`}
-        >
-          {theme === 'light' ? <MoonIcon width={16} height={16} /> : <SunIcon width={16} height={16} />}
-          <span>{theme === 'light' ? 'Dark mode' : 'Light mode'}</span>
-        </button>
+        <div className="header-actions">
+          <Link className="btn btn-sm" to="/build">Try Autobuild</Link>
+          <Link className="btn btn-ghost btn-sm" to="/weapons">Weapon Table</Link>
+        </div>
       </div>
     </header>
   );

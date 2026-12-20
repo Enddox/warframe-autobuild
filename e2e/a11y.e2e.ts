@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const routes: Array<[string, string]> = [
-  ['/', 'Find the best weapon for your build.'],
+  ['/', 'Warframe Autobuild'],
   ['/weapons?slot=Primary&q=strun', 'Weapon table'],
   ['/detail?weapon=Strun%20Wraith&slot=Primary', 'Strun Wraith'],
   ['/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0', 'Mod autobuild'],

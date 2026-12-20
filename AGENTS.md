@@ -9,6 +9,7 @@ Guía de trabajo para agentes (y para mí) en este repositorio. Se actualiza con
 - Motores: `src/engines/sim.ts` (modelo analítico + Monte Carlo), `src/engines/fight.ts` (combate/engage), `src/engines/enemy.ts` (escalado). Lógica de build: `src/lib/build/model.ts` y `src/lib/build/state.ts`.
 - Datos: `src/data/*.json` (armas, mods, arcanos, enemigos, Incarnon) importados desde `src/data/index.ts`.
 - Páginas: `src/pages/` (`HomePage`, `WeaponsPage`, `WeaponDetailPage`, `BuildPage`).
+- UI: tema único Warframe inspirado en `warframe.com/en` (ver ADR 0002), sin selector claro/oscuro. Tokens y componentes en `src/index.css`; recursos visuales locales en `public/images/`.
 - Repo git en `warframe-autobuild/`. `warframe-autobuild.zip` se deja **sin trackear**.
 
 ## Comandos
@@ -54,12 +55,13 @@ npm run verify       # typecheck + test + e2e + build
 - **`TotalDamage` / `AvgShotDmg`**: `TotalDamage` es el daño **total por disparo** (incluye multishot); `BaseDamage` es por perdigón. Al modificar un ataque (p. ej. evoluciones Incarnon), recalcular `AvgShotDmg = TotalDamage × critEff` y limpiar derivados; si el daño plano se reparte proporcionalmente, escalar los tipos (`Impact`, `Puncture`, `Slash`, elementos…) para que sumen el nuevo `BaseDamage`.
 - **Recarga de evoluciones Incarnon**: *Rapid Reinforcement* se suma de forma aditiva a los mods (`opts.evoRl`; `sim.configure` hace `b.rl += opts.evoRl`).
 - **Estado >100%**: `configure()` usa `p = Math.max(0, sc)` y `lam = h * p`; `sim.ts`/`fight.ts` tiran `floor(p) + Bernoulli(frac(p))` procs por golpe.
-- **E2E y switches**: el `<input>` de los switches está oculto; en Playwright hacer clic en el texto de la etiqueta (p. ej. `getByText('Advanced stats').click()`) en vez de `check()` directo. El tema inicial depende de `colorScheme`; el proyecto Playwright fija `dark` para tests.
-- **A11y**: `npm run test:e2e` incluye axe en `/`, `/weapons`, `/detail` y `/build`; no introducir contraste bajo en botones/pills ni quitar labels.
+- **E2E y switches**: el `<input>` de los switches está oculto; en Playwright hacer clic en el texto de la etiqueta (p. ej. `getByText('Advanced stats').click()`) en vez de `check()` directo. No hay selector de tema (`data-theme` no existe): la UI usa siempre el tema oscuro Warframe.
+- **A11y**: `npm run test:e2e` incluye axe en `/`, `/weapons`, `/detail` y `/build`; no introducir contraste bajo en botones/pills ni quitar labels. Los enlaces dentro de párrafos (footer) deben ir en cian, subrayados y en negrita.
 - **Chunk grande**: los JSON de armas van en el chunk principal (~200 KB gzip); es aceptable para herramienta local, no añadir warnings de build sin medición.
 
 ## Estado actual (resumen)
 - Migración completa a React 19 + TypeScript + Vite + Tailwind 4 + React Router 7; archivos vanilla retirados. Redirects en `public/build.html`, `public/weapons.html` y `public/detail.html` conservan la query.
+- Rediseño visual completo al estilo `warframe.com/en` con tema único: header oscuro con logo y botones grunge, hero con imagen y logo, secciones con títulos Imbue, tarjetas y guías rojas/doradas, paneles y tabla oscuros, footer `#18181c`. Eliminados el toggle de tema, `src/lib/theme.ts`, `data-theme` y el script de `index.html`. `e2e/smoke.e2e.ts` comprueba el tema único sin toggle.
 - Páginas: Home, Weapon table, Weapon detail, Build. Build conserva optimizador, búsqueda exhaustiva, Riven, mods forzados, arcanos, sets, Incarnon (Strun Wraith), gráfica y stats de simulación.
 - Motor portado a `src/engines/` con fixture de paridad con la versión vanilla (`src/engines/__fixtures__/engine-parity.json`) y pruebas Vitest.
 - Datos convertidos a `src/data/*.json`: 202 primarias, 157 secundarias, 264 melee (623 armas, 87 Incarnon); 6 arcanos; mods y sets.
@@ -68,6 +70,7 @@ npm run verify       # typecheck + test + e2e + build
 - Verificación actual: 17 tests Vitest; E2E Chromium y móvil (smoke + axe) pasan; `npm run build` genera `dist/`.
 
 ## Historial de cambios recientes
+- feat(ui): rediseño completo con el sistema visual de warframe.com/en y tema único Warframe (sin temas claro/oscuro). Assets locales en `public/images/`, fuentes Roboto + Imbue, header/hero/tarjetas/guías/footer nuevos, `Header`/`Footer`/`HomePage` reescritos, estilos de tabla/detalle/build adaptados, favicon propio, fix de enlaces del footer para axe y tests E2E actualizados (`tests single Warframe theme`). ADR 0002.
 - data: actualización de armas desde los generadores de la wiki (`WarframeWeapons/generators`): 202 primarias, 157 secundarias y 264 melee (623 armas, 87 Incarnon); 453/285/881 filas. Nuevas armas: Rauta Prime, Vondar (primarias); Corecracker (secundaria); Dabormu, Rain & Shine, Vitrica Prime (melee). Nuevas filas de ataque de Artemis Bow/Prime y cambios reales en Artemis Bow/Prime (crítico de Concentrated Arrow Uncharged Headshot Explosion), Lanka (FireRate de `inf` a 1), Opticor/Opticor Vandal (ChargeTime de Quick Shot) e InternalName de Quassus Prime/Kuva Ghoulsaw. La wiki cambió la columna `ForcedProcs` HTML por `ForcedProcsPlainText` con «No forced procs» en todas las filas: se conservó el valor anterior como fallback cuando existía. Tests/fixtures/E2E actualizados a los nuevos conteos.
 - feat: migración completa a React 19 + TypeScript + Vite + Tailwind 4 + React Router 7; datos a JSON, motores a `src/engines/`, lógica de build a `src/lib/build/`, páginas React y E2E Playwright/axe. Redirects legacy y documentación (`README`, `docs/model.md`, `GLOSSARY`, ADR).
 - fix: Semi-Pistol Cannonade locks fire rate.

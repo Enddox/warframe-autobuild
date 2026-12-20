@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('home shows the dataset overview and navigation', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Find the best weapon for your build.');
+  await expect(page.getByRole('heading', { level: 1, name: 'Warframe Autobuild' })).toBeVisible();
   await expect(page.getByText('202', { exact: true })).toBeVisible();
   await expect(page.getByText('157', { exact: true })).toBeVisible();
   await expect(page.getByText('264', { exact: true })).toBeVisible();
@@ -10,15 +10,14 @@ test('home shows the dataset overview and navigation', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 });
 
-test('theme toggle switches and persists the theme', async ({ page }) => {
+test('uses a single Warframe theme', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Switch to light mode' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
+  await expect(page.getByRole('button', { name: /Switch to (light|dark) mode/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Warframe Autobuild home' })).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(18, 18, 20)');
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
 });
 
 test('weapon table filters, sorts, and opens a detail page', async ({ page }) => {
