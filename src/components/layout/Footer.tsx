@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { all, bySlot, snapshot } from '../../lib/catalog';
+import { APP_VERSION } from '../../lib/changelog';
 
 function snapshotText() {
   if (!snapshot) return '';
@@ -22,6 +23,7 @@ export function Footer() {
           <Link to="/detail">Weapon Detail</Link>
           <Link to="/build">Mod Autobuild</Link>
           <Link to="/info">Model notes</Link>
+          <Link to="/changelog">Changelog</Link>
           <a href="https://wiki.warframe.com/" target="_blank" rel="noopener noreferrer">WARFRAME Wiki</a>
         </nav>
         <img className="footer-logo" src="/images/logo-nav.png" width={449} height={68} alt="Warframe" loading="lazy" />
@@ -35,6 +37,7 @@ export function Footer() {
           <span className="footer-badge">{total} weapons</span>
           <span className="footer-badge">{incarnon} Incarnon</span>
           <span className="footer-badge">Live wiki data</span>
+          <Link className="footer-badge footer-version" to="/changelog" title="Changelog and version history">v{APP_VERSION}</Link>
         </div>
         <p className="footer-legal">Warframe artwork, textures and trademarks belong to Digital Extremes Ltd. Used by a non-commercial fan project with attribution.</p>
       </div>

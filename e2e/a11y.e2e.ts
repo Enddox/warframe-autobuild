@@ -7,6 +7,7 @@ const routes: Array<[string, string]> = [
   ['/detail?weapon=Strun%20Wraith&slot=Primary', 'Strun Wraith'],
   ['/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0', 'Mod autobuild'],
   ['/info', 'What’s modeled and what isn’t'],
+  ['/changelog', 'Changelog'],
 ];
 
 for (const [path, heading] of routes) {

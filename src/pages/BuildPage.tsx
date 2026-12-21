@@ -307,13 +307,11 @@ export function BuildPage() {
 
   function chooseAttack(idx: number) {
     if (state.idx === idx) return;
-    const next = { ...state, idx };
     cancelBuild();
-    setState(next);
+    setState({ ...state, idx });
     setPending(true);
     setError(null);
     setSnapshot(null);
-    runBuild(next);
   }
 
   function clearWeapon() {

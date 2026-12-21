@@ -1,0 +1,101 @@
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  title: string;
+  summary: string;
+  changes: string[];
+}
+
+/* Version codes are local date + 24-hour time: DDMMYYHHmm. */
+export const APP_VERSION = '2112260105';
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260105',
+    date: '21 Dec 2026 · 01:05',
+    title: 'Attack mode waits for Simular, plus a changelog',
+    summary: 'A small fix and a new page. Switching attack modes no longer starts a calculation on its own.',
+    changes: [
+      'Changing the attack mode now clears the old result and waits for you to press Simular, just like every other control.',
+      'Added this Changelog page. Open it from the history icon next to the info icon in the header, or from the footer link.',
+      'The current version now shows in the footer. Codes use local date and 24-hour time (DDMMYYHHmm): 2112261259 means 21 December 2026 at 12:59.',
+    ],
+  },
+  {
+    version: '2112260044',
+    date: '21 Dec 2026 · 00:44',
+    title: 'Model notes page',
+    summary: 'A new page explains what the calculator covers and where it makes a guess.',
+    changes: [
+      'The info icon in the header opens Model notes. It lists the arcanes and mods the autobuild skips, the weapon effects that are not in the math, and the places where results are approximate.',
+      'The lists of missing mods and arcanes are built from the same data the autobuild uses, so they stay in step when the library changes.',
+      'Added a Model notes link in the footer as well.',
+    ],
+  },
+  {
+    version: '2112260024',
+    date: '21 Dec 2026 · 00:24',
+    title: 'Site published on GitHub Pages',
+    summary: 'The calculator now has a public home at enddox.github.io.',
+    changes: [
+      'Published the production build to GitHub Pages with a 404 fallback, so deep links and page refreshes work.',
+      'Old .html links redirect inside the app and keep their query string. This also stops /weapons from colliding with weapons.html on GitHub Pages.',
+      'The build now writes 404.html and .nojekyll for Pages.',
+    ],
+  },
+  {
+    version: '2112260014',
+    date: '21 Dec 2026 · 00:14',
+    title: 'Update 45: Tau',
+    summary: 'Tau arrives in the arsenal, along with the mods, arcanes and enemies that came with it.',
+    changes: [
+      'Added Tau, Bind, Marrow and Rend damage. Tau status gives +10% status chance vulnerability per stack, up to 10 stacks, with each stack lasting 8 seconds.',
+      'Tau mods can combine with a modded physical type the weapon already has. Impact makes Bind, Puncture makes Marrow and Slash makes Rend.',
+      'Added the Update 45 mods, including Sensate, Caustic, Kinbound, Focus Fire, Overkill and Crack Shot, plus the IPS mod rework and the Kinbound set.',
+      'Shotgun Chipflip and Melee Scourge work as arcanes. Secondary Dauntless, Primary Darkshot and Secondary Targe are listed but not modeled yet, along with Exploitation, Death Sender, Final Mercy and Point Attraction.',
+      'Added Fornax Drowners and Sump Dazannah as enemy factions. Haalvu now uses its real pure-Tau damage instead of falling back to Impact.',
+    ],
+  },
+  {
+    version: '2012261811',
+    date: '20 Dec 2026 · 18:11',
+    title: 'Home page cleanup',
+    summary: 'Removed a block that did not belong on a weapon tool.',
+    changes: [
+      'Took out the “Designed with the Laws of UX” section and its footer link.',
+      'The tools section is now called Arsenal tools.',
+    ],
+  },
+  {
+    version: '2012261755',
+    date: '20 Dec 2026 · 17:55',
+    title: 'New Warframe look',
+    summary: 'The whole app now follows the official warframe.com style, with one dark theme.',
+    changes: [
+      'Rebuilt the header, hero, cards, panels, tables and footer around the Warframe palette: near-black backgrounds, red accents, Prime gold and cyan.',
+      'Added Roboto and Imbue, local textures and logo files, and a matching favicon.',
+      'Removed the light/dark toggle and the old theme code. The site stays dark only.',
+    ],
+  },
+  {
+    version: '2012261734',
+    date: '20 Dec 2026 · 17:34',
+    title: 'Fresh weapon data',
+    summary: 'Weapons were re-exported from the WARFRAME Wiki.',
+    changes: [
+      'Updated the catalogue with the latest primaries, secondaries and melee weapons, including Rauta Prime, Vondar, Corecracker, Dabormu, Rain & Shine and Vitrica Prime.',
+      'Added new attack rows and fixed changed stats for Artemis Bow, Lanka, Opticor and others. Counts are now 202 primaries, 157 secondaries and 264 melee weapons.',
+    ],
+  },
+  {
+    version: '2012261714',
+    date: '20 Dec 2026 · 17:14',
+    title: 'React rewrite',
+    summary: 'The old vanilla app became a React app with the same calculators.',
+    changes: [
+      'Moved the four pages to React 19, TypeScript, Vite, Tailwind and React Router. The routes are /, /weapons, /detail and /build.',
+      'Kept the engine rules and added Vitest parity tests plus Playwright and axe checks.',
+      'Old links with query strings keep working.',
+    ],
+  },
+];

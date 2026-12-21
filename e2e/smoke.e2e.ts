@@ -67,6 +67,8 @@ test('build can switch to Incarnon Form and applies its status', async ({ page }
   await expect(page.locator('.cmp')).toBeVisible();
   await page.locator('#attackSel').selectOption('1');
   await expect(page).toHaveURL(/attack=1/);
+  await page.locator('#simBtn').click();
+  await expect(page.locator('.cmp')).toBeVisible();
   await expect(page.locator('.cmp')).toContainText('144%');
   await expect(page.locator('.cmp')).toContainText('403.2%');
 });
@@ -119,6 +121,29 @@ test('header info symbol opens the model notes page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'What’s modeled and what isn’t', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Arcanes left out' })).toBeVisible();
   await expect(page.getByText('Secondary Dauntless:')).toBeVisible();
+});
+
+test('header history button opens the changelog', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Changelog and version history' }).click();
+  await expect(page).toHaveURL(/\/changelog$/);
+  await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
+  await expect(page.locator('.changelog-list')).toContainText('Attack mode waits for Simular, plus a changelog');
+  await expect(page.locator('.changelog-list')).toContainText('2112260105');
+});
+
+test('changing attack mode waits for the Simular button', async ({ page }) => {
+  await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('.cmp')).toBeVisible();
+  await page.locator('#attackSel').selectOption('1');
+  await expect(page).toHaveURL(/attack=1/);
+  await expect(page.locator('.cmp')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Ready to build' })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.cmp')).toHaveCount(0);
+  await page.locator('#simBtn').click();
+  await expect(page.locator('.cmp')).toBeVisible();
 });
 
 test('legacy html links redirect and keep the query string', async ({ page }) => {

@@ -43,6 +43,7 @@ La app necesita servirse por HTTP (`npm run dev` o `npm run preview`); ya no se 
 | `/detail?weapon=…&slot=…&attack=…` | Detalle de un arma y sus modos de ataque |
 | `/build?weapon=…&slot=…` | Mod autobuild, simulación y panel de evolución Incarnon |
 | `/info` | Notas del modelo: qué está modelado, qué falta y qué es una aproximación |
+| `/changelog` | Historial de versiones; el código de versión usa fecha y hora local `DDMMYYHHmm` |
 
 Los parámetros de filtros y de build se guardan en la query string, igual que en la versión vanilla. Los enlaces antiguos (`weapons.html?...`, `detail.html?...`, `build.html?...`) redirigen en el cliente con React Router a la ruta nueva conservando la query y el hash:
 
@@ -59,12 +60,13 @@ index.html                 Entrada de Vite
 src/
   main.tsx / App.tsx       Arranque y rutas
   index.css                Tailwind + tema único Warframe (referencia warframe.com) y estilos compartidos
-  pages/                   HomePage, WeaponsPage, WeaponDetailPage, BuildPage, ModelInfoPage
+  pages/                   HomePage, WeaponsPage, WeaponDetailPage, BuildPage, ModelInfoPage, ChangelogPage
   components/              Layout, búsqueda de armas, controles y paneles del build
   engines/                 sim.ts, fight.ts, enemy.ts (port TS de los motores)
     __fixtures__/          Fixture de paridad con la versión vanilla
   lib/
     catalog.ts             Agrupación de ataques, cálculo y rankings
+    changelog.ts           Versión actual (APP_VERSION) e historial de versiones
     format.ts              Formato de números y tiempos
     build/                 Estado, optimizador, Incarnon, simulación y presentación
   data/                    Datos convertidos a JSON + capa de importación tipada
@@ -112,7 +114,12 @@ El detalle de reglas, fórmulas, decisiones y limitaciones del modelo está en [
 - Incarnon Genesis modelado para Strun Wraith (EVO2–EVO4).
 - Simulación visual con `fightSim`, gráfica de daño, tiempos de muerte, stats durante la simulación y ranking de estados.
 - “Mods you don't own” persistido en `localStorage`.
-- El botón flotante **Simular** mantiene el flujo manual: los cambios marcan la build como pendiente hasta que pulsas el botón.
+- El botón flotante **Simular** mantiene el flujo manual: los cambios (incluido cambiar el modo de ataque) marcan la build como pendiente y no calculan nada hasta que pulsas el botón.
+
+## Versionado
+
+- La versión actual vive en `APP_VERSION` (`src/lib/changelog.ts`) y el historial en `CHANGELOG`. La página `/changelog` se abre desde el icono de historial junto al de información en el header, desde el footer o desde el badge `v...` del footer.
+- Formato del código: **`DDMMYYHHmm`** con fecha y hora local en formato militar de 24 horas. Ejemplo: `2112261259` = 21 de diciembre de 2026 a las 12:59.
 
 ## Verificación
 
