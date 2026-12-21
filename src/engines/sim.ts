@@ -9,9 +9,12 @@
  * Ported from the vanilla sim.js for the React rewrite; numeric behaviour is kept identical.
  */
 
-export const TYPES = ['Impact', 'Puncture', 'Slash', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Blast', 'Radiation', 'Gas', 'Magnetic', 'Viral', 'Corrosive', 'Void'];
+export const TYPES = ['Impact', 'Puncture', 'Slash', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Blast', 'Radiation', 'Gas', 'Magnetic', 'Viral', 'Corrosive', 'Void', 'Tau', 'Bind', 'Marrow', 'Rend'];
 const PHYS = ['Impact', 'Puncture', 'Slash'];
 const COMBO: Record<string, string> = { 'Cold+Heat': 'Blast', 'Electricity+Heat': 'Radiation', 'Heat+Toxin': 'Gas', 'Cold+Electricity': 'Magnetic', 'Cold+Toxin': 'Viral', 'Electricity+Toxin': 'Corrosive' };
+const TAU_COMBO: Record<string, string> = { Impact: 'Bind', Puncture: 'Marrow', Slash: 'Rend' };
+/* Secondary Encumber / Melee Scourge random status pool (standard physical & elemental statuses only). */
+export const RANDOM_STATUS = ['Impact', 'Puncture', 'Slash', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Blast', 'Corrosive', 'Magnetic', 'Viral', 'Gas', 'Radiation'];
 export const DOT: Record<string, { k: number; delay: number; cap: number; armor: boolean }> = {
   Slash: { k: 0.35, delay: 1, cap: Infinity, armor: false },
   Heat: { k: 0.5, delay: 1, cap: Infinity, armor: true },
@@ -19,7 +22,7 @@ export const DOT: Record<string, { k: number; delay: number; cap: number; armor:
   Electricity: { k: 0.5, delay: 0, cap: Infinity, armor: true },
   Gas: { k: 0.5, delay: 0, cap: 10, armor: true },
 };
-export const DUR: Record<string, number> = { Impact: 6, Puncture: 6, Slash: 6, Heat: 6, Cold: 6, Electricity: 6, Toxin: 6, Blast: 1.5, Radiation: 12, Gas: 6, Magnetic: 6, Viral: 6, Corrosive: 8, Void: 6 };
+export const DUR: Record<string, number> = { Impact: 6, Puncture: 6, Slash: 6, Heat: 6, Cold: 6, Electricity: 6, Toxin: 6, Blast: 1.5, Radiation: 12, Gas: 6, Magnetic: 6, Viral: 6, Corrosive: 8, Void: 6, Tau: 8, Bind: 6, Marrow: 6, Rend: 6 };
 export const BLAST_K = 0.3;
 export const BLAST_DELAY = 1.5;
 export const DOT_TICKS = 6;
@@ -78,7 +81,7 @@ export function clamp(x: number, a: number, b: number) { return x < a ? a : x > 
 
 /* ---------- stack effect curves ---------- */
 function coldBonus(n: number) { return n <= 0 ? 0 : n >= 10 ? 1.0 : 0.1 + 0.05 * (n - 1); }
-function punctureCC(n: number) { return 0.05 * Math.min(n, 5); }
+function punctureCC(n: number, max = 5) { return 0.05 * Math.min(n, max); }
 function viralMult(n: number) { return n <= 0 ? 1 : 1 + Math.min(1.0 + 0.25 * (Math.min(n, 10) - 1), 3.25); }
 function corrStrip(n: number) { return n <= 0 ? 0 : Math.min(0.26 + 0.06 * (Math.min(n, 10) - 1), 0.8); }
 /* Enemy armor (wiki, Armor): damage reduction = 90% x armor / 2700, so armor is capped at 2700 for 90%. */
@@ -129,25 +132,66 @@ export function elementOutcome(modEls: Array<{ el: string; amt: number; bonus: n
   return res;
 }
 
+/* Tau + IPS combination: the first modded base physical type (in mod order) pairs with Tau. */
+export function pickTauPhys(mods: any[], base: any): string | null {
+  if (!base || !base.share) return null;
+  for (const m of mods) {
+    for (const k of PHYS) {
+      const v = m[k.toLowerCase()];
+      if (typeof v === 'number' && v !== 0 && (base.share[k] || 0) > 0) return k;
+    }
+  }
+  return null;
+}
+
+/* Tau Status stacks (10% Status Chance Vulnerability per stack, max 10, 8 s each).
+ * The analytic engine uses an expected stack curve from the natural Tau proc rate. */
+export function tauMultAt(cfg: any, t: number) {
+  const c = (cfg && cfg.tauActive && cfg.lamNat && cfg.lamNat.Tau) || 0;
+  if (!(c > 0)) return 1;
+  const dur = 8, cap = 10, grow = (x: number) => Math.min(cap, (Math.exp(Math.min(8, 0.1 * c * x)) - 1) / 0.1);
+  let n: number;
+  if (t <= dur) n = grow(t);
+  else {
+    const n8 = grow(dur), denom = 1 - 0.8 * c;
+    const nss = denom > 1e-9 ? Math.min(cap, 8 * c / denom) : cap;
+    n = nss - (nss - n8) * Math.exp(-(t - dur) / dur);
+  }
+  return 1 + 0.1 * Math.max(0, Math.min(cap, n));
+}
+export function ratesAt(cfg: any, t: number) {
+  if (!cfg || !cfg.tauActive) return cfg.lamT;
+  const m = tauMultAt(cfg, t), out: Record<string, number> = {};
+  TYPES.forEach((k) => { out[k] = (cfg.lamExtra[k] || 0) + (cfg.lamNat[k] || 0) * m; });
+  return out;
+}
+
 /* ---------- configuration: base weapon + ordered mod list -> numbers ---------- */
 export function configure(base: any, mods: any[], opts: any = {}) {
-  const b: any = { dmg: 0, sc: 0, cc: 0, cd: 0, ms: 0, fr: 0, mag: 0, rl: 0, Impact: 0, Puncture: 0, Slash: 0, gs: 0, sdmg: 0, wpd: 0, wpcc: 0, dur: 0, fm: 0 };
-  const els: any[] = [], direct: any[] = [], locks: Record<string, boolean> = {};
-  let conv: any = null, forced: any[] = [], vigN = 0;
+  const b: any = { dmg: 0, sc: 0, cc: 0, cd: 0, ms: 0, fr: 0, mag: 0, rl: 0, Impact: 0, Puncture: 0, Slash: 0, gs: 0, sdmg: 0, wpd: 0, wpcc: 0, dur: 0, fm: 0, puncMax: 0 };
+  const els: any[] = [], direct: any[] = [], tauMods: any[] = [], locks: Record<string, boolean> = {};
+  let conv: any = null, forced: any[] = [], vigN = 0, tauSum = 0;
+  const kinN = mods.filter((m: any) => m.set === 'Kinbound').length;
   mods.forEach((m) => {
-    b.dmg += m.dmg || 0; b.sc += m.sc || 0; b.cc += m.cc || 0; b.cd += m.cd || 0; b.ms += m.ms || 0;
-    b.fr += (base.isBow && m.frBow) ? m.frBow : (m.fr || 0);   // Vigilante Fervor: +45% fire rate, doubled on bows
+    // Kinbound set: with both pieces equipped each mod's primary stat rises 25% and the Sentient bonus becomes x1.70.
+    const kin2 = m.set === 'Kinbound' && kinN >= 2;
+    b.dmg += m.dmg ? m.dmg * (kin2 ? 1.25 : 1) : 0;
+    b.sc += m.sc || 0; b.cc += m.cc || 0; b.cd += m.cd || 0; b.ms += m.ms || 0;
+    b.fr += (base.isBow && m.frBow) ? m.frBow : (m.fr ? m.fr * (kin2 ? 1.25 : 1) : 0);   // Vigilante Fervor: +45% fire rate, doubled on bows
     if (m.set === 'Vigilante') vigN++;
     b.mag += m.mag || 0; b.rl += m.rl || 0; b.Impact += m.impact || 0; b.Puncture += m.puncture || 0; b.Slash += m.slash || 0;
+    b.puncMax += m.punctureStacks || 0;
     b.gs += m.dmgPerStatus || 0; b.sdmg += m.sdmg || m.statusDamage || 0;
     b.wpd += m.wpd || 0; b.wpcc += m.wpcc || 0; b.dur += m.dur || 0;
-    if (m.fdmg && m.faction && opts.faction && m.faction === opts.faction) b.fm += m.fdmg;
+    if (m.fdmg && m.faction && opts.faction && m.faction === opts.faction) b.fm += (kin2 && m.faction === 'Sentient') ? 0.70 : m.fdmg;
     (m.locks || []).forEach((l: string) => { locks[l] = true; });
     if (m.procConvert) conv = m.procConvert;
     if (m.forceProc) forced.push(m.forceProc);
     if (m.elem) {
       const el = m.element || 'Heat';
-      if (PRIMARY.indexOf(el) >= 0) els.push({ el, amt: m.elem }); else direct.push({ el, amt: m.elem });
+      if (el === 'Tau') { tauMods.push({ el, amt: m.elem }); tauSum += m.elem; }
+      else if (PRIMARY.indexOf(el) >= 0) els.push({ el, amt: m.elem });
+      else direct.push({ el, amt: m.elem });
     }
   });
   // Incarnon evolution reload speed (e.g. Rapid Reinforcement) stacks additively with reload mods.
@@ -157,13 +201,16 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   // Vigilante set: primary weapons get a 5%-30% chance (1-6 pieces) to upgrade a critical hit by one tier.
   const vigP = base.primary ? 0.05 * Math.min(6, vigN) : 0;
   // Weapon arcane (opts.arcane = { per, max, dur, rl }): a passive reload bonus plus a kill-stack damage buff handled by fight.ts
-  let arc: any = null, arcCrit: any = null, arcFlat = 0, arcFlare: any = null, arcFlarePct = 0, arcCondCrit = 0, arcAmmoEff = 0;
-  if (opts.arcane && opts.arcane.kind === 'critStacks') arcCrit = { bonus: opts.arcane.bonus || 0.1, reset: Math.max(1, opts.arcane.reset || 1) };
-  else if (opts.arcane && opts.arcane.kind === 'flatOnProc') arcFlat = opts.arcane.flat || 0;
-  else if (opts.arcane && opts.arcane.kind === 'flareStacks') arcFlare = { per: opts.arcane.per || 0, max: opts.arcane.max || 0, dur: opts.arcane.dur || 10 };
-  else if (opts.arcane && opts.arcane.kind === 'conditionalCrit') arcCondCrit = opts.arcane.bonus || 0;
-  else if (opts.arcane && opts.arcane.kind === 'ammoEfficiency') arcAmmoEff = Math.min(0.75, opts.arcane.ammoEff || 0);
-  else if (opts.arcane) { arc = { per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4 }; b.rl += opts.arcane.rl || 0; }
+  let arc: any = null, arcCrit: any = null, arcFlat = 0, arcFlare: any = null, arcFlarePct = 0, arcCondCrit = 0, arcAmmoEff = 0, arcChip: any = null, arcRandom: any = null;
+  const ak = opts.arcane && opts.arcane.kind;
+  if (ak === 'critStacks') arcCrit = { bonus: opts.arcane.bonus || 0.1, reset: Math.max(1, opts.arcane.reset || 1) };
+  else if (ak === 'flatOnProc') arcFlat = opts.arcane.flat || 0;
+  else if (ak === 'flareStacks') arcFlare = { per: opts.arcane.per || 0, max: opts.arcane.max || 0, dur: opts.arcane.dur || 10 };
+  else if (ak === 'conditionalCrit') arcCondCrit = opts.arcane.bonus || 0;
+  else if (ak === 'ammoEfficiency') arcAmmoEff = Math.min(0.75, opts.arcane.ammoEff || 0);
+  else if (ak === 'chipflip') arcChip = { pellets: opts.arcane.pellets || 3, critChance: opts.arcane.critChance || 1.5, critDamage: opts.arcane.critDamage || 1.5, dur: opts.arcane.dur || 5 };
+  else if (ak === 'randomStatus') arcRandom = { chance: opts.arcane.chance || 0.15, statuses: opts.arcane.statuses || 7 };
+  else if (ak === 'killStacks') { arc = { per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4 }; b.rl += opts.arcane.rl || 0; }
   // Galvanized mods: kill-stack buffs tracked in real-time by fight.ts, starting at 0 stacks
   let gsStacks = 0, gsPer = 0, gsDur = 20;
   let gcStacks = 0, gcPer = 0, gcDur = 20;
@@ -195,11 +242,33 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     if (same) { same.amt += base.B0 * d.amt; same.bonus += d.amt; same.direct = true; }
     else elemResult.push({ type: d.el, parts: [d.el], amt: base.B0 * d.amt, bonus: d.amt, direct: true });
   });
+  // Tau damage mods: standalone Tau damage, or combined with the first modded base IPS type (Bind/Marrow/Rend).
+  const tauAmt = base.B0 * tauSum;
+  let tauCombo: string | null = null;
+  if (tauAmt > 0) {
+    const pair = (tauMods.length ? pickTauPhys(mods, base) : null);
+    if (pair && PHYS.indexOf(pair) >= 0 && base.share[pair] > 0) {
+      const physAmt = A[pair] || 0;
+      if (physAmt > 0) {
+        tauCombo = TAU_COMBO[pair];
+        A[tauCombo] += physAmt + tauAmt;
+        bonus[tauCombo] += b[pair] + tauSum;
+        elemResult.push({ type: tauCombo, parts: [pair, 'Tau'], amt: physAmt + tauAmt, bonus: b[pair] + tauSum });
+        A[pair] = 0;
+      }
+    }
+    if (!tauCombo) {
+      A.Tau += tauAmt; bonus.Tau += tauSum;
+      elemResult.push({ type: 'Tau', parts: ['Tau'], amt: tauAmt, bonus: tauSum, direct: true });
+    }
+  }
   PHYS.forEach((k) => { bonus[k] += b[k]; });
   let sumA = 0; TYPES.forEach((k) => { sumA += A[k]; });
   const w: Record<string, number> = {}; TYPES.forEach((k) => { w[k] = sumA > 0 ? A[k] / sumA : 0; });
 
-  const arcCondMult = arcCondCrit > 0 ? arcCondCrit : 1, cc = (base.cc0 * (1 + b.cc)) * arcCondMult, cm = base.cm0 * (1 + b.cd), sc = base.sc0 * (1 + b.sc);
+  const arcCondMult = arcCondCrit > 0 ? arcCondCrit : 1, sc = base.sc0 * (1 + b.sc);
+  let cc = (base.cc0 * (1 + b.cc)) * arcCondMult, cm = base.cm0 * (1 + b.cd);
+  let ccWp = base.cc0 * (1 + b.cc + b.wpcc) * arcCondMult;
   const P = base.melee ? 1 : base.ms0 * (1 + b.ms);
   const rate = Math.max(0, base.rate0 * (1 + b.fr));
   let r = rate, mag: number | null = null, reload: number | null = null;
@@ -210,17 +279,32 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     reload = (base.reload0 || 0) / Math.max(0.05, 1 + b.rl);
     r = effectiveMag / (effectiveMag / rate + reload);
   }
-  const p = Math.max(0, sc), h = r * P, lamT: Record<string, number> = {};
+  // Shotgun Chipflip: probability per shot of >=3 weak-point or >=3 non-weak-point pellets, then 5 s buff uptime.
+  if (arcChip) {
+    const nBase = Math.floor(P), nFrac = P - nBase;
+    const binom = (n: number, k: number) => { let v = 1; for (let i = 1; i <= k; i++) v = v * (n - k + i) / i; return v; };
+    const ge3 = (n: number, p: number) => { let s = 0; for (let x = 3; x <= n; x++) s += binom(n, x) * Math.pow(p, x) * Math.pow(1 - p, n - x); return s; };
+    const trig = (p: number) => (1 - nFrac) * ge3(nBase, p) + nFrac * ge3(nBase + 1, p);
+    const weakR = opts.weakRate || 0, pH = trig(weakR), pT = trig(1 - weakR);
+    const up = (p: number) => p > 0 && rate > 0 ? 1 - Math.pow(1 - Math.min(1, p), arcChip.dur * rate) : 0;
+    const upH = up(pH), upT = up(pT);
+    cc += base.cc0 * arcChip.critChance * arcCondMult * upH;
+    ccWp += base.cc0 * arcChip.critChance * arcCondMult * upH;
+    cm += base.cm0 * arcChip.critDamage * upT;
+    arcChip = Object.assign({}, arcChip, { pHead: pH, pTail: pT, upHead: upH, upTail: upT });
+  }
+  const p = Math.max(0, sc), pMax = 5 + Math.max(0, Math.floor(b.puncMax || 0)), h = r * P, lamT: Record<string, number> = {};
   let lam = h * p;
   TYPES.forEach((k) => { lamT[k] = lam * w[k]; });
+  const lamNat: Record<string, number> = {}; TYPES.forEach((k) => { lamNat[k] = lamT[k]; });
   let convChance = 0;
   if (conv && lamT[conv.from] > 0) convChance = conv.slowBelow !== undefined && rate < conv.slowBelow ? conv.slowChance : conv.chance;
   // weak points: multiplier is the enemy's weak point multiplier plus 1.5 per +100% Weak Point Damage;
   // weak point crit chance is additive with crit chance mods
-  const weakMult = opts.weakMult || 3, wpMult = weakMult + 1.5 * b.wpd, ccWp = base.cc0 * (1 + b.cc + b.wpcc) * arcCondMult;
+  const weakMult = opts.weakMult || 3, wpMult = weakMult + 1.5 * b.wpd;
   // Extra (forced) status procs: conversion (Hemorrhage) and forced procs on critical hits (Hunter Munitions).
   const hasPuncture = !!(base.share && base.share.Puncture > 0);
-  const punBonus = hasPuncture ? punctureCC(5) : 0;
+  const punBonus = hasPuncture ? punctureCC(pMax, pMax) : 0;
   const weakR = opts.weakRate || 0, pCrit = (1 - weakR) * hitCritProb(cc + punBonus, arcCrit) + weakR * hitCritProb(ccWp + punBonus, arcCrit);
   const srcByType: Record<string, number[]> = {};
   function addSrc(t: string, perHit: number) { (srcByType[t] = srcByType[t] || []).push(perHit); }
@@ -233,6 +317,13 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     let keep = 1; srcByType[t].forEach((pr) => { keep *= 1 - clamp(pr, 0, 1); });
     const extra = h * (1 - keep); lamT[t] += extra; lam += extra;
   });
+  // Melee Scourge: 15% chance per melee hit to apply 7 random status effects (uniform over the 13 standard statuses).
+  if (arcRandom && base.melee) {
+    const per = h * arcRandom.chance * arcRandom.statuses / RANDOM_STATUS.length;
+    RANDOM_STATUS.forEach((t) => { lamT[t] += per; lam += per; });
+  }
+  const lamExtra: Record<string, number> = {}; TYPES.forEach((k) => { lamExtra[k] = lamT[k] - lamNat[k]; });
+  const tauActive = !!(lamNat.Tau > 0);
   // Cascadia Flare: Heat procs add one stack of secondary damage for 10 s each, up to maxStacks.
   if (arcFlare && lamT.Heat > 0) {
     const maxStacks = arcFlare.max;
@@ -243,7 +334,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   }
   return { A, sumA, w, B0: base.B0, modBase: base.B0 * Math.max(0, 1 + b.dmg), bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc, arcFlare, dmgB: b.dmg, forced: forced.map((fp) => ({ type: fp.type, chance: fp.chance, on: fp.on })), pCrit,
     weakRate: opts.weakRate || 0, wpMult, ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
-    cc, cm, sc, p, P, rate, r, mag, reload, h, lam, lamT, arcFlatDps: (arcFlat ? arcFlat * lam * (1 + b.fm) : 0), arcFlarePct,
+    cc, cm, sc, p, P, rate, r, mag, reload, h, lam, lamT, lamNat, lamExtra, pMax, tauActive, arcRandom, arcChip, arcFlatDps: (arcFlat ? arcFlat * lam * (1 + b.fm) : 0), arcFlarePct,
     vigP,
     baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1) + vigP * hitCritProb(cc, arcCrit) * (cm - 1), arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff, mods, elemResult,
     gsStacks, gsPer, gsDur, gcStacks, gcPer, gcDur, gdStacks, gdPer, gdDur };
@@ -251,21 +342,21 @@ export function configure(base: any, mods: any[], opts: any = {}) {
 
 /* ---------- analytic engine ---------- */
 function stateAt(cfg: any, env: any, t: number) {
-  const L = cfg.lamT, A = env.armor;
+  const A = env.armor, L = ratesAt(cfg, t), pMax = cfg.pMax || 5;
   const muPun = L.Puncture * Math.min(t, durOf(cfg, 'Puncture')), muCold = L.Cold * Math.min(t, durOf(cfg, 'Cold'));
   const muViral = L.Viral * Math.min(t, durOf(cfg, 'Viral')), muCorr = L.Corrosive * Math.min(t, durOf(cfg, 'Corrosive'));
   const pHeat = 1 - Math.exp(-L.Heat * Math.min(t, durOf(cfg, 'Heat')));
-  const ePun = expMin(muPun, 5, punctureCC), eCold = expMin(muCold, 10, coldBonus);
+  const ePun = expMin(muPun, pMax, (n) => punctureCC(n, pMax)), eCold = expMin(muCold, 10, coldBonus);
   const ccNow = cfg.cc + ePun;
   const critE = 1 + (ccEff(cfg, ccNow) + (cfg.vigP || 0) * hitCritProb(ccNow, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
   const viralE = expMin(muViral, 10, viralMult);
   const armE = armorExpect(A, muCorr, pHeat);
   let U = 0;
   if (cfg.gs) TYPES.forEach((k) => { if (L[k] > 0) U += 1 - Math.exp(-L[k] * Math.min(t, durOf(cfg, k))); });
-  return { critE, viralE, armE, U, ePun, eCold, pHeat, eCorr: expMin(muCorr, 10, corrStrip) };
+  return { critE, viralE, armE, U, ePun, eCold, pHeat, eCorr: expMin(muCorr, 10, corrStrip), tauMult: cfg.tauActive ? tauMultAt(cfg, t) : 1 };
 }
 function dpsAt(cfg: any, env: any, t: number, out?: any) {
-  const s = stateAt(cfg, env, t), L = cfg.lamT;
+  const s = stateAt(cfg, env, t), L = ratesAt(cfg, t);
   const sumAt = cfg.sumA + cfg.B0 * cfg.gs * s.U;
   const flareMult = 1 + (cfg.arcFlarePct || 0);
   let direct = cfg.h * sumAt * s.critE * s.armE * s.viralE * flareMult, dot = 0;
@@ -310,22 +401,43 @@ export function profile(cfg: any, env: any, seconds: number) {
   return out;
 }
 
-/* every distinct way the elemental mods can combine (all slot orders, de-duplicated by outcome) */
+/* every distinct way the elemental mods (and Tau + IPS pairings) can combine, de-duplicated by outcome */
 export function orderings(mods: any[], base?: any) {
   function pairs(m: any) { return m.elem && PRIMARY.indexOf(m.element || 'Heat') >= 0; }
   const E = mods.filter(pairs), N = mods.filter((m) => !pairs(m)), k = E.length;
-  if (k < 2) return [mods];
+  const hasTau = mods.some((m) => m.elem && m.element === 'Tau');
+  const P = mods.filter((m) => m.impact || m.puncture || m.slash);
+  const needsTau = !!(base && hasTau && P.length);
+  if (k < 2 && !needsTau) return [mods];
   const nat = base ? PRIMARY.filter((x) => base.share[x] > 0).map((x) => ({ el: x, amt: 1, bonus: 0 })) : [];
   const seen: Record<string, number> = {}, res: any[][] = [];
-  (function perm(arr: any[], rest: any[]): void {
-    if (!rest.length) {
-      const out = elementOutcome(arr.map((m) => ({ el: m.element || 'Heat', amt: 1, bonus: m.elem })), nat);
-      const sig = out.map((r) => r.type + ':' + r.bonus.toFixed(4)).sort().join('|');
-      if (!seen[sig]) { seen[sig] = 1; res.push(N.concat(arr)); }
-      return;
-    }
-    for (let i = 0; i < rest.length; i++) perm(arr.concat(rest[i]), rest.slice(0, i).concat(rest.slice(i + 1)));
-  })([], E);
+  function elementOrders(): any[][] {
+    if (k < 2) return [mods];
+    const out: any[][] = [];
+    (function perm(arr: any[], rest: any[]): void {
+      if (!rest.length) { out.push(N.concat(arr)); return; }
+      for (let i = 0; i < rest.length; i++) perm(arr.concat(rest[i]), rest.slice(0, i).concat(rest.slice(i + 1)));
+    })([], E);
+    return out;
+  }
+  function push(ord: any[], sig: string) { if (!seen[sig]) { seen[sig] = 1; res.push(ord); } }
+  elementOrders().forEach((ord) => {
+    const Eorder = ord.filter(pairs);
+    const elemSig = elementOutcome(Eorder.map((m) => ({ el: m.element || 'Heat', amt: 1, bonus: m.elem })), nat).map((r) => r.type + ':' + r.bonus.toFixed(4)).sort().join('|');
+    if (!needsTau) { push(ord, elemSig); return; }
+    // Try the original order and each possible first eligible physical type by moving a provider mod first among IPS mods.
+    const variants: any[][] = [ord];
+    P.forEach((pm) => {
+      const idx = ord.indexOf(pm); if (idx < 0) return;
+      const rest = ord.filter((x) => x !== pm);
+      const at = Math.max(0, rest.findIndex((m) => m.impact || m.puncture || m.slash));
+      variants.push(rest.slice(0, at).concat([pm], rest.slice(at)));
+    });
+    variants.forEach((v) => {
+      const pairType = pickTauPhys(v, base) || 'none';
+      push(v, elemSig + '|tau:' + pairType);
+    });
+  });
   return res;
 }
 export function scoreOf(ev: any, goal: string) { return goal === 'crit' ? [ev.critDirect, ev.dps] : goal === 'status' ? [ev.procs, ev.dps] : [ev.dps]; }
@@ -387,17 +499,18 @@ export function simulate(cfg: any, env: any, runs: number, seed: number) {
       while (ts < end && ts < T) {
         const np = Math.floor(cfg.P) + (rand() < cfg.P - Math.floor(cfg.P) ? 1 : 0);
         for (let q = 0; q < np; q++) {
-          const ccTot = cfg.cc + punctureCC(cnt('Puncture', ts)), cmTot = cfg.cm + coldBonus(cnt('Cold', ts));
+          const pMax = cfg.pMax || 5, ccTot = cfg.cc + punctureCC(cnt('Puncture', ts), pMax), cmTot = cfg.cm + coldBonus(cnt('Cold', ts));
           const tier = Math.floor(ccTot) + (rand() < ccTot - Math.floor(ccTot) ? 1 : 0);
           const critMult = tier > 0 ? 1 + tier * (cmTot - 1) : 1;
           let sumAt = cfg.sumA;
           if (cfg.gs) { let U = 0; TYPES.forEach((k) => { if (cfg.w[k] > 0 && cnt(k, ts) > 0) U++; }); sumAt += cfg.B0 * cfg.gs * U; }
           addDmg(ts, sumAt * critMult * armorAt(ts) * viralMult(cnt('Viral', ts)));
-          const nProc = Math.floor(cfg.p) + (rand() < cfg.p - Math.floor(cfg.p) ? 1 : 0);
+          const pEff = cfg.tauActive ? cfg.p * (1 + 0.1 * cnt('Tau', ts)) : cfg.p;
+          const nProc = Math.floor(pEff) + (rand() < pEff - Math.floor(pEff) ? 1 : 0);
           for (let pi = 0; pi < nProc && types.length; pi++) {
             const u = rand(); let ti = 0; while (ti < cum.length - 1 && u > cum[ti]) ti++;
             const ty = types[ti]; procCount[ty]++;
-            const st = stacks[ty], capN = ty === 'Gas' ? 10 : (ty === 'Cold' || ty === 'Viral' || ty === 'Corrosive' || ty === 'Blast') ? 10 : ty === 'Puncture' ? 5 : Infinity;
+            const st = stacks[ty], capN = ty === 'Gas' ? 10 : (ty === 'Cold' || ty === 'Viral' || ty === 'Corrosive' || ty === 'Blast' || ty === 'Tau' || ty === 'Magnetic') ? 10 : ty === 'Puncture' ? (cfg.pMax || 5) : Infinity;
             if (st.length >= capN) st.shift();
             st.push(ts + DUR[ty]);
             if (DOT[ty]) {

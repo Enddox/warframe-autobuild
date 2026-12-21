@@ -4,6 +4,11 @@ Fuente: <https://wiki.warframe.com/w/Update_45:_Tau> (actualizada al 19-dic-2026
 incluye Hotfix 45.0.1 a 45.0.5.1) y páginas de daño/enemigos/armas/arcanos enlazadas.
 Fecha de extracción: 2026-12-20.
 
+> **Estado (2026-12-21):** implementado en el proyecto. Esta nota resume qué quedó
+> modelado y qué queda pendiente. Tau no es un modo separado: todo el contenido nuevo
+> se integra en el mismo motor, biblioteca de mods, selector de facciones y slot de
+> arcanos, y funciona contra cualquier facción (y lo del Origen funciona en Tau).
+
 Este documento resume **todo lo nuevo de la update que afecta a una herramienta de
 armas, mods y builds** y lo compara con lo que ya tiene el proyecto. Lo demás de la
 update (quest, mapa, hubs, sindicatos, misiones, cosméticos, música, Warframes)
@@ -28,9 +33,11 @@ Warframe nuevo: **Brysko** (Exalted Corecracker, Hound moddable **Laika**, garra
 **Brechas de datos detectadas en armas:**
 
 - **Haalvu** es un arma primaria de **daño Tau puro** (33 en Normal Attack / 34 en
-  Alt-Fire, 100% Tau), pero `src/data/primary_weapons.json` la guarda con todos los
-  tipos a 0; `prepare()` la convierte en Impact 1 por el fallback. Hay que añadir el
-  campo `Tau` al esquema/generador y corregir Haalvu.
+  Alt-Fire, 100% Tau); `src/data/primary_weapons.json` la guardaba con todos los
+  tipos a 0 y `prepare()` la convertía en Impact 1. **Corregido:** se añadió la
+  columna `Tau` (33/34) y el campo `Tau` ya está en `WeaponEntry`/`TYPES`. El
+  generador externo `WarframeWeapons` no extrae Tau del CSV de la wiki; si se
+  regenera el JSON, hay que volver a aplicar Tau a Haalvu.
 - **Venato Prime** aplica Tau Status sólo a través de su efecto único (sus filas de
   daño son IPS normales); su trait no está modelado, igual que otros traits de armas.
 - No hay más armas con Tau innato según la página de Daño/Tau (Haalvu y Venato Prime).
@@ -182,10 +189,13 @@ Caustic Span (los de Claws/Archmelee/Archgun quedan fuera).
 - Con una sola pieza: cada mod da su valor normal (+220% dmg / +132% FR; ×1.33 a
   Sentients).
 - Con las dos piezas: los valores primarios de ambos suben +25% → **+275% Damage** y
-  **+165% Fire Rate**; el multiplicador a Sentients sube a **×1.70** en ambos.
-- La librería actual sólo procesa el set Vigilante; hay que añadir manejo dinámico del
-  set Kinbound en `configure()` (o precalcular valores según piezas) y el grupo de
-  facción `"Sentient"` en `enemies.json`.
+  **+165% Fire Rate**; el multiplicador a Sentients sube a **×1.70 en cada mod**. El
+  motor suma los bonus de facción de los dos mods (convención aditiva existente):
+  `1 + 0.70 + 0.70 = ×2.40` contra Sentients; queda pendiente confirmar si en el
+  juego se suman o multiplican entre sí.
+- La librería actual sólo procesa el set Vigilante; el set Kinbound se añadió con
+  manejo dinámico en `configure()` y el grupo de facción `"Sentient"` en
+  `enemies.json`.
 
 Mods nuevos fuera del optimizador de armas (Warframe/Parazon/Aura/Augment):
 Regenerating Vitality, Evasive Recovery, Elemental Focus (aura +12% squad Status
@@ -207,11 +217,14 @@ Glory. Quedan fuera salvo que algún día se agregue un constructor de Warframes
 | **Primary Darkshot** | Primary | On Player Invisible upon damaging Overguard: +300% Critical Chance 24 s. | Condición invisibilidad + Overguard enemigo (sólo Eximus u otros con Overguard); candidato a condicional/toggle. |
 | **Secondary Targe** | Secondary | On Shield Break: 3 s, Weak Point kills restauran +48% max Shields. | Defensivo, sin efecto en DPS; `modeled: false` o informativo. |
 
-**Ojo:** los datos actuales de `arcanes.json` sólo contienen arcanos de slot
-`Secondary`; `currentArcane()` en `model.ts` despacha por `kind` y cualquier `kind`
-desconocido cae en la rama `killStacks`. Al añadir arcanos de otros slots hay que
-añadir sus `kind` y manejo en `src/lib/build/model.ts`, `src/engines/sim.ts` y
-`src/engines/fight.ts`, y revisar la UI de `BuildResultView`.
+**Ojo:** los datos actuales de `arcanes.json` sólo contenían arcanos de slot
+`Secondary`; `currentArcane()` en `model.ts` despachaba por `kind` y cualquier `kind`
+desconocido caía en la rama `killStacks`. **Corregido:** `arcanes.json` tiene ahora 11
+arcanos (6 previos + 5 de U45). Se añadieron los slots `Shotgun`/`Primary`/`Melee`,
+los kinds `chipflip` (Shotgun Chipflip, modelado como uptime medio) y `randomStatus`
+(Melee Scourge, modelado como procs extra esperados) y `unmodeled` para Secondary
+Dauntless, Primary Darkshot y Secondary Targe (`modeled: false`, se muestran en el
+selector con su nota).
 
 ### Arcanos fuera del optimizador de armas
 
@@ -233,10 +246,11 @@ añadir sus `kind` y manejo en `src/lib/build/model.ts`, `src/engines/sim.ts` y
   nuevas y el `bonus: "Sentient"` en Sentient.
 - **Escalado:** `src/engines/enemy.ts` elige la curva con `faction.scaling`
   (`grineer`, `corpus`, `infested`, `corrupted`, `murmur`, `scaldra`, `techrot`). No
-  hay curva `sentient`; Sentient usa `murmur`. Falta confirmar la curva de escalado de
-  nivel de Fornax Drowners y Sump Dazannah (la wiki indica que las misiones endless de
-  Tau escalan tan rápido como Void Cascade/Zariman, pero eso es velocidad de misión,
-  no necesariamente la curva de vida/escudo por nivel).
+  hay curva `sentient`; Sentient usa `murmur`. **Implementado con marcadores:** Fornax
+  Drowners usa `murmur` y Sump Dazannah `grineer`; falta confirmar la curva de escalado
+  de nivel real de ambas facciones (la wiki indica que las misiones endless de Tau
+  escalan tan rápido como Void Cascade/Zariman, pero eso es velocidad de misión, no
+  necesariamente la curva de vida/escudo por nivel).
 - **Adaptación Sentient:** la update menciona que se corrigió la adaptación de
   Sentients a tipos de daño (vuelven a su resistencia original). La herramienta no
   modela adaptación/resistencias dinámicas de Sentient; queda como limitación conocida.
@@ -298,6 +312,27 @@ Laika como Warframe/compañero, Kullervo Prime Access, Prime Legends/reliquias,
 cosméticos/TennoGen, Somachords, Honoria, Captura Scenes, mods de Warframe/Parazon/
 Aura/Augment, arcanos de Warframe/Operador y cambios de QoL/FX/UI. Tampoco cambian
 las 623 armas del dataset.
+
+## 8.1. Estado de implementación (2026-12-21)
+
+Implementado en la misma app y el mismo motor (sin modos separados):
+
+- Tipos `Tau`, `Bind`, `Marrow`, `Rend` en `DamageType`, `TYPES`, detalle de arma y UI de build.
+- Estado Tau en analítico (`tauMultAt`/`ratesAt`) y en `fightSim` (stacks reales por golpe, cap 10, 8 s); procs forzados no multiplicados.
+- Combinación Tau + IPS con mods, requisito de IPS base, orden por mods y variantes en `orderings()`.
+- Rework IPS en los 9 mods presentes; `punctureStacks` y `cfg.pMax` para Bore.
+- Mods nuevos en `mods.json` (Sensate ×4, Focus Fire, Overkill, Crack Shot, Caustic ×4, Kinbound ×2, Exploitation, Death Sender, Final Mercy, Point Attraction) y set Kinbound.
+- Arcanos nuevos en `arcanes.json` (11 en total): `Shotgun Chipflip` y `Melee Scourge` modelados; Secondary Dauntless, Primary Darkshot y Secondary Targe listados con `modeled: false` y su nota en UI.
+- Facciones Fornax Drowners y Sump Dazannah y `bonus: "Sentient"` en Sentient. Escalado provisional: `murmur` para Drowners y `grineer` para Sump Dazannah.
+- Haalvu con Tau 33/34 en `primary_weapons.json`.
+- UI: colores y filas de tipos nuevos en el detalle, textos de estados/arcanos/combinación en Build, aviso de Riven IPS ×1.5 y Tau no permitido.
+- Tests: `src/engines/update45.test.ts` (12 tests), E2E nuevo de U45 y actualización de los valores esperados de Strun Wraith (36,562 DPS) y Lex Prime (28,303 DPS) porque el optimizador ya elige mods nuevos.
+
+Pendiente o aproximado:
+
+- **No modelados:** Secondary Dauntless (necesita pool de Overguard del jugador), Primary Darkshot (invisibilidad + Overguard enemigo), Secondary Targe (defensivo), Exploitation/Death Sender/Final Mercy (estado Mercy-open), Point Attraction (Void Bullet Attractor).
+- **Aproximaciones:** Shotgun Chipflip usa uptime medio (sin línea temporal de buffs); Melee Scourge asume combo <6x y distribución uniforme con reemplazo; el analítico de Tau usa una curva esperada de stacks.
+- **Por confirmar:** curvas de escalado de Fornax Drowners/Sump Dazannah; si los dos bonus Sentient de Kinbound se suman (el motor da ×2.40) o se multiplican; el CSV/generador de armas tendrá que añadir Tau si se regenera el dataset.
 
 ## 9. Fuentes consultadas
 

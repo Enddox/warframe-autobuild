@@ -74,21 +74,31 @@ export function setSummary(mods: Mod[]) {
 }
 
 /* Arcane slot */
-export function arcaneOptions(w: Weapon) { return ARC.filter((a) => a.slot === w.slot); }
+function arcaneFits(a: any, w: Weapon) {
+  if (a.slot === w.slot) return true;
+  return a.slot === 'Shotgun' && w.slot === 'Primary' && w.cls === 'Shotgun';
+}
+export function arcaneOptions(w: Weapon) { return ARC.filter((a) => arcaneFits(a, w)); }
 export function currentArcane(w: Weapon, arcName: string): any {
   const a = arcaneOptions(w).filter((x) => x.name === arcName)[0];
   if (!a) return null;
   const r = a.ranks[0];   // max rank only
+  if (a.kind === 'unmodeled' || a.modeled === false) return { name: a.name, kind: 'unmodeled', modeled: false, note: a.note || '' };
   if (a.kind === 'critStacks') return { name: a.name, kind: 'critStacks', bonus: a.critPerHit, reset: r.resetBigCrits };
   if (a.kind === 'flatOnProc') return { name: a.name, kind: 'flatOnProc', flat: r.flatDamage || 0 };
   if (a.kind === 'flareStacks') { const maxStacks = Math.ceil((r.maxDamage || 0) / Math.max(r.damagePerStack || 0.01, 0.01)); return { name: a.name, kind: 'flareStacks', per: r.damagePerStack || 0, max: maxStacks, dur: a.durationS || 10 }; }
   if (a.kind === 'conditionalCrit') return { name: a.name, kind: 'conditionalCrit', bonus: r.bonus || 0 };
   if (a.kind === 'ammoEfficiency') return { name: a.name, kind: 'ammoEfficiency', ammoEff: r.ammoEfficiency || 0, modeled: a.modeled || false };
+  if (a.kind === 'chipflip') return { name: a.name, kind: 'chipflip', pellets: r.pellets || 3, critChance: r.critChance || 1.5, critDamage: r.critDamage || 1.5, dur: r.durationS || 5 };
+  if (a.kind === 'randomStatus') return { name: a.name, kind: 'randomStatus', chance: r.chance || 0.15, statuses: r.statuses || 7 };
   return { name: a.name, kind: 'killStacks', per: r.damagePerStack, max: a.maxStacks, dur: a.durationS, rl: r.reloadSpeed || 0 };
 }
 export function arcaneInfo(w: Weapon, arcName: string) {
   const c = currentArcane(w, arcName);
   if (!c) return '';
+  if (c.kind === 'unmodeled') return 'Not modeled: ' + c.note;
+  if (c.kind === 'chipflip') return 'Weak Point hits with 3 pellets: +' + Math.round(c.critChance * 100) + '% Critical Chance for ' + c.dur + ' s; non-Weak Point hits with 3 pellets: +' + Math.round(c.critDamage * 100) + '% Critical Hit Damage for ' + c.dur + ' s. Additive with crit mods; both buffs affect all outgoing damage and are modelled as average uptime from pellets per shot and Weak point hits.';
+  if (c.kind === 'randomStatus') return Math.round(c.chance * 100) + '% chance on each melee hit to apply ' + c.statuses + ' random Status Effects while Combo Count is below 5x (6x+ stops it). Random statuses exclude Tau, Bind, Marrow and Rend; combo is assumed below 6x.';
   if (c.kind === 'critStacks') return '+' + Math.round(c.bonus * 100) + '% absolute crit chance per hit; the stacks reset after ' + c.reset + ' big critical hit' + (c.reset > 1 ? 's' : '') + ' (orange or red crits)';
   if (c.kind === 'flatOnProc') return 'Deals ' + c.flat + ' flat damage on every status proc (matches the proc type). Not affected by damage mods or crit; scales with proc rate.';
   if (c.kind === 'flareStacks') return 'Each Heat proc adds 1 stack of secondary damage for ' + c.dur + ' s, up to ' + c.max + ' stacks (' + Math.round(c.per * 100) + '% per stack, max ' + Math.round(c.per * c.max * 100) + '% base damage). ALL stacks share one timer: every Heat proc refreshes it for all stacks; if ' + c.dur + ' s pass without a Heat proc, all stacks are lost at once. Estimated from Heat proc rate.';
@@ -115,7 +125,14 @@ export function conflicts(mod: Mod, chosen: Mod[], ignore?: Mod) {
   return chosen.some((c) => c !== ignore && ((mod.excludes || []).indexOf(c.name) >= 0 || (c.excludes || []).indexOf(mod.name) >= 0));
 }
 export function elemCount(list: Mod[]) { return list.filter((m) => m.elem).length; }
-export function without(cfg: any, type: string) { const c = Object.assign({}, cfg); c.lamT = Object.assign({}, cfg.lamT); c.lamT[type] = 0; return c; }
+export function without(cfg: any, type: string) {
+  const c = Object.assign({}, cfg);
+  c.lamT = Object.assign({}, cfg.lamT); c.lamT[type] = 0;
+  if (cfg.lamNat) { c.lamNat = Object.assign({}, cfg.lamNat); c.lamNat[type] = 0; }
+  if (cfg.lamExtra) { c.lamExtra = Object.assign({}, cfg.lamExtra); c.lamExtra[type] = 0; }
+  if (type === 'Tau') c.tauActive = false;
+  return c;
+}
 
 /* Search strategy:
  *  1. Every conflict-free set of up to 4 elementals is tried explicitly.
@@ -423,8 +440,13 @@ export function cacheKey(state: BuildState) {
 export function fxText(m: Mod, melee = false) {
   const p: string[] = [];
   const add = (v: unknown, label: string) => { if (v) p.push((Number(v) > 0 ? '+' : '−') + Math.abs(Math.round(Number(v) * 100)) + '% ' + label); };
-  add(m.dmg, 'damage'); add(m.elem, 'elemental');
+  add(m.dmg, 'damage');
+  if (m.elem) {
+    const el = m.element ? String(m.element) : 'Elemental';
+    p.push((Number(m.elem) > 0 ? '+' : '−') + Math.abs(Math.round(Number(m.elem) * 100)) + '% ' + el + ' damage');
+  }
   add(m.impact, 'impact'); add(m.puncture, 'puncture'); add(m.slash, 'slash');
+  if (m.punctureStacks) p.push('+' + m.punctureStacks + ' max Puncture stacks');
   add(m.dmgPerStatus, 'direct damage per unique status type');
   add(m.cc, 'crit chance'); add(m.cd, 'crit damage');
   add(m.sc, 'status chance'); add(m.sdmg || m.statusDamage, 'status damage'); add(m.dur, 'status duration');

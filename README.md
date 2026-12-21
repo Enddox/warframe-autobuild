@@ -78,7 +78,7 @@ Los datasets se convirtieron de `data/*.js` a JSON en `src/data/` y se importan 
 - `secondary_weapons.json`: 157 secundarias
 - `melee_weapons.json`: 264 cuerpo a cuerpo
 - `mods.json`: familias rifle/shotgun/pistol/melee, sets y valores maximizados
-- `arcanes.json`: arcanos de arma
+- `arcanes.json`: 11 arcanos de arma (secundarios, primarios, escopeta y melee; U45 incluida)
 - `enemies.json`: facciones, modificadores de daño y enemigos de referencia
 - `incarnon.json`: evoluciones de Incarnon Genesis modeladas (hoy Strun Wraith)
 
@@ -86,9 +86,9 @@ Los datos se tratan como fuente de verdad local. Para actualizarlos, ejecuta los
 
 ## Motor
 
-- `src/engines/sim.ts`: configuración de arma + mods, combinación de elementos, estados, daño por tiempo y motor analítico de Poisson. Incluye el soporte de estado por encima de 100% (`floor(sc)` procs garantizados + fracción de proc extra).
-- `src/engines/fight.ts`: `engage()` analítico contra Overguard, escudo y salud; `fightSim()` tiro a tiro con reaparición del enemigo.
-- `src/engines/enemy.ts`: escalado por nivel, facción, Eximus y Steel Path.
+- `src/engines/sim.ts`: configuración de arma + mods, combinación de elementos (HCET y Tau+IPS → Bind/Marrow/Rend), estados, daño por tiempo y motor analítico de Poisson. Incluye estado por encima de 100% (`floor(sc)` procs garantizados + fracción de proc extra), stacks de Tau (10% de Status Chance Vulnerability por stack, máx. 10, 8 s) y `punctureStacks` (+1 al tope de Puncture).
+- `src/engines/fight.ts`: `engage()` analítico contra Overguard, escudo y salud; `fightSim()` tiro a tiro con reaparición del enemigo y stacks de Tau en tiempo real.
+- `src/engines/enemy.ts`: escalado por nivel, facción (incluye Fornax Drowners y Sump Dazannah), Eximus y Steel Path.
 - `src/lib/build/model.ts`: biblioteca de mods, contexto de build, optimizador, búsqueda exhaustiva, Riven, modos forzados, arcanos, sets e Incarnon Genesis.
 
 El detalle de reglas, fórmulas, decisiones y limitaciones del modelo está en [`docs/model.md`](docs/model.md). La migración tomó decisiones de arquitectura en [`docs/adr/0001-react-spa-migration.md`](docs/adr/0001-react-spa-migration.md) y el vocabulario del dominio en [`GLOSSARY.md`](GLOSSARY.md).
@@ -101,7 +101,8 @@ El detalle de reglas, fórmulas, decisiones y limitaciones del modelo está en [
 - Objetivos Fastest kill, Crit focus y Status focus.
 - Escenario: facción, estadísticas base, nivel, Eximus, Steel Path, duración, recarga, mods condicionales, weak point hits y búsqueda exhaustiva con presupuestos.
 - Riven personalizado y hasta 8 mods forzados.
-- Arcanos, sets modulares, elementos y orden de combinación.
+- Arcanos, sets modulares (Vigilante, Kinbound…), elementos y orden de combinación.
+- **Update 45: Tau**: daño Tau, Bind (Tau+Impact), Marrow (Tau+Puncture) y Rend (Tau+Slash); los mods Tau se combinan con el primer tipo IPS moddado que el arma tenga en su daño base. El estado Tau da +10% de Status Chance Vulnerabilidad por stack (máx. 10 = ×2, 8 s por stack). Incluye los mods nuevos (Sensate, Caustic, Kinbound, Focus Fire/Overkill/Crack Shot…), el rework IPS, facciones Fornax Drowners y Sump Dazannah, y arcanos nuevos (Shotgun Chipflip y Melee Scourge modelados; Secondary Dauntless, Primary Darkshot y Secondary Targe listados como no modelados). Aún no modelados: Exploitation/Death Sender/Final Mercy (Mercy Kills) y Point Attraction (Void Bullet Attractor).
 - Incarnon Genesis modelado para Strun Wraith (EVO2–EVO4).
 - Simulación visual con `fightSim`, gráfica de daño, tiempos de muerte, stats durante la simulación y ranking de estados.
 - “Mods you don't own” persistido en `localStorage`.

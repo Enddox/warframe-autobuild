@@ -14,8 +14,8 @@ const MAGNETIC_CAP = 10;
 function mod(enemy: any, type: string) { const m = enemy.mods[type]; return m === undefined ? 1 : m; }
 
 function stateAt(cfg: any, enemy: any, t: number) {
-  const L = cfg.lamT;
-  const ePun = expMin(L.Puncture * Math.min(t, S.durOf(cfg, 'Puncture')), 5, C.punctureCC);
+  const L = S.ratesAt(cfg, t), pMax = cfg.pMax || 5;
+  const ePun = expMin(L.Puncture * Math.min(t, S.durOf(cfg, 'Puncture')), pMax, (n) => C.punctureCC(n, pMax));
   const eCold = expMin(L.Cold * Math.min(t, S.durOf(cfg, 'Cold')), 10, C.coldBonus);
   const vig = cfg.vigP || 0;
   const ccBody = cfg.cc + ePun, ccWp = cfg.ccWp + ePun;
@@ -36,7 +36,7 @@ function stateAt(cfg: any, enemy: any, t: number) {
 export function layerRates(cfg: any, enemy: any, t: number, n?: number, flarePct?: number) {
   n = n || 0;
   flarePct = flarePct || 0;
-  const st = stateAt(cfg, enemy, t), L = cfg.lamT, r = { o: 0, s: 0, hTox: 0, hNon: 0 };
+  const st = stateAt(cfg, enemy, t), L = S.ratesAt(cfg, t), r = { o: 0, s: 0, hTox: 0, hNon: 0 };
   const f = cfg.sumA > 0 ? (cfg.sumA + cfg.B0 * (cfg.gs * st.U + (cfg.arc ? cfg.arc.per * n : 0))) / cfg.sumA : 1;
   // the arcane's damage is additive with damage mods, so it also raises the base damage of status procs
   const arcDot = cfg.arc ? Math.max(0, 1 + cfg.dmgB + cfg.arc.per * n) / Math.max(1e-9, 1 + cfg.dmgB) : 1;
@@ -146,7 +146,7 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
   types.forEach((k) => { acc += cfg.w[k]; cum.push(acc); });
   const killsAt: number[][] = [], totalKills: number[] = [], ttks: number[] = [], firsts: number[] = [], procCount: Record<string, number> = {};
   types.forEach((k) => { procCount[k] = 0; });
-  const capOf: Record<string, number> = { Gas: 10, Cold: 10, Viral: 10, Corrosive: 10, Blast: 10, Magnetic: 10, Puncture: 5 };
+  const capOf: Record<string, number> = { Gas: 10, Cold: 10, Viral: 10, Corrosive: 10, Blast: 10, Magnetic: 10, Tau: 10, Puncture: cfg.pMax || 5 };
   const reloadEvents: Array<{ start: number; end: number }> = [];
   const dmgPerSec = new Array(bins).fill(0);
   const statMin = { flareStacks: Infinity, gsN: Infinity, gcN: Infinity, gdN: Infinity, arcN: Infinity, enS: Infinity };
@@ -282,7 +282,8 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
         if (cfg.gdStacks) np = Math.floor(np * (1 + cfg.gdPer * gdNow(ts)));
         for (let q = 0; q < np; q++) {
           const isWp = cfg.weakRate > 0 && rand() < cfg.weakRate;
-          const ccTot = (isWp ? cfg.ccWp : cfg.cc) + C.punctureCC(cnt('Puncture', ts)) + (cfg.arcCrit ? cfg.arcCrit.bonus * enS : 0), cmTot = cfg.cm + C.coldBonus(cnt('Cold', ts));
+          const pMax = cfg.pMax || 5;
+          const ccTot = (isWp ? cfg.ccWp : cfg.cc) + C.punctureCC(cnt('Puncture', ts), pMax) + (cfg.arcCrit ? cfg.arcCrit.bonus * enS : 0), cmTot = cfg.cm + C.coldBonus(cnt('Cold', ts));
           let tier = Math.floor(ccTot) + (rand() < ccTot - Math.floor(ccTot) ? 1 : 0);
           // Vigilante set: a critical hit has a chance to be upgraded one tier.
           if (tier > 0 && cfg.vigP && rand() < cfg.vigP) tier += 1;
@@ -304,7 +305,8 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
           if (killed) continue;
           const forcedTypes: Record<string, boolean> = {};
           if (cfg.forced) cfg.forced.forEach((fp: any) => { if (fp.on === 'crit' && tier >= 1 && rand() < fp.chance) forcedTypes[fp.type] = true; });
-          const nProc = Math.floor(cfg.p) + (rand() < cfg.p - Math.floor(cfg.p) ? 1 : 0);
+          const pEff = cfg.tauActive ? cfg.p * (1 + 0.1 * cnt('Tau', ts)) : cfg.p;
+          const nProc = Math.floor(pEff) + (rand() < pEff - Math.floor(pEff) ? 1 : 0);
           for (let pi = 0; pi < nProc && types.length; pi++) {
             const u = rand(); let k2 = 0; while (k2 < cum.length - 1 && u > cum[k2]) k2++;
             const ty = types[k2];
@@ -312,6 +314,14 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
             if (cfg.conv && ty === cfg.conv.from && rand() < cfg.conv.chance) forcedTypes[cfg.conv.to] = true;
           }
           Object.keys(forcedTypes).forEach((ft) => { addProc(ft, ts, critMult); });
+          if (cfg.arcRandom) {
+            if (rand() < cfg.arcRandom.chance) {
+              for (let ri = 0; ri < cfg.arcRandom.statuses; ri++) {
+                const rty = S.RANDOM_STATUS[Math.floor(rand() * S.RANDOM_STATUS.length)];
+                addProc(rty, ts, critMult);
+              }
+            }
+          }
         }
         ts += interval;
         if (cfg.mag) {

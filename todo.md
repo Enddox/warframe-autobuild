@@ -37,13 +37,14 @@ Seguimiento de **modelado pendiente** y **features pendientes** (verificación m
 - [ ] Revisar `verified`/valores restantes (ver abajo).
 
 ## Update 45: Tau (extracción en `docs/update-45-tau.md`)
-- [ ] **Motor de daño Tau**: añadir tipos Tau/Bind/Marrow/Rend, stacks de Tau (10 × 10% status chance, 8 s, tope ×2), combinación Tau+IPS con mods, y status de Puncture +1 (Bore y afines).
-- [ ] **Datos**: corregir Haalvu (33/34 Tau 100%; el JSON actual la deja en Impact 1). Añadir `Tau` al schema/generador.
-- [ ] **Mods**: actualizar valores IPS rework (Bore, Concussion Rounds, Pummel, Saxum Spittle, No Return, Jugulus Spines, Carnis Stinger, Maim + `dur`, Razor Shot); agregar Sensate ×4, Focus Fire, Overkill, Crack Shot, Caustic ×4, Kinbound ×2, Exploitation/Death Sender/Final Mercy y Point Attraction (estos últimos probablemente `modeled: false`).
-- [ ] **Set Kinbound**: bonos de 2 piezas (+25% stat primario y ×1.70 a Sentients con ambos) e incompatibilidades con Hornet Strike/Gunslinger.
-- [ ] **Arcanos U45**: añadir arcanos Primary/Shotgun/Melee (Melee Scourge, Secondary Dauntless, Shotgun Chipflip final, Primary Darkshot, Secondary Targe) y sus `kind` en el motor/UI o marcarlos `modeled: false`.
-- [ ] **Facciones**: agregar Fornax Drowners (Cold +50, Electricity +50, Toxin −50, bonus Sentient) y Sump Dazannah (Impact +50, Tau +50, Radiation −50); `bonus: "Sentient"` en Sentient; confirmar curvas de escalado.
-- [ ] **UI/docs/tests**: textos de combinación y tipos nuevos, Riven IPS ×1.5/Tau no válido, pruebas de Tau/combinación/Kinbound y documentación.
+- [x] **Motor de daño Tau**: tipos Tau/Bind/Marrow/Rend en `DamageType`/`TYPES`; stacks de Tau (10 × 10%, 8 s, tope ×2, `tauMultAt`/`ratesAt` analítico y exacto en `fightSim`); combinación Tau+IPS con mods (`pickTauPhys`, `orderings`); status de Puncture +1 (`punctureStacks`, `cfg.pMax`, Bore).
+- [x] **Datos**: Haalvu corregido a Tau 33/34 en `primary_weapons.json`; `Tau` añadido al tipo `WeaponEntry`. El generador externo `WarframeWeapons` aún no lee Tau del CSV: si se regenera `primary_weapons.json`, volver a aplicar Tau a Haalvu.
+- [x] **Mods**: valores IPS rework actualizados (Bore + `punctureStacks`, Concussion Rounds, Pummel, Saxum Spittle, No Return, Jugulus Spines, Carnis Stinger, Maim + `dur`, Razor Shot); agregados Sensate ×4, Focus Fire, Overkill, Crack Shot, Caustic ×4, Kinbound ×2, y Exploitation/Death Sender/Final Mercy/Point Attraction como `modeled: false`.
+- [x] **Set Kinbound**: ambos mods escalan +25% su stat primario con las 2 piezas; cada uno lleva ×1.70 a Sentients (aditivo en el motor: 1 + 0.70 + 0.70 = ×2.40); incompatibilidades con Hornet Strike/Gunslinger.
+- [x] **Arcanos U45**: 5 nuevos en `arcanes.json` (11 en total). Modelados: Melee Scourge (`randomStatus`, 15% por golpe, 7 estados aleatorios del pool estándar, asume combo <6x) y Shotgun Chipflip (`chipflip`, uptime medio de +150% CC / +150% CD con 3 perdigones y weak points). Listados pero `modeled: false`: Secondary Dauntless, Primary Darkshot, Secondary Targe.
+- [x] **Facciones**: Fornax Drowners (Cold +50, Electricity +50, Toxin −50, bonus Sentient), Sump Dazannah (Impact +50, Tau +50, Radiation −50) y `bonus: "Sentient"` en Sentient. Pendiente confirmar curvas de escalado: se usó `murmur` para Fornax Drowners y `grineer` para Sump Dazannah como marcador.
+- [x] **UI/docs/tests**: tipos y colores nuevos en detalle, textos de combinación/arcanos en Build, Riven IPS ×1.5/Tau no válido, 12 tests nuevos en `update45.test.ts`, E2E de U45 y `docs/update-45-tau.md`.
+- [ ] **Pendiente U45 / modelado avanzado**: Secondary Dauntless (requiere Overguard del jugador), Primary Darkshot (invisibilidad + Overguard enemigo), Secondary Targe (defensivo), Exploitation/Death Sender/Final Mercy (Mercy open), Point Attraction (Void Bullet Attractor); Chipflip es una aproximación de uptime medio; Melee Scourge asume combo <6x y distribución uniforme con reemplazo; confirmar curvas de escalado de Tau y si los bonus de facción de los dos Kinbound se suman como asume el motor.
 
 ## Modelado por mod
 - [x] **Pistol Acuity** — `wpd`, `wpcc` y bloqueo de multishot modelados.

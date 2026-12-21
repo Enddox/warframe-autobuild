@@ -52,7 +52,7 @@ test('build calculates Strun Wraith with Incarnon evolutions', async ({ page }) 
   await page.locator('#simBtn').click();
   const cmp = page.locator('.cmp');
   await expect(cmp).toBeVisible();
-  await expect(cmp).toContainText('31,132');
+  await expect(cmp).toContainText('36,562');
   await expect(cmp).toContainText('3.13');
   await expect(cmp).toContainText('22%');
   await expect(page.locator('.slots')).toContainText('Hell’s Chamber');
@@ -74,7 +74,7 @@ test('build can switch to Incarnon Form and applies its status', async ({ page }
 test('build supports a stack arcane and shows simulation stats', async ({ page }) => {
   await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&arc=Secondary%20Enervate');
   await page.locator('#simBtn').click();
-  await expect(page.locator('.cmp')).toContainText('26,410');
+  await expect(page.locator('.cmp')).toContainText('28,303');
   await expect(page.locator('.stackstats')).toContainText('Secondary Enervate:');
   await expect(page.locator('.stackstats')).toContainText('Galvanized Shot:');
   await expect(page.locator('svg.chart')).toBeVisible();
@@ -95,6 +95,19 @@ test('exhaustive search reports its result', async ({ page }) => {
   await expect(page.locator('.notice.ok')).toContainText('Exhaustive search.');
   await expect(page.locator('.notice.ok')).toContainText('Tested every valid way');
   await expect(page.locator('.cmp')).toBeVisible();
+});
+
+test('Update 45: Tau weapons, mods, arcanes and factions are available', async ({ page }) => {
+  await page.goto('/detail?weapon=Haalvu&slot=Primary');
+  await expect(page.locator('.panel').filter({ hasText: 'Damage types' })).toContainText('Tau');
+  await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&fm=Hell%E2%80%99s%20Chamber,Sensate%20Shell&weak=50&arc=Shotgun%20Chipflip');
+  await page.locator('#cFaction').selectOption('Fornax Drowners');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('.cmp')).toBeVisible();
+  await expect(page.locator('.slots')).toContainText('Sensate Shell');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('Weak Point hits with 3 pellets');
+  await expect(page.getByText(/Target · Fornax Drowners enemy/)).toBeVisible();
+  await expect(page.locator('.panel').filter({ hasText: 'Weak to:' })).toContainText('Cold +50%');
 });
 
 test('legacy html links redirect and keep the query string', async ({ page }) => {

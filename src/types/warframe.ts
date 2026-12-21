@@ -14,6 +14,10 @@ export type DamageType =
   | 'Magnetic'
   | 'Viral'
   | 'Corrosive'
+  | 'Tau'
+  | 'Bind'
+  | 'Marrow'
+  | 'Rend'
   | 'Void';
 
 export interface WeaponEntry {
@@ -110,6 +114,7 @@ export interface Mod {
   impact?: number;
   puncture?: number;
   slash?: number;
+  punctureStacks?: number;
   dmgPerStatus?: number;
   sdmg?: number;
   statusDamage?: number;

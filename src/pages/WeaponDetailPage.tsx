@@ -12,6 +12,7 @@ const TYPE_COLORS: Array<[string, string]> = [
   ['Heat', '#ff8a4c'], ['Cold', '#6ad4ff'], ['Electricity', '#b78cff'], ['Toxin', '#6fdc7d'],
   ['Blast', '#ffb84d'], ['Radiation', '#ffe46b'], ['Gas', '#7fe0b0'], ['Magnetic', '#6a8cff'],
   ['Viral', '#e6e6e6'], ['Corrosive', '#b5d85a'], ['Void', '#d36bff'],
+  ['Tau', '#f0c36d'], ['Bind', '#ff9d6c'], ['Marrow', '#9ad9ff'], ['Rend', '#ff7e93'],
 ];
 
 const PERF: Array<[string, keyof AttackCalc, (v: number) => string, string?, boolean?]> = [

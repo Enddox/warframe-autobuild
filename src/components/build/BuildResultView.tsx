@@ -40,6 +40,10 @@ const STATUS_TEXT: Record<string, string> = {
   Cold: 'Raises crit multiplier taken (+0.1, +0.05 per stack, max +0.5; freeze at 10)',
   Puncture: 'Raises your crit chance (+5% per stack, max +25%)',
   Magnetic: 'Raises damage to shields and Overguard (+100%, +25% per stack, max +325%)',
+  Tau: 'Status Chance Vulnerability: +10% status chance received per stack (max 10 = ×2), each stack lasts 8 s',
+  Bind: 'On kill: pulls enemies within 5 m toward the body (+1 m per stack, max 10 stacks)',
+  Marrow: 'Redirects 15% of damage you take to the target (+5% per stack, max 8 per enemy; 80% total)',
+  Rend: 'On kill: 20% Health Orb and 5% Energy Orb chance per stack (max 10)',
 };
 
 function fmtTtk(s: number, capped?: boolean) {
@@ -57,6 +61,7 @@ function effectNow(k: string, R: BuildResult) {
   if (k === 'Cold') return 'Crit multiplier +' + fmt(st.eCold, 2) + ' on average';
   if (k === 'Puncture') return 'Crit chance +' + fmt(st.ePun * 100, 0) + '% on average';
   if (k === 'Magnetic') return 'Shield/Overguard damage ×' + fmt(S.expMin(R.built.cfg.lamT.Magnetic * 6, 10, S.curves.viralMult), 2) + ' on average';
+  if (k === 'Tau') return 'Status chance ×' + fmt(st.tauMult || 1, 2) + ' on average';
   return STATUS_TEXT[k] || 'No solo damage effect modelled';
 }
 
@@ -147,11 +152,13 @@ function HowItWorks() {
         <li>Damage hits Overguard first, then shields, then health. Armor only reduces health damage (90% × armor / 2700); Toxin skips shields; Slash status damage ignores armor and weaknesses; Magnetic boosts shield and Overguard damage; Viral boosts health damage.</li>
         <li>Every pellet rolls crit and status. The status type is chosen by each damage type’s share of the modded damage, so a mostly-Heat weapon mostly procs Heat.</li>
         <li>Bleed, Burn, Poison, Shock and Gas deal their per-tick damage for 6 ticks and stack. Corrosive and Heat strip armor, Cold adds crit multiplier and Puncture adds crit chance, each with its stack cap.</li>
-        <li>Elements combine like in the game: mods are read left to right, top to bottom; only the first mod of each element sets its position; the weapon’s innate elements count as a 9th slot; the distinct elements then combine in pairs (1st + 2nd, 3rd + 4th).</li>
+        <li>Elements combine like in the game: mods are read left to right, top to bottom; only the first mod of each element sets its position; the weapon’s innate elements count as a 9th slot; the distinct elements then combine in pairs (1st + 2nd, 3rd + 4th). Direct combined mods (Corrosive, Magnetic, Radiation…) are added without pairing.</li>
+        <li>Tau works alongside normal elements: Tau mods add Tau damage, and if an Impact/Puncture/Slash mod is also equipped on a weapon that has that physical type in its base damage, Tau combines with the first modded physical type (in mod order) into Bind, Marrow or Rend. Tau stacks give +10% Status Chance Vulnerability per stack (max 10 = ×2), each lasting 8 s; forced procs are not multiplied.</li>
+        <li>Puncture gives +5% critical chance per stack (normally max 5); Bore adds +1 max Puncture stack. Status effects Bind, Marrow and Rend have no solo damage effect here, so they only count as active status types for mods like Galvanized Shot.</li>
         <li>The optimiser uses an analytic expected-value model (stacks are Poisson-distributed, and they build up from the moment the enemy spawns). The chart is a separate shot-by-shot simulation of the final build: when the enemy dies it respawns at once with fresh stacks, and kills are counted.</li>
         <li>Weak point hits (set with “Weak point hits”) multiply damage by the enemy’s weak point multiplier (3× unless stated) and use weak point crit chance. Pistol Acuity adds 1.5× per +100% weak point damage and locks multishot.</li>
         <li>Faction mods (Expel…) multiply all damage against their faction only. Status damage multiplies the damage of status procs. Status duration lengthens debuff stacks and adds DoT ticks. Hemorrhage turns a share of Impact procs into extra Slash procs.</li>
-        <li>Weapon arcanes (Arcane Adapter slot): Secondary Merciless adds damage per kill stack (additive with damage mods) and, at max rank, +30% reload speed; Secondary Enervate adds +10% absolute crit chance per hit and resets after a number of big crits; its average crit chance is computed from that cycle (it matches the wiki’s formula within 0.8 percentage points).</li>
+        <li>Weapon arcanes (Arcane Adapter slot): Secondary Merciless adds damage per kill stack (additive with damage mods) and, at max rank, +30% reload speed; Secondary Enervate adds +10% absolute crit chance per hit and resets after a number of big crits; its average crit chance is computed from that cycle (it matches the wiki’s formula within 0.8 percentage points). Shotgun Chipflip is modelled as average uptime for its +150% crit chance / +150% crit damage buffs from 3-pellet weak-point / non-weak-point hits. Melee Scourge adds expected random status procs from its 15% on-hit chance (combo assumed below 6x). Secondary Dauntless, Primary Darkshot and Secondary Targe are listed but not modelled.</li>
         <li>Weapons have 8 general slots plus one Exilus slot (it needs an Exilus Weapon Adapter). Only Exilus mods fit in the Exilus slot, and the wiki lists only utility mods there, so the slot does not change the time to kill; pick the one you prefer.</li>
         <li>Cannonade mods only fit semi-auto triggers and lock fire rate; Acuity mods lock multishot. Locked stats ignore every bonus and penalty.</li>
         <li>Armor reduces health damage linearly (90% × armor / 2700, capped at 2700 armor for 90%). Steel Path adds 100 levels and multiplies health and shields by 2.5.</li>
@@ -248,7 +255,7 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
   const arcCurrent = currentArcane(w, liveState.arc);
   const arcValue = arcCurrent ? arcCurrent.name : '';
   let arcPctStr = '';
-  if (arcCurrent) {
+  if (arcCurrent && arcCurrent.modeled !== false) {
     const noArcBuild = F.evaluateBuild(R.base, R.chosen, R.enemy, { T: snapState.T || 60 }, snapState.goal, Object.assign({}, R.opts, { arcane: null }));
     const noArcRate = (noArcBuild && noArcBuild.ev) ? noArcBuild.ev.rate : 0;
     const baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
