@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260129';
+export const APP_VERSION = '2112260159';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260159',
+    date: '21 Dec 2026 · 01:59',
+    title: 'Vesper 77 laser sight and Leaded Gas',
+    summary: 'Vesper 77 now gets its aiming crit bonus, and its exclusive Leaded Gas augment works in the autobuild.',
+    changes: [
+      'Vesper 77 now gets +40% Critical Damage while aiming. It adds to crit damage mods like Target Cracker instead of multiplying them, and follows the Count conditional mods switch.',
+      'Added Leaded Gas to the Vesper 77 mod list. On a weak point hit it gives +300% Gas damage and +300% Status Chance for 6 seconds. The calculator counts it as active whenever Weak point hits is above 0% and conditional mods are on, and its Gas bonus also raises Gas status damage.',
+      'The 6-second refresh timer is treated as full uptime. Other weapon passives still are not modeled.',
+    ],
+  },
   {
     version: '2112260129',
     date: '21 Dec 2026 · 01:29',

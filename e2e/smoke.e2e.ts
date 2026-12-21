@@ -112,6 +112,19 @@ test('Update 45: Tau weapons, mods, arcanes and factions are available', async (
   await expect(page.locator('.panel').filter({ hasText: 'Weak to:' })).toContainText('Cold +50%');
 });
 
+test('Vesper 77 models its laser sight and Leaded Gas only when conditions are on', async ({ page }) => {
+  await page.goto('/build?weapon=Vesper%2077&slot=Secondary&weak=50');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('.cmp')).toBeVisible();
+  await expect(page.locator('.slots')).toContainText('Leaded Gas');
+  await expect(page.locator('.slots')).toContainText('+300% Gas damage');
+  await expect(page.locator('.slots')).toContainText('+300% status chance');
+  await page.goto('/build?weapon=Vesper%2077&slot=Secondary&weak=50&cond=0');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('.cmp')).toBeVisible();
+  await expect(page.locator('.slots')).not.toContainText('Leaded Gas');
+});
+
 test('header info symbol opens the model notes page', async ({ page }) => {
   await page.goto('/');
   const info = page.getByRole('link', { name: 'Model coverage and limitations' });
@@ -121,6 +134,7 @@ test('header info symbol opens the model notes page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'What’s modeled and what isn’t', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Arcanes left out' })).toBeVisible();
   await expect(page.getByText('Secondary Dauntless:')).toBeVisible();
+  await expect(page.locator('.info-list').filter({ hasText: 'laser sight passive' })).toContainText('Leaded Gas');
 });
 
 test('header history button opens the changelog', async ({ page }) => {
@@ -128,8 +142,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Missing arcanes list on Model notes');
-  await expect(page.locator('.changelog-list')).toContainText('2112260129');
+  await expect(page.locator('.changelog-list')).toContainText('Vesper 77 laser sight and Leaded Gas');
+  await expect(page.locator('.changelog-list')).toContainText('2112260159');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

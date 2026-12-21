@@ -114,7 +114,7 @@ function EnemyPanel({ result, state }: { result: BuildResult; state: BuildState 
   );
 }
 
-function ModLibrary({ list, result, cond, onToggleOwned }: { list: Mod[]; result: BuildResult; cond: boolean; onToggleOwned: (name: string, owned: boolean) => void }) {
+function ModLibrary({ list, result, cond, weak, onToggleOwned }: { list: Mod[]; result: BuildResult; cond: boolean; weak: number; onToggleOwned: (name: string, owned: boolean) => void }) {
   const melee = result.w.slot === 'Melee';
   return (
     <table className="lib">
@@ -125,6 +125,7 @@ function ModLibrary({ list, result, cond, onToggleOwned }: { list: Mod[]; result
           const own = x.modeled === false ? <span className="muted">—</span>
             : !applicable(x, result.e) ? <span className="muted">Not usable on this weapon</span>
             : (!cond && x.conditional) ? <span className="muted">Conditional mods are off</span>
+            : (x.requiresWeakPoint && !weak) ? <span className="muted">Needs weak point hits above 0%</span>
             : disabled.has(x.name)
               ? <button type="button" className="own-btn on" onClick={() => onToggleOwned(x.name, true)}>I have it now</button>
               : <button type="button" className="own-btn" onClick={() => onToggleOwned(x.name, false)}>I don’t have this</button>;
@@ -157,6 +158,7 @@ function HowItWorks() {
         <li>Puncture gives +5% critical chance per stack (normally max 5); Bore adds +1 max Puncture stack. Status effects Bind, Marrow and Rend have no solo damage effect here, so they only count as active status types for mods like Galvanized Shot.</li>
         <li>The optimiser uses an analytic expected-value model (stacks are Poisson-distributed, and they build up from the moment the enemy spawns). The chart is a separate shot-by-shot simulation of the final build: when the enemy dies it respawns at once with fresh stacks, and kills are counted.</li>
         <li>Weak point hits (set with “Weak point hits”) multiply damage by the enemy’s weak point multiplier (3× unless stated) and use weak point crit chance. Pistol Acuity adds 1.5× per +100% weak point damage and locks multishot.</li>
+        <li>Vesper 77’s laser sight adds +40% Critical Damage while aiming (additive with crit damage mods like Target Cracker), and its Leaded Gas augment adds +300% Gas damage and +300% Status Chance after a weak point hit. Both follow “Count conditional mods”; Leaded Gas also needs Weak point hits above 0%. Its 6 s refresh is treated as full uptime, and its Gas bonus also raises the damage of Gas status effects.</li>
         <li>Faction mods (Expel…) multiply all damage against their faction only. Status damage multiplies the damage of status procs. Status duration lengthens debuff stacks and adds DoT ticks. Hemorrhage turns a share of Impact procs into extra Slash procs.</li>
         <li>Weapon arcanes (Arcane Adapter slot): Secondary Merciless adds damage per kill stack (additive with damage mods) and, at max rank, +30% reload speed; Secondary Enervate adds +10% absolute crit chance per hit and resets after a number of big crits; its average crit chance is computed from that cycle (it matches the wiki’s formula within 0.8 percentage points). Shotgun Chipflip is modelled as average uptime for its +150% crit chance / +150% crit damage buffs from 3-pellet weak-point / non-weak-point hits. Melee Scourge adds expected random status procs from its 15% on-hit chance (combo assumed below 6x). Secondary Dauntless, Primary Darkshot and Secondary Targe are listed but not modelled.</li>
         <li>Weapons have 8 general slots plus one Exilus slot (it needs an Exilus Weapon Adapter). Only Exilus mods fit in the Exilus slot, and the wiki lists only utility mods there, so the slot does not change the time to kill; pick the one you prefer.</li>
@@ -451,12 +453,12 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
       <details className="how">
         <summary>Mod library · {MODS_DATA.families[R.fam].label}</summary>
         <h4 style={{ margin: '6px 0 10px' }}>Used by the autobuild ({R.modelled.length})</h4>
-        <div className="table-scroll" style={{ maxHeight: 420 }}><ModLibrary list={R.modelled} result={R} cond={liveState.cond} onToggleOwned={onToggleOwned} /></div>
+        <div className="table-scroll" style={{ maxHeight: 420 }}><ModLibrary list={R.modelled} result={R} cond={liveState.cond} weak={liveState.weak} onToggleOwned={onToggleOwned} /></div>
         {unused.length ? (
           <>
             <h4 style={{ margin: '18px 0 10px' }}>Listed but not used ({unused.length})</h4>
             <p className="muted" style={{ margin: '0 0 10px', fontSize: '.9rem' }}>Utility mods or mods without a verified value. They can’t be scored reliably, so the autobuild ignores them.</p>
-            <div className="table-scroll" style={{ maxHeight: 420 }}><ModLibrary list={unused} result={R} cond={liveState.cond} onToggleOwned={onToggleOwned} /></div>
+            <div className="table-scroll" style={{ maxHeight: 420 }}><ModLibrary list={unused} result={R} cond={liveState.cond} weak={liveState.weak} onToggleOwned={onToggleOwned} /></div>
           </>
         ) : null}
       </details>

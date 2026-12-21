@@ -97,7 +97,7 @@ Los datos se tratan como fuente de verdad local. Para actualizarlos, ejecuta los
 - `src/engines/sim.ts`: configuración de arma + mods, combinación de elementos (HCET y Tau+IPS → Bind/Marrow/Rend), estados, daño por tiempo y motor analítico de Poisson. Incluye estado por encima de 100% (`floor(sc)` procs garantizados + fracción de proc extra), stacks de Tau (10% de Status Chance Vulnerability por stack, máx. 10, 8 s) y `punctureStacks` (+1 al tope de Puncture).
 - `src/engines/fight.ts`: `engage()` analítico contra Overguard, escudo y salud; `fightSim()` tiro a tiro con reaparición del enemigo y stacks de Tau en tiempo real.
 - `src/engines/enemy.ts`: escalado por nivel, facción (incluye Fornax Drowners y Sump Dazannah), Eximus y Steel Path.
-- `src/lib/build/model.ts`: biblioteca de mods, contexto de build, optimizador, búsqueda exhaustiva, Riven, modos forzados, arcanos, sets e Incarnon Genesis.
+- `src/lib/build/model.ts`: biblioteca de mods, contexto de build, optimizador, búsqueda exhaustiva, Riven, modos forzados, arcanos, sets, pasivas de arma (Vesper 77) e Incarnon Genesis.
 
 El detalle de reglas, fórmulas, decisiones y limitaciones del modelo está en [`docs/model.md`](docs/model.md). La migración tomó decisiones de arquitectura en [`docs/adr/0001-react-spa-migration.md`](docs/adr/0001-react-spa-migration.md) y el vocabulario del dominio en [`GLOSSARY.md`](GLOSSARY.md).
 
@@ -111,6 +111,7 @@ El detalle de reglas, fórmulas, decisiones y limitaciones del modelo está en [
 - Riven personalizado y hasta 8 mods forzados.
 - Arcanos, sets modulares (Vigilante, Kinbound…), elementos y orden de combinación.
 - **Update 45: Tau**: daño Tau, Bind (Tau+Impact), Marrow (Tau+Puncture) y Rend (Tau+Slash); los mods Tau se combinan con el primer tipo IPS moddado que el arma tenga en su daño base. El estado Tau da +10% de Status Chance Vulnerabilidad por stack (máx. 10 = ×2, 8 s por stack). Incluye los mods nuevos (Sensate, Caustic, Kinbound, Focus Fire/Overkill/Crack Shot…), el rework IPS, facciones Fornax Drowners y Sump Dazannah, y arcanos nuevos (Shotgun Chipflip y Melee Scourge modelados; Secondary Dauntless, Primary Darkshot y Secondary Targe listados como no modelados). Aún no modelados: Exploitation/Death Sender/Final Mercy (Mercy Kills) y Point Attraction (Void Bullet Attractor).
+- **Vesper 77**: pasiva del punto de mira (+40% daño crítico al apuntar, aditivo con mods de daño crítico) y augment exclusivo *Leaded Gas* (+300% daño Gas y +300% probabilidad de estado tras un weak point hit durante 6 s). Ambos siguen el interruptor «Count conditional mods»; *Leaded Gas* además necesita «Weak point hits» > 0% y se aproxima a uptime completo (el temporizador de 6 s no se simula).
 - Incarnon Genesis modelado para Strun Wraith (EVO2–EVO4).
 - Simulación visual con `fightSim`, gráfica de daño, tiempos de muerte, stats durante la simulación y ranking de estados.
 - “Mods you don't own” persistido en `localStorage`.
@@ -143,7 +144,7 @@ La UI sigue el sistema visual de [warframe.com/en](https://www.warframe.com/en) 
 
 ## Limitaciones conocidas
 
-- El motor no modela shield gate, regeneración de escudo, efectos de área, habilidades enemigas, punch through ni munición máxima; las mods condicionales se cuentan activas al máximo salvo que se desactiven.
+- El motor no modela shield gate, regeneración de escudo, efectos de área, habilidades enemigas, punch through ni munición máxima; las mods condicionales se cuentan activas al máximo salvo que se desactiven. La pasiva de Vesper 77 sigue ese interruptor y *Leaded Gas* se aproxima a uptime completo cuando hay weak point hits > 0%.
 - Incarnon Genesis solo está modelado para Strun Wraith; las demás armas quedan pendientes. En Strun Wraith no se modelan carga por weakpoints, transformación, cargador separado de 40 cargas ni la interacción de las evoluciones con el AoE.
 - Las conversiones forzadas tipo Hemorrhage mantienen el tope de un proc forzado por tipo y golpe.
 - La gráfica y los cálculos son una estimación, no un simulador exacto del juego.

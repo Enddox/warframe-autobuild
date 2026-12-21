@@ -196,6 +196,8 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   });
   // Incarnon evolution reload speed (e.g. Rapid Reinforcement) stacks additively with reload mods.
   b.rl += opts.evoRl || 0;
+  // Weapon passives that add to the same additive pools as mods (e.g. Vesper 77 aiming crit damage).
+  if (opts.passive) { if (opts.passive.cd) b.cd += opts.passive.cd; }
   if (locks.fr) b.fr = 0;
   if (locks.ms) b.ms = 0;
   // Vigilante set: primary weapons get a 5%-30% chance (1-6 pieces) to upgrade a critical hit by one tier.

@@ -3,7 +3,7 @@ import * as S from '../../engines/sim';
 import * as F from '../../engines/fight';
 import { byKey } from '../catalog';
 import { MODS_DATA } from '../../data';
-import { applyIncarnon, context, currentArcane, currentEnemy, finish, optimize, setSummary } from './model';
+import { applicable, applyIncarnon, context, currentArcane, currentEnemy, finish, forcedModOptions, optimize, setSummary } from './model';
 import { parseBuildState } from './state';
 
 function strun() {
@@ -120,5 +120,74 @@ describe('build state and optimizer', () => {
     const b = F.fightSim(R.built.cfg, R.enemy, { T: 10 }, 2, 7);
     expect(a.mean).toEqual(b.mean);
     expect(a.kills).toBe(b.kills);
+  });
+});
+
+describe('Vesper 77 laser sight and Leaded Gas', () => {
+  function vesper() {
+    const w = byKey.get('Secondary|Vesper 77');
+    if (!w) throw new Error('Vesper 77 missing');
+    return w;
+  }
+  function vesperState(extra = '') {
+    return parseBuildState(new URLSearchParams('weapon=Vesper%2077&slot=Secondary' + extra));
+  }
+
+  it('models the aiming +40% critical damage passive as additive with crit damage mods and conditional', () => {
+    const w = vesper();
+    const state = vesperState();
+    const ctx = context(w, state.idx, state);
+    expect(ctx.opts.passive).toMatchObject({ cd: 0.4 });
+    expect(S.configure(ctx.base, [], {}).cm).toBeCloseTo(2.6, 12);
+    expect(S.configure(ctx.base, [], ctx.opts).cm).toBeCloseTo(3.64, 12);
+    const tc = mod('Target Cracker');
+    expect(S.configure(ctx.base, [tc], ctx.opts).cm).toBeCloseTo(2.6 * (1 + 0.4 + 0.6), 12);
+    const off = context(w, state.idx, { ...state, cond: false });
+    expect(off.opts.passive).toBeNull();
+    expect(S.configure(ctx.base, [tc], off.opts).cm).toBeCloseTo(2.6 * (1 + 0.6), 12);
+  });
+
+  it('only offers Leaded Gas for Vesper 77 with weak point hits above 0% and conditional mods on', () => {
+    const w = vesper();
+    const lex = byKey.get('Secondary|Lex Prime')!;
+    const lg = mod('Leaded Gas');
+    expect(forcedModOptions(w)).toContain('Leaded Gas');
+    expect(forcedModOptions(lex)).not.toContain('Leaded Gas');
+    expect(applicable(lg, w.entries[w.mainIdx])).toBe(true);
+    expect(applicable(lg, lex.entries[lex.mainIdx])).toBe(false);
+    const state = vesperState('&weak=50');
+    expect(context(w, state.idx, state).lib.some((x) => x.name === 'Leaded Gas')).toBe(true);
+    expect(context(w, state.idx, { ...state, weak: 0 }).lib.some((x) => x.name === 'Leaded Gas')).toBe(false);
+    expect(context(w, state.idx, { ...state, cond: false }).lib.some((x) => x.name === 'Leaded Gas')).toBe(false);
+    const lexState = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary&weak=50'));
+    expect(context(lex, lexState.idx, lexState).lib.some((x) => x.name === 'Leaded Gas')).toBe(false);
+  });
+
+  it('applies Leaded Gas as +300% Gas damage, +300% status chance and +300% Gas status damage', () => {
+    const w = vesper();
+    const state = vesperState('&weak=50');
+    const ctx = context(w, state.idx, state);
+    const lg = mod('Leaded Gas');
+    const cfg = S.configure(ctx.base, [lg], ctx.opts);
+    expect(cfg.A.Gas).toBeCloseTo(3 * 180, 9);
+    expect(cfg.A.Impact + cfg.A.Puncture).toBeCloseTo(180, 9);
+    expect(cfg.sc).toBeCloseTo(0.26 * 4, 12);
+    expect(cfg.bonus.Gas).toBeCloseTo(3, 12);
+    expect(cfg.lamT.Gas).toBeGreaterThan(0);
+    expect(S.evaluate(cfg, { armor: 0, T: 60, steps: 48, detail: true }).steady.perType.Gas.dps).toBeGreaterThan(0);
+    const noLg = S.configure(ctx.base, [], ctx.opts);
+    expect(noLg.A.Gas || 0).toBe(0);
+    expect(noLg.lamT.Gas || 0).toBe(0);
+  });
+
+  it('picks Leaded Gas in the Vesper 77 build when weak point hits are on', () => {
+    const w = vesper();
+    const state = vesperState('&weak=50');
+    const ctx = context(w, state.idx, state);
+    const chosen = optimize(ctx, ctx.lib, {});
+    expect(chosen.some((x) => x.name === 'Leaded Gas')).toBe(true);
+    const R = finish(ctx, chosen);
+    expect(R.built.cfg.A.Gas).toBeCloseTo(540, 9);
+    expect(R.built.cfg.bonus.Gas).toBeCloseTo(3, 12);
   });
 });

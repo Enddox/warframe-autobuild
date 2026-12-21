@@ -58,7 +58,7 @@ export function familyFor(w: Weapon) {
 }
 export function forcedModOptions(w: Weapon) {
   const fam = familyFor(w), modelled = (LIB[fam] && LIB[fam].mods) || [];
-  return modelled.filter((x) => x.modeled !== false).map((x) => x.name).filter(Boolean);
+  return modelled.filter((x) => x.modeled !== false && (!x.requiresWeapon || x.requiresWeapon === w.name)).map((x) => x.name).filter(Boolean);
 }
 /* set bonuses: how many pieces of each set the build uses (weapon pieces only; Warframe pieces add to the count) */
 export function setSummary(mods: Mod[]) {
@@ -116,9 +116,14 @@ export function exilusInfo(m: Mod | null) { return m ? m.note || 'Utility mod.' 
 /* weapon trigger required by a mod (Semi-Pistol Cannonade) */
 export function normTrigger(t: unknown) { return String(t || '').toLowerCase().replace(/\s+/g, '').replace(/-auto$/, ''); }
 export function applicable(mod: Mod, entry: WeaponEntry) {
-  if (!mod.requiresTrigger) return true;
-  return normTrigger(entry.Trigger) === normTrigger(mod.requiresTrigger);
+  if (mod.requiresTrigger && normTrigger(entry.Trigger) !== normTrigger(mod.requiresTrigger)) return false;
+  if (mod.requiresWeapon && entry.Name !== mod.requiresWeapon) return false;
+  return true;
 }
+/* Weapon passives that add to the normal additive stat pools. Like conditional mods, aiming effects are only counted while the conditional switch is on. */
+export const WEAPON_PASSIVES: Record<string, { cd?: number; name: string }> = {
+  'Vesper 77': { name: 'Laser sight: aiming adds +40% Critical Damage (additive with crit damage mods)', cd: 0.4 },
+};
 
 /* ---------- optimisation ---------- */
 export function conflicts(mod: Mod, chosen: Mod[], ignore?: Mod) {
@@ -289,10 +294,11 @@ export function context(w: Weapon, idx: number, state: BuildState): BuildContext
   const m = calc(e, w.slot);
   const base = S.prepare(e as unknown as Record<string, unknown>, m, w.slot);
   const fam = familyFor(w), modelled = LIB[fam].mods.filter((x) => x.modeled !== false);
-  const lib = modelled.filter((x) => !disabled.has(x.name) && applicable(x, e) && (state.cond || !x.conditional));
+  const lib = modelled.filter((x) => !disabled.has(x.name) && applicable(x, e) && (state.cond || !x.conditional) && (!x.requiresWeakPoint || state.weak > 0));
   const riven = rivenMod(state.rv);
   const forced = state.forcedMods.filter(Boolean).map((name) => lib.find((x) => x.name === name) || null).filter((x): x is Mod => !!x);
-  const opts: BuildOpts = { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w, state.arc) };
+  const passive = state.cond ? WEAPON_PASSIVES[w.name] || null : null;
+  const opts: BuildOpts = { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w, state.arc), passive };
   return { w, e, m, base, fam, modelled, lib, fixed: (riven ? [riven] : []).concat(forced), opts, enemy: currentEnemy(state), goal: state.goal, T: state.T || 60 };
 }
 

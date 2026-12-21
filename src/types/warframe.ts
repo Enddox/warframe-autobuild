@@ -96,6 +96,8 @@ export interface Mod {
   isRiven?: boolean;
   set?: string;
   requiresTrigger?: string;
+  requiresWeapon?: string;
+  requiresWeakPoint?: boolean;
   excludes?: string[];
   locks?: string[];
   type?: string;

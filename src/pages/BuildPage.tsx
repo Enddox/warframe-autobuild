@@ -434,7 +434,7 @@ export function BuildPage() {
               </select>
             </label>
           </div>
-          <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>“Conditional mods” (Galvanized, on-kill, while-aiming) are counted as always active at full stacks; turn this off to leave them out. Weak point hits matter for mods like Pistol Acuity.</p>
+          <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>“Conditional mods” (Galvanized, on-kill, while-aiming, Leaded Gas) are counted as always active at full stacks; turn this off to leave them out. Vesper 77’s aiming bonus also follows this switch. Weak point hits matter for mods like Pistol Acuity and Vesper 77’s Leaded Gas, which needs more than 0%.</p>
           <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>The simulated fight runs for this long. When the enemy dies it respawns at once with fresh stacks, and we count kills.</p>
           <div className="scenario" style={{ marginTop: 14 }}>
             <Switch id="exhSwitch" checked={state.exh} onChange={(v) => update({ exh: v })}>Exhaustive search</Switch>

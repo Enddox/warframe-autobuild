@@ -51,6 +51,7 @@ export interface BuildOpts {
   weakRate: number;
   evoRl: number;
   arcane: any;
+  passive?: { cd?: number } | null;
 }
 
 export interface BuildContext {
