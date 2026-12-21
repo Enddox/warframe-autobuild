@@ -7,9 +7,19 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260414';
+export const APP_VERSION = '2112260431';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260431',
+    date: '21 Dec 2026 · 04:31',
+    title: 'Secondary Outburst disabled',
+    summary: 'Secondary Outburst no longer changes the numbers: assuming a 12x combo on every swap was unrealistic.',
+    changes: [
+      'Secondary Outburst stays in the arcane selector and in the wiki data, but it is left out of the calculation with a clear not-modeled note. The simulator cannot know melee combo or swap timing, so assuming 12x combo on every swap was unrealistic.',
+      'Auto arcanes never picks an unmodeled arcane. Model notes now lists Secondary Outburst under Arcanes left out alongside Secondary Surge and Primary Darkshot.',
+    ],
+  },
   {
     version: '2112260414',
     date: '21 Dec 2026 · 04:14',

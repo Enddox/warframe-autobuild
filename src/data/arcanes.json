@@ -179,7 +179,8 @@
     {
       "name": "Secondary Outburst",
       "slot": "Secondary",
-      "kind": "outburst",
+      "kind": "unmodeled",
+      "modeled": false,
       "durationS": 30,
       "ranks": [
         {
@@ -188,7 +189,7 @@
           "combo": 12
         }
       ],
-      "note": "On swapping to this secondary with melee combo: consume all combo to gain +20% critical chance and +20% critical damage per combo for 30 s at rank 5. Assumes a 12x combo was consumed (+240% each, additive with mods like Pistol Gambit and Target Cracker). Venka Prime's 13x and multi-swap buff stacking are not modeled.",
+      "note": "On swapping to this secondary with melee combo: consume all combo to gain +20% critical chance and +20% critical damage per combo for 30 s at rank 5. Not modeled: melee combo count and swap frequency are outside the simulator, and assuming a 12x combo on every swap would be unrealistic.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Outburst"
     },

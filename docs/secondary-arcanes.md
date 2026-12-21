@@ -1,6 +1,6 @@
 # Arcanos de Secondary (verificación completa)
 
-Revisión de la página completa de la wiki **Arcane Enhancement** y de las páginas individuales de los 20 arcanos equipables en el slot Secondary (Update 45 incluido). Valores de rango máximo (rango 5). El cálculo vive en `src/engines/sim.ts`, `src/engines/fight.ts` y `src/lib/build/model.ts`; los datos en `src/data/arcanes.json`.
+Revisión de la página completa de la wiki **Arcane Enhancement** y de las páginas individuales de los 20 arcanos equipables en el slot Secondary (Update 45 incluido): 18 modelados y 2 desactivados (`modeled: false`: Secondary Surge y Secondary Outburst). Valores de rango máximo (rango 5). El cálculo vive en `src/engines/sim.ts`, `src/engines/fight.ts` y `src/lib/build/model.ts`; los datos en `src/data/arcanes.json`.
 
 ## Tabla de modelado
 
@@ -18,7 +18,7 @@ Revisión de la página completa de la wiki **Arcane Enhancement** y de las pág
 | **Secondary Shiver** | +45% daño por stack de Cold activo en el objetivo (máx. +450% a 10) | `shiver` | Aditivo con mods de daño; usa stacks esperados de Cold (analítico) o reales (simulación). No modela los casos multiplicativos de armas concretas ni daño radial. |
 | **Secondary Deadhead** | +120% daño por stack, 3 stacks, 24 s (decae de uno en uno); +30% multiplicador de headshot y −50% retroceso pasivos | `killStacks` (`weakOnly`) | Stacks solo con Weak Point kills (probabilidad `weakRate`); el multiplicador de headshot multiplica el multiplicador de punto débil como en la wiki. Retroceso ignorado. |
 | **Secondary Dexterity** | +60% daño por stack, 6 stacks, 20 s, stacks por melee kills; +7.5 s duración de combo | `utility` | La calculadora solo dispara la secundaria: no hay melee kills, stacks 0; duración de combo no afecta al TTK de un objetivo. |
-| **Secondary Outburst** | Al cambiar a la secundaria consume todo el combo: +20% crítico y +20% daño crítico por combo durante 30 s | `outburst` | Asume 12× combo consumido (+240% en ambos), aditivo con mods como Pistol Gambit/Target Cracker; no modela Venka 13× ni apilado de buffs. |
+| **Secondary Outburst** | Al cambiar a la secundaria consume todo el combo: +20% crítico y +20% daño crítico por combo durante 30 s | `unmodeled` (`modeled: false`) | **Desactivado**: no se puede simular el combo melee ni la frecuencia de cambio de arma y asumir 12× combo en cada cambio era irreal. Sigue en el selector con nota "Not modeled" y sin efecto en el cálculo. |
 | **Secondary Kinship** | +20.04% crítico por buff único de Warframe aplicado a aliados | `buffCrit` | Asume 3 buffs (ejemplo de la wiki): +60.12% aditivo con mods; cada buff extra suma +20.04%. Sin tope de stacks. |
 | **Secondary Surge** | Tras lanzar habilidad, el siguiente disparo gana +0.5% daño por energía actual, máx. ×8 | `unmodeled` (`modeled: false`) | **Desactivado**: no se puede simular la frecuencia de habilidades ni la energía actual, y asumir ×8 en cada disparo era irreal. Sigue en el selector con nota "Not modeled" y sin efecto en el cálculo. |
 | **Secondary Fortifier** | ×8 daño a Overguard y roba 1 Overguard por cada 100 de daño (tope 15.000) | `overguardDamage` | El multiplicador ×8 se aplica a Overguard en analítico y simulación; el robo defensivo de Overguard no se simula. |
@@ -35,9 +35,10 @@ Revisión de la página completa de la wiki **Arcane Enhancement** y de las pág
 - **Akimbo Slip Shot**: se comprobó el valor (+65%) y se restringió a armas duales; antes aparecía en cualquier secundaria.
 - **Secondary Dauntless / Secondary Targe**: siguen en el selector, pero ya no están como `modeled:false`; pasan a `baseDamage` y `utility` con su nota.
 - **Secondary Surge**: desactivado (`modeled:false`, `kind:'unmodeled'`). Antes asumía ×8 en cada disparo; como el simulador no conoce la frecuencia de lanzamiento de habilidades ni la energía actual, ese supuesto es irreal. No afecta al daño y Auto arcanes lo excluye.
+- **Secondary Outburst**: desactivado (`modeled:false`, `kind:'unmodeled'`). Antes asumía 12× combo consumido en cada cambio de arma; el combo melee y la frecuencia de cambio no se simulan y ese supuesto es irreal. No afecta al daño ni al crítico y Auto arcanes lo excluye.
 
 ## Pendiente fuera de alcance
 
 - Arcanos de Primary y Melee restantes (28 en «Arcanes not in the app yet» de `/info`).
-- Fuentes de estado/habilidades de Warframe (Kinship, Surge, Catarsis de Outburst, Overguard de Dauntless, etc.) más allá de las suposiciones documentadas.
+- Fuentes de estado/habilidades de Warframe (Kinship, Overguard de Dauntless, etc.) más allá de las suposiciones documentadas.
 - Interacciones de armas concretas con Secondary Shiver (comportamiento multiplicativo en algunas armas) y agrupación exacta de impactos múltiples de Enervate/Encumber.

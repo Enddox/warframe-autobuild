@@ -22,7 +22,7 @@ const SECONDARY_ARCANES = [
 ];
 
 describe('all secondary weapon arcanes are stored and verified', () => {
-  it('contains every secondary arcane with a wiki link and only Secondary Surge left unmodeled', () => {
+  it('contains every secondary arcane with a wiki link and only Secondary Outburst and Secondary Surge left unmodeled', () => {
     const lex = byKey.get('Secondary|Lex Prime')!;
     const names = new Set(ARCANES_DATA.arcanes.filter((a) => a.slot === 'Secondary').map((a) => a.name));
     for (const name of SECONDARY_ARCANES) {
@@ -30,10 +30,10 @@ describe('all secondary weapon arcanes are stored and verified', () => {
       const a = ARCANES_DATA.arcanes.find((x) => x.name === name)!;
       expect(a.wiki, name).toMatch(/^https:\/\/wiki\.warframe\.com\/w\//);
       expect(a.verified, name).toBe(true);
-      if (name === 'Secondary Surge') expect(a.modeled, name).toBe(false);
+      if (name === 'Secondary Outburst' || name === 'Secondary Surge') expect(a.modeled, name).toBe(false);
       else expect(a.modeled, name).not.toBe(false);
     }
-    expect(ARCANES_DATA.arcanes.filter((a) => a.slot === 'Secondary' && a.modeled === false).map((a) => a.name)).toEqual(['Secondary Surge']);
+    expect(ARCANES_DATA.arcanes.filter((a) => a.slot === 'Secondary' && a.modeled === false).map((a) => a.name)).toEqual(['Secondary Outburst', 'Secondary Surge']);
     // Akimbo Slip Shot is restricted to dual-wielded secondaries and cannot go on a single pistol or Exalted weapons.
     expect(arcaneOptions(lex).some((a) => a.name === 'Akimbo Slip Shot')).toBe(false);
     expect(currentArcane(lex, 'Akimbo Slip Shot')).toBeNull();
@@ -45,6 +45,9 @@ describe('all secondary weapon arcanes are stored and verified', () => {
     expect(currentArcane(lex, 'Secondary Surge')).toMatchObject({ kind: 'unmodeled', modeled: false });
     expect(arcaneInfo(lex, 'Secondary Surge')).toContain('Not modeled');
     expect(arcaneInfo(lex, 'Secondary Surge')).toContain('unrealistic');
+    expect(currentArcane(lex, 'Secondary Outburst')).toMatchObject({ kind: 'unmodeled', modeled: false });
+    expect(arcaneInfo(lex, 'Secondary Outburst')).toContain('Not modeled');
+    expect(arcaneInfo(lex, 'Secondary Outburst')).toContain('unrealistic');
     expect(currentArcane(lex, 'Secondary Targe')).toMatchObject({ kind: 'utility' });
     expect(currentArcane(lex, 'Secondary Targe')).not.toHaveProperty('modeled', false);
     expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('20.04%');
@@ -70,14 +73,24 @@ describe('verified secondary arcane mechanics', () => {
     expect(c.ccWp).toBeCloseTo(0.25 * (1 + 1.2 + 3.5 + 3), 12);
   });
 
-  it('Secondary Outburst and Kinship add crit chance/damage into the mod pools', () => {
-    const b = base({ cc0: 0.25, cm0: 2.5 });
-    const mods: Mod[] = [{ name: 'Pistol Gambit', cc: 1.2 }, { name: 'Target Cracker', cd: 0.6 }];
-    const out = S.configure(b, mods, { arcane: arc('outburst', { bonus: 2.4, bonusCd: 2.4 }) });
-    expect(out.cc).toBeCloseTo(0.25 * (1 + 1.2 + 2.4), 12);
-    expect(out.cm).toBeCloseTo(2.5 * (1 + 0.6 + 2.4), 12);
+  it('Secondary Kinship adds crit chance into the mod pool', () => {
+    const b = base({ cc0: 0.25 });
+    const mods: Mod[] = [{ name: 'Pistol Gambit', cc: 1.2 }];
     const kin = S.configure(b, mods, { arcane: arc('buffCrit', { bonus: 0.2004 * 3 }) });
     expect(kin.cc).toBeCloseTo(0.25 * (1 + 1.2 + 0.6012), 10);
+  });
+
+  it('Secondary Outburst is disabled (unmodeled) and does not change crit or damage', () => {
+    const lex = byKey.get('Secondary|Lex Prime')!;
+    const out = currentArcane(lex, 'Secondary Outburst');
+    expect(out).toMatchObject({ kind: 'unmodeled', modeled: false });
+    const b = base({ B0: 10, cc0: 0.25, cm0: 2, share: { Impact: 1 } });
+    const mods: Mod[] = [{ name: 'Pistol Gambit', cc: 1.2 }, { name: 'Target Cracker', cd: 0.6 }];
+    const plain = S.configure(b, mods, {});
+    const withOut = S.configure(b, mods, { arcane: out });
+    expect(withOut.cc).toBeCloseTo(plain.cc, 12);
+    expect(withOut.cm).toBeCloseTo(plain.cm, 12);
+    expect(F.layerRates(withOut, enemy(), 1).hNon).toBeCloseTo(F.layerRates(plain, enemy(), 1).hNon, 12);
   });
 
   it('Secondary Deadhead uses weak point kill stacks and the +30% headshot multiplier passive', () => {
