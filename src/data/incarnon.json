@@ -1,1 +1,230 @@
-{"source":"https://wiki.warframe.com/w/Strun_Incarnon_Genesis","updated":"2026-11-27","weapons":{"Strun Wraith":{"genesis":"Strun Incarnon Genesis","evo1":{"name":"Incarnon Form","note":"Unlocked when the Genesis is installed. Weakpoint hits charge the gauge; Alt Fire transforms."},"evo2":[{"name":"Tenno Targeting","dmgPerPellet":24,"note":"+24 base damage per pellet. With a channeled ability active: +4 punch through (not modeled)."},{"name":"Blazing Barrel","dmgPerPellet":24,"msPerStack":0.05,"maxStacks":5,"note":"+24 base damage per pellet. On firing: +0.05 base multishot, up to 5 stacks, lost on reload. Modeled at 5 stacks (+0.25 multishot)."}],"evo3":[{"name":"Rapid Reinforcement","reloadSpeed":0.6,"note":"+60% reload speed; stacks additively with reload mods."},{"name":"Galvanic Reload","note":"Utility: 40% chance to restore a round when hitting a target affected by Electricity (not modeled)."},{"name":"Swift Deliverance","note":"Utility: +30% projectile speed (not modeled)."}],"evo4":[{"name":"Elemental Balance","baseStatus":0.1,"incarnonStatus":1,"note":"+10% base status chance; +100% status chance for Incarnon Form."},{"name":"Commodore's Fortune","baseCrit":0.12,"note":"+12% base critical chance."},{"name":"Brutal Edge","baseCrit":0.04,"baseStatus":0.048,"incarnonStatus":0.48,"note":"+4% base critical chance and +4.8% base status chance; +48% status chance for Incarnon Form."}]}}}
+{
+  "source": "https://wiki.warframe.com/w/Strun_Incarnon_Genesis",
+  "updated": "2026-12-21",
+  "weapons": {
+    "Strun": {
+      "genesis": "Strun Incarnon Genesis",
+      "evo1": {
+        "name": "Incarnon Form",
+        "note": "Unlocked when the Genesis is installed. Weakpoint hits charge the gauge; Alt Fire transforms into explosive shots (4 m Blast area)."
+      },
+      "evo2": [
+        {
+          "name": "Tenno Targeting",
+          "dmgPerPellet": 54,
+          "note": "+54 base damage per pellet on both forms. With a channeled ability active: +4 punch through (not modeled)."
+        },
+        {
+          "name": "Blazing Barrel",
+          "dmgPerPellet": 54,
+          "msPerStack": 0.05,
+          "maxStacks": 5,
+          "note": "+54 base damage per pellet on both forms. On firing: +0.05 base multishot per stack, up to 5 stacks (+0.25 pellets at full stacks; the in-game +5 description is wrong). Stacks are lost on reload, and entering Incarnon Form counts as reloading; modeled at 5 stacks."
+        }
+      ],
+      "evo3": [
+        {
+          "name": "Rapid Reinforcement",
+          "reloadSpeed": 0.6,
+          "note": "+60% reload speed; additive with reload mods like Tactical Pump. Applied to the Normal form; Incarnon Form uses its own charges."
+        },
+        {
+          "name": "Galvanic Reload",
+          "note": "Utility: 40% chance to restore one round when hitting a target affected by Electricity (not modeled; does not affect Incarnon Form)."
+        },
+        {
+          "name": "Swift Deliverance",
+          "note": "Utility: +30% projectile speed (not modeled)."
+        }
+      ],
+      "evo4": [
+        {
+          "name": "Elemental Balance",
+          "baseStatus": 0.11,
+          "incarnonStatus": 1.32,
+          "note": "+11% base status chance on the Normal form and +132% base status chance for Incarnon Form (per projectile on shotguns)."
+        },
+        {
+          "name": "Commodore's Fortune",
+          "baseCrit": 0.16,
+          "note": "+16% base critical chance on both the Normal and Incarnon forms."
+        },
+        {
+          "name": "Brutal Edge",
+          "baseCrit": 0.04,
+          "baseStatus": 0.04,
+          "incarnonStatus": 0.48,
+          "note": "+4% base critical chance on both forms, +4% base status chance on the Normal form and +48% base status chance for Incarnon Form."
+        }
+      ]
+    },
+    "Mk1-Strun": {
+      "genesis": "Strun Incarnon Genesis",
+      "evo1": {
+        "name": "Incarnon Form",
+        "note": "Unlocked when the Genesis is installed. Weakpoint hits charge the gauge; Alt Fire transforms into explosive shots (4 m Blast area)."
+      },
+      "evo2": [
+        {
+          "name": "Tenno Targeting",
+          "dmgPerPellet": 68,
+          "note": "+68 base damage per pellet on both forms. With a channeled ability active: +4 punch through (not modeled)."
+        },
+        {
+          "name": "Blazing Barrel",
+          "dmgPerPellet": 68,
+          "msPerStack": 0.05,
+          "maxStacks": 5,
+          "note": "+68 base damage per pellet on both forms. On firing: +0.05 base multishot per stack, up to 5 stacks (+0.25 pellets at full stacks; the in-game +5 description is wrong). Stacks are lost on reload, and entering Incarnon Form counts as reloading; modeled at 5 stacks."
+        }
+      ],
+      "evo3": [
+        {
+          "name": "Rapid Reinforcement",
+          "reloadSpeed": 0.6,
+          "note": "+60% reload speed; additive with reload mods like Tactical Pump. Applied to the Normal form; Incarnon Form uses its own charges."
+        },
+        {
+          "name": "Galvanic Reload",
+          "note": "Utility: 40% chance to restore one round when hitting a target affected by Electricity (not modeled; does not affect Incarnon Form)."
+        },
+        {
+          "name": "Swift Deliverance",
+          "note": "Utility: +30% projectile speed (not modeled)."
+        }
+      ],
+      "evo4": [
+        {
+          "name": "Elemental Balance",
+          "baseStatus": 0.11,
+          "incarnonStatus": 1.1,
+          "note": "+11% base status chance on the Normal form and +110% base status chance for Incarnon Form (per projectile on shotguns)."
+        },
+        {
+          "name": "Commodore's Fortune",
+          "baseCrit": 0.1,
+          "note": "+10% base critical chance on both the Normal and Incarnon forms."
+        },
+        {
+          "name": "Brutal Edge",
+          "baseCrit": 0.02,
+          "baseStatus": 0.02,
+          "incarnonStatus": 0.2,
+          "note": "+2% base critical chance on both forms, +2% base status chance on the Normal form and +20% base status chance for Incarnon Form."
+        }
+      ]
+    },
+    "Strun Wraith": {
+      "genesis": "Strun Incarnon Genesis",
+      "evo1": {
+        "name": "Incarnon Form",
+        "note": "Unlocked when the Genesis is installed. Weakpoint hits charge the gauge; Alt Fire transforms into explosive shots (4 m Blast area)."
+      },
+      "evo2": [
+        {
+          "name": "Tenno Targeting",
+          "dmgPerPellet": 24,
+          "note": "+24 base damage per pellet on both forms. With a channeled ability active: +4 punch through (not modeled)."
+        },
+        {
+          "name": "Blazing Barrel",
+          "dmgPerPellet": 24,
+          "msPerStack": 0.05,
+          "maxStacks": 5,
+          "note": "+24 base damage per pellet on both forms. On firing: +0.05 base multishot per stack, up to 5 stacks (+0.25 pellets at full stacks; the in-game +5 description is wrong). Stacks are lost on reload, and entering Incarnon Form counts as reloading; modeled at 5 stacks."
+        }
+      ],
+      "evo3": [
+        {
+          "name": "Rapid Reinforcement",
+          "reloadSpeed": 0.6,
+          "note": "+60% reload speed; additive with reload mods like Tactical Pump. Applied to the Normal form; Incarnon Form uses its own charges."
+        },
+        {
+          "name": "Galvanic Reload",
+          "note": "Utility: 40% chance to restore one round when hitting a target affected by Electricity (not modeled; does not affect Incarnon Form)."
+        },
+        {
+          "name": "Swift Deliverance",
+          "note": "Utility: +30% projectile speed (not modeled)."
+        }
+      ],
+      "evo4": [
+        {
+          "name": "Elemental Balance",
+          "baseStatus": 0.1,
+          "incarnonStatus": 1,
+          "note": "+10% base status chance on the Normal form and +100% base status chance for Incarnon Form (per projectile on shotguns)."
+        },
+        {
+          "name": "Commodore's Fortune",
+          "baseCrit": 0.12,
+          "note": "+12% base critical chance on both the Normal and Incarnon forms."
+        },
+        {
+          "name": "Brutal Edge",
+          "baseCrit": 0.04,
+          "baseStatus": 0.048,
+          "incarnonStatus": 0.48,
+          "note": "+4% base critical chance on both forms, +4.8% base status chance on the Normal form and +48% base status chance for Incarnon Form."
+        }
+      ]
+    },
+    "Strun Prime": {
+      "genesis": "Strun Incarnon Genesis",
+      "evo1": {
+        "name": "Incarnon Form",
+        "note": "Unlocked when the Genesis is installed. Weakpoint hits charge the gauge; Alt Fire transforms into explosive shots (4 m Blast area)."
+      },
+      "evo2": [
+        {
+          "name": "Tenno Targeting",
+          "dmgPerPellet": 2,
+          "note": "+2 base damage per pellet on both forms. With a channeled ability active: +4 punch through (not modeled)."
+        },
+        {
+          "name": "Blazing Barrel",
+          "dmgPerPellet": 2,
+          "msPerStack": 0.05,
+          "maxStacks": 5,
+          "note": "+2 base damage per pellet on both forms. On firing: +0.05 base multishot per stack, up to 5 stacks (+0.25 pellets at full stacks; the in-game +5 description is wrong). Stacks are lost on reload, and entering Incarnon Form counts as reloading; modeled at 5 stacks."
+        }
+      ],
+      "evo3": [
+        {
+          "name": "Rapid Reinforcement",
+          "reloadSpeed": 0.6,
+          "note": "+60% reload speed; additive with reload mods like Tactical Pump. Applied to the Normal form; Incarnon Form uses its own charges."
+        },
+        {
+          "name": "Galvanic Reload",
+          "note": "Utility: 40% chance to restore one round when hitting a target affected by Electricity (not modeled; does not affect Incarnon Form)."
+        },
+        {
+          "name": "Swift Deliverance",
+          "note": "Utility: +30% projectile speed (not modeled)."
+        }
+      ],
+      "evo4": [
+        {
+          "name": "Elemental Balance",
+          "baseStatus": 0.113,
+          "incarnonStatus": 1.36,
+          "note": "+11.3% base status chance on the Normal form and +136% base status chance for Incarnon Form (per projectile on shotguns)."
+        },
+        {
+          "name": "Commodore's Fortune",
+          "baseCrit": 0.12,
+          "note": "+12% base critical chance on both the Normal and Incarnon forms."
+        },
+        {
+          "name": "Brutal Edge",
+          "baseCrit": 0.04,
+          "baseStatus": 0.04,
+          "incarnonStatus": 0.48,
+          "note": "+4% base critical chance on both forms, +4% base status chance on the Normal form and +48% base status chance for Incarnon Form."
+        }
+      ]
+    }
+  }
+}

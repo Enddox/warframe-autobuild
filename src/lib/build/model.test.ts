@@ -54,6 +54,9 @@ describe('Incarnon Genesis — Strun Wraith', () => {
     const r = applyIncarnon(w, w.entries[0], [-1, 0, 1]);
     expect(r.evoRl).toBe(0.6);
     expect(parseFloat(r.e.CritChance || '')).toBeCloseTo(0.30, 12);
+    const incComm = applyIncarnon(w, w.entries[1], [-1, -1, 1]);
+    expect(r.evoRl).toBe(0.6);
+    expect(parseFloat(incComm.e.CritChance || '')).toBeCloseTo(0.68, 12);
     const eb = applyIncarnon(w, w.entries[0], [-1, -1, 0]);
     expect(parseFloat(eb.e.StatusChance || '')).toBeCloseTo(0.22, 12);
     const incEb = applyIncarnon(w, w.entries[1], [-1, -1, 0]);
@@ -61,6 +64,55 @@ describe('Incarnon Genesis — Strun Wraith', () => {
     const edge = applyIncarnon(w, w.entries[0], [-1, -1, 2]);
     expect(parseFloat(edge.e.CritChance || '')).toBeCloseTo(0.22, 12);
     expect(parseFloat(edge.e.StatusChance || '')).toBeCloseTo(0.168, 12);
+    const incEdge = applyIncarnon(w, w.entries[1], [-1, -1, 2]);
+    expect(parseFloat(incEdge.e.CritChance || '')).toBeCloseTo(0.60, 12);
+    expect(parseFloat(incEdge.e.StatusChance || '')).toBeCloseTo(0.92, 12);
+    const aoeEdge = applyIncarnon(w, w.entries[2], [-1, -1, 2]);
+    expect(parseFloat(aoeEdge.e.CritChance || '')).toBeCloseTo(0.60, 12);
+    expect(parseFloat(aoeEdge.e.StatusChance || '')).toBeCloseTo(0.92, 12);
+    expect(applyIncarnon(w, w.entries[1], [-1, 0, -1]).evoRl).toBe(0);
+  });
+
+  it('uses each Strun variant’s wiki values for EVO2 and EVO4', () => {
+    const cases: Array<[string, Record<string, number>]> = [
+      ['Strun', { dmg: 54, base: 25, ms: 12, crit: 0.075, status: 0.05, incBase: 100, incCrit: 0.44, incStatus: 0.4, ebBase: 0.11, ebInc: 1.32, comm: 0.16, edgeCrit: 0.04, edgeStatus: 0.04, edgeInc: 0.48 }],
+      ['Mk1-Strun', { dmg: 68, base: 18, ms: 10, crit: 0.075, status: 0.06, incBase: 100, incCrit: 0.44, incStatus: 0.4, ebBase: 0.11, ebInc: 1.1, comm: 0.1, edgeCrit: 0.02, edgeStatus: 0.02, edgeInc: 0.2 }],
+      ['Strun Wraith', { dmg: 24, base: 40, ms: 10, crit: 0.18, status: 0.12, incBase: 100, incCrit: 0.56, incStatus: 0.44, ebBase: 0.1, ebInc: 1, comm: 0.12, edgeCrit: 0.04, edgeStatus: 0.048, edgeInc: 0.48 }],
+      ['Strun Prime', { dmg: 2, base: 54, ms: 12, crit: 0.24, status: 0.0667, incBase: 100, incCrit: 0.48, incStatus: 0.46, ebBase: 0.113, ebInc: 1.36, comm: 0.12, edgeCrit: 0.04, edgeStatus: 0.04, edgeInc: 0.48 }],
+    ];
+    for (const [name, x] of cases) {
+      const w = byKey.get('Primary|' + name)!;
+      expect(w, name).toBeTruthy();
+      const tenno = applyIncarnon(w, w.entries[0], [0, -1, -1]);
+      expect(parseFloat(tenno.e.BaseDamage || ''), name + ' EVO2 normal').toBeCloseTo(x.base + x.dmg, 9);
+      expect(parseFloat(tenno.e.Multishot || ''), name + ' EVO2 ms').toBeCloseTo(x.ms, 9);
+      expect(parseFloat(tenno.e.TotalDamage || ''), name + ' EVO2 total').toBeCloseTo((x.base + x.dmg) * x.ms, 6);
+      const incTenno = applyIncarnon(w, w.entries[1], [0, -1, -1]);
+      expect(parseFloat(incTenno.e.BaseDamage || ''), name + ' EVO2 Incarnon').toBeCloseTo(x.incBase + x.dmg, 9);
+      const blazing = applyIncarnon(w, w.entries[0], [1, -1, -1]);
+      expect(parseFloat(blazing.e.Multishot || ''), name + ' Blazing').toBeCloseTo(x.ms + 0.25, 9);
+      expect(parseFloat(blazing.e.TotalDamage || ''), name + ' Blazing total').toBeCloseTo((x.base + x.dmg) * (x.ms + 0.25), 6);
+      const incBlazing = applyIncarnon(w, w.entries[1], [1, -1, -1]);
+      expect(parseFloat(incBlazing.e.Multishot || ''), name + ' Incarnon Blazing').toBeCloseTo(1.25, 9);
+      expect(parseFloat(incBlazing.e.TotalDamage || ''), name + ' Incarnon Blazing total').toBeCloseTo((x.incBase + x.dmg) * 1.25, 6);
+
+      const eb = applyIncarnon(w, w.entries[0], [-1, -1, 0]);
+      expect(parseFloat(eb.e.StatusChance || ''), name + ' Elemental Balance').toBeCloseTo(x.status + x.ebBase, 9);
+      const incEb = applyIncarnon(w, w.entries[1], [-1, -1, 0]);
+      expect(parseFloat(incEb.e.StatusChance || ''), name + ' Incarnon Elemental Balance').toBeCloseTo(x.incStatus + x.ebInc, 9);
+
+      const comm = applyIncarnon(w, w.entries[0], [-1, -1, 1]);
+      expect(parseFloat(comm.e.CritChance || ''), name + ' Commodore normal').toBeCloseTo(x.crit + x.comm, 9);
+      const incComm = applyIncarnon(w, w.entries[1], [-1, -1, 1]);
+      expect(parseFloat(incComm.e.CritChance || ''), name + ' Commodore Incarnon').toBeCloseTo(x.incCrit + x.comm, 9);
+
+      const edge = applyIncarnon(w, w.entries[0], [-1, -1, 2]);
+      expect(parseFloat(edge.e.CritChance || ''), name + ' Brutal Edge crit').toBeCloseTo(x.crit + x.edgeCrit, 9);
+      expect(parseFloat(edge.e.StatusChance || ''), name + ' Brutal Edge status').toBeCloseTo(x.status + x.edgeStatus, 9);
+      const incEdge = applyIncarnon(w, w.entries[1], [-1, -1, 2]);
+      expect(parseFloat(incEdge.e.CritChance || ''), name + ' Incarnon Brutal Edge crit').toBeCloseTo(x.incCrit + x.edgeCrit, 9);
+      expect(parseFloat(incEdge.e.StatusChance || ''), name + ' Incarnon Brutal Edge status').toBeCloseTo(x.incStatus + x.edgeInc, 9);
+    }
   });
 });
 

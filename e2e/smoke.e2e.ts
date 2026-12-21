@@ -478,6 +478,20 @@ test('magazine capacity mods are active and Combo Fury stays disabled', async ({
   await expect(combo).toContainText('Glaive mod');
 });
 
+test('Strun and Strun Prime use their own Incarnon Genesis evolutions', async ({ page }) => {
+  await page.goto('/build?weapon=Strun%20Prime&slot=Primary&inc=0,0,1');
+  await expect(page.getByRole('heading', { name: 'Incarnon Genesis · Strun Prime' })).toBeVisible();
+  await expect(page.locator('#incEvo2')).toHaveValue(/Tenno Targeting · \+2 dmg\/pellet/);
+  await expect(page.locator('#incEvo4')).toHaveValue(/Commodore's Fortune · \+12% base crit/);
+  await expect(page.locator('.panel').filter({ hasText: 'Incarnon Genesis · Strun Prime' })).toContainText('EVO4 base critical chance applies to both forms');
+  await page.goto('/build?weapon=Strun&slot=Primary&inc=0,0,0');
+  await expect(page.getByRole('heading', { name: 'Incarnon Genesis · Strun' })).toBeVisible();
+  await expect(page.locator('#incEvo2')).toHaveValue(/Tenno Targeting · \+54 dmg\/pellet/);
+  await expect(page.locator('#incEvo3')).toHaveValue(/Rapid Reinforcement · \+60% reload/);
+  await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,2');
+  await expect(page.locator('#incEvo2')).toHaveValue(/Blazing Barrel · \+24 dmg\/pellet, \+0.25 multishot/);
+});
+
 test('primary mod tree is in the library and Exilus slot', async ({ page }) => {
   await openBuild(page, 'weapon=Braton&slot=Primary');
   await page.locator('details.how').last().locator('summary').click();
@@ -686,8 +700,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Primary mod tree added and verified against the wiki');
-  await expect(page.locator('.changelog-list')).toContainText('2112260753');
+  await expect(page.locator('.changelog-list')).toContainText('Incarnon Genesis fixed for crit and added for all four Strun variants');
+  await expect(page.locator('.changelog-list')).toContainText('2112260916');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

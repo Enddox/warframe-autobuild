@@ -115,7 +115,7 @@ function IncarnonPanel({ w, inc, onChange }: { w: Weapon; inc: [number, number, 
         {select(2, 'incEvo4', data.evo4 || [])}
       </div>
       <p className="muted" style={{ margin: '10px 0 0', fontSize: '.85rem' }}>
-        EVO2 damage/multishot applies to Normal Attack and Incarnon Form (not the AoE); the flat damage is per pellet and raises the weapon’s base damage before mods. EVO3 reload and EVO4 base crit/status apply to Normal Attack; EVO4 Incarnon status applies to Incarnon Form. Blazing Barrel is modeled at 5 stacks. Status above 100% is modeled as guaranteed procs plus a fractional extra proc. Not modeled: weakpoint charge, transformation and the separate Incarnon magazine.
+        EVO2 damage/multishot applies to Normal Attack and Incarnon Form (not the AoE); the flat damage is per pellet and raises the weapon’s base damage before mods. EVO3 reload applies to Normal Attack; EVO4 base critical chance applies to both forms, base status chance to Normal Attack and Incarnon status chance to Incarnon Form. Blazing Barrel is modeled at 5 stacks. Status above 100% is modeled as guaranteed procs plus a fractional extra proc. Not modeled: weakpoint charge, transformation and the separate Incarnon magazine.
       </p>
     </section>
   );

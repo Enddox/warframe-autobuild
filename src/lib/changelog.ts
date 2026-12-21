@@ -7,9 +7,21 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260753';
+export const APP_VERSION = '2112260916';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260916',
+    date: '21 Dec 2026 · 09:16',
+    title: 'Incarnon Genesis fixed for crit and added for all four Strun variants',
+    summary: 'Strun, Mk1-Strun, Strun Wraith and Strun Prime now use their own verified Strun Incarnon Genesis values, and EVO4 base critical chance applies to both the Normal and Incarnon forms.',
+    changes: [
+      'Compared the Strun Incarnon Genesis table one column at a time against the wiki for Strun, Mk1-Strun, Strun Wraith and Strun Prime. Each variant now stores its own EVO2 flat damage per pellet, Blazing Barrel multishot, Rapid Reinforcement reload, Elemental Balance status, Commodore’s Fortune crit and Brutal Edge values.',
+      'Fixed EVO4 modeling: Commodore’s Fortune and Brutal Edge base critical chance now apply to the Normal form and the Incarnon form (including the AoE row), instead of only to the Normal Attack. Base status chance still applies to the Normal form and the Incarnon status chance to Incarnon Form.',
+      'EVO2 flat damage is per pellet and raises the base damage before mods; Blazing Barrel is counted at 5 stacks (+0.25 pellets), EVO3 Rapid Reinforcement adds +60% reload speed additively to Normal-form reload mods, and EVO2 is not applied to the Incarnon Form AoE row (still documented as not modeled).',
+      'Added unit tests for all four variants and the corrected Incarnon crit behavior, plus an E2E check for the Strun and Strun Prime evolution panels. Updated the model notes, README, AGENTS and todo.',
+    ],
+  },
   {
     version: '2112260753',
     date: '21 Dec 2026 · 07:53',

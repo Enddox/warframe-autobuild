@@ -383,16 +383,14 @@ export function applyIncarnon(w: Weapon, entry: WeaponEntry, sel: [number, numbe
   // EVO3: reload speed stacks additively with reload mods, so it reaches sim.ts through opts.
   const ev3: EvolutionPerk | undefined = data.evo3 && data.evo3[sel[1]];
   if (ev3 && ev3.reloadSpeed && !isInc) evoRl = ev3.reloadSpeed;
-  // EVO4: base-form stats on Normal Attack, Incarnon-form status on Incarnon attacks.
+  // EVO4: base critical chance applies to both forms; base status chance to the Normal form, Incarnon status chance to Incarnon Form.
   const ev4: EvolutionPerk | undefined = data.evo4 && data.evo4[sel[2]];
   if (ev4) {
     const sc = parseFloat(e.StatusChance || '') || 0, cc = parseFloat(e.CritChance || '') || 0;
+    if (ev4.baseCrit) { e.CritChance = String(cc + ev4.baseCrit); changed = true; }
     if (isInc) {
       if (ev4.incarnonStatus) { e.StatusChance = String(sc + ev4.incarnonStatus); changed = true; }
-    } else {
-      if (ev4.baseStatus) { e.StatusChance = String(sc + ev4.baseStatus); changed = true; }
-      if (ev4.baseCrit) { e.CritChance = String(cc + ev4.baseCrit); changed = true; }
-    }
+    } else if (ev4.baseStatus) { e.StatusChance = String(sc + ev4.baseStatus); changed = true; }
   }
   if (changed) {
     // TotalDamage is total per shot (not per pellet), so AvgShotDmg = TotalDamage x critEff.
