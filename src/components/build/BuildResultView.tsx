@@ -4,7 +4,7 @@ import * as F from '../../engines/fight';
 import * as S from '../../engines/sim';
 import { ARCANES_DATA, ENEMIES_DATA, MODS_DATA } from '../../data';
 import { fmt, pct } from '../../lib/format';
-import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, setSummary, ARC_KINSHIP_MAX_BUFFS } from '../../lib/build/model';
+import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, setSummary, ARC_KINSHIP_MAX_BUFFS, ARC_OVERCHARGE_ENERGY_MAX, ARC_WARFRAME_ARMOR_MAX, ARC_EXPOSURE_MAX_STACKS, ARC_RETALIATION_SHIELDS_MAX, ARC_RETALIATION_OVERSHIELDS_MAX } from '../../lib/build/model';
 import type { BuildResult, BuildState, ExhaustiveInfo } from '../../lib/build/types';
 import type { Mod } from '../../types/warframe';
 import { WeaponBadges } from '../WeaponBadges';
@@ -349,6 +349,118 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
             />
           </label>
           <span className="muted" style={{ fontSize: '.76rem' }}>Starts at 3 buffs (wiki example); Auto arcanes assumes 3 buffs.</span>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'warframeArmorDamage' ? (
+        <div className="arc-controls">
+          <label className="arc-number" htmlFor="arcBulwarkArmor">
+            <span>Warframe armor</span>
+            <input
+              id="arcBulwarkArmor"
+              className="input"
+              type="number"
+              min={0}
+              max={ARC_WARFRAME_ARMOR_MAX}
+              step={1}
+              value={liveState.arcState.warframeArmor}
+              onChange={(ev) => {
+                const v = parseInt(ev.target.value, 10);
+                onArcStateChange({ warframeArmor: isFinite(v) ? Math.min(ARC_WARFRAME_ARMOR_MAX, Math.max(0, v)) : 0 });
+              }}
+            />
+          </label>
+          <span className="muted" style={{ fontSize: '.76rem' }}>0–1000 gives nothing; caps at 1500 armor (+500%).</span>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'conditionalMultishotEnergy' ? (
+        <div className="arc-controls">
+          <Switch id="arcPrimaryOverchargeChk" checked={liveState.arcState.primaryOverchargeActive} onChange={(v) => onArcStateChange({ primaryOverchargeActive: v })}>Energy above 90%</Switch>
+          <label className="arc-number" htmlFor="arcPrimaryOverchargeEnergy">
+            <span>Warframe max energy</span>
+            <input
+              id="arcPrimaryOverchargeEnergy"
+              className="input"
+              type="number"
+              min={0}
+              max={ARC_OVERCHARGE_ENERGY_MAX}
+              step={1}
+              value={liveState.arcState.primaryOverchargeEnergy}
+              onChange={(ev) => {
+                const v = parseInt(ev.target.value, 10);
+                onArcStateChange({ primaryOverchargeEnergy: isFinite(v) ? Math.min(ARC_OVERCHARGE_ENERGY_MAX, Math.max(0, v)) : 0 });
+              }}
+            />
+          </label>
+          <span className="muted" style={{ fontSize: '.76rem' }}>Caps at 1000 max energy (+350% multishot).</span>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'conditionalMultishotReload' ? (
+        <div className="arc-controls">
+          <Switch id="arcVendettaChk" checked={liveState.arcState.vendettaClose} onChange={(v) => onArcStateChange({ vendettaClose: v })}>Kill within 5 m (sustained)</Switch>
+          <span className="muted" style={{ fontSize: '.76rem' }}>Assumes the 15 s buff is refreshed; actual distance/kills are not simulated.</span>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'conditionalReload' ? (
+        <div className="arc-controls">
+          <Switch id="arcFractalChk" checked={liveState.arcState.fractalResetActive} onChange={(v) => onArcStateChange({ fractalResetActive: v })}>Ability cast in last 5 s</Switch>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'conditionalElement' ? (
+        <div className="arc-controls">
+          <label className="arc-number" htmlFor="arcExposureStacks">
+            <span>Ability cast stacks</span>
+            <input
+              id="arcExposureStacks"
+              className="input"
+              type="number"
+              min={0}
+              max={ARC_EXPOSURE_MAX_STACKS}
+              step={1}
+              value={liveState.arcState.meleeExposureStacks}
+              onChange={(ev) => {
+                const v = parseInt(ev.target.value, 10);
+                onArcStateChange({ meleeExposureStacks: isFinite(v) ? Math.min(ARC_EXPOSURE_MAX_STACKS, Math.max(0, v)) : 0 });
+              }}
+            />
+          </label>
+          <span className="muted" style={{ fontSize: '.76rem' }}>+60% Corrosive damage per stack (max 4 = +240%).</span>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'shieldDamage' ? (
+        <div className="arc-controls">
+          <label className="arc-number" htmlFor="arcRetaliationShields">
+            <span>Current shields</span>
+            <input
+              id="arcRetaliationShields"
+              className="input"
+              type="number"
+              min={0}
+              max={ARC_RETALIATION_SHIELDS_MAX}
+              step={200}
+              value={liveState.arcState.retaliationShields}
+              onChange={(ev) => {
+                const v = parseInt(ev.target.value, 10);
+                onArcStateChange({ retaliationShields: isFinite(v) ? Math.min(ARC_RETALIATION_SHIELDS_MAX, Math.max(0, v)) : 0 });
+              }}
+            />
+          </label>
+          <label className="arc-number" htmlFor="arcRetaliationOvershields">
+            <span>Current overshields</span>
+            <input
+              id="arcRetaliationOvershields"
+              className="input"
+              type="number"
+              min={0}
+              max={ARC_RETALIATION_OVERSHIELDS_MAX}
+              step={200}
+              value={liveState.arcState.retaliationOvershields}
+              onChange={(ev) => {
+                const v = parseInt(ev.target.value, 10);
+                onArcStateChange({ retaliationOvershields: isFinite(v) ? Math.min(ARC_RETALIATION_OVERSHIELDS_MAX, Math.max(0, v)) : 0 });
+              }}
+            />
+          </label>
+          <span className="muted" style={{ fontSize: '.76rem' }}>30% per 200 shields, 15% per 200 overshields; additive with Pressure Point.</span>
         </div>
       ) : null}
       <span className="fx">

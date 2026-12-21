@@ -28,6 +28,14 @@ export interface ArcaneState {
   dauntless: boolean;
   scourge: boolean;
   kinshipBuffs: number;
+  primaryOverchargeActive: boolean;
+  primaryOverchargeEnergy: number;
+  warframeArmor: number;
+  vendettaClose: boolean;
+  fractalResetActive: boolean;
+  meleeExposureStacks: number;
+  retaliationShields: number;
+  retaliationOvershields: number;
 }
 
 export interface BuildState {

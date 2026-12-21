@@ -38,13 +38,13 @@ describe('stored wiki links', () => {
     expect(WIKI_DATA.home).toBe('https://wiki.warframe.com/');
     expect(WIKI_DATA.sources['Update 45: Tau']).toBe('https://wiki.warframe.com/w/Update_45:_Tau');
     for (const url of Object.values(WIKI_DATA.sources)) expect(url).toMatch(wikiUrl);
-    const missingNames = MISSING_ARCANES.flatMap((g) => g.names);
-    expect(missingNames).toHaveLength(28);
-    for (const name of missingNames) expect(WIKI_DATA.missingArcanes[name], name).toMatch(wikiUrl);
-    expect(Object.keys(WIKI_DATA.missingArcanes)).toHaveLength(28);
-    expect(WIKI_DATA.missingArcanes['Primary Frostbite']).toBe('https://wiki.warframe.com/w/Primary_Frostbite');
-    for (const name of ['Secondary Encumber', 'Conjunction Voltage', 'Cascadia Accuracy', 'Secondary Shiver']) {
-      expect(WIKI_DATA.missingArcanes[name]).toBeUndefined();
+    expect(MISSING_ARCANES).toHaveLength(0);
+    expect(Object.keys(WIKI_DATA.missingArcanes)).toHaveLength(0);
+    expect(ARCANES_DATA.arcanes).toHaveLength(51);
+    expect(ARCANES_DATA.arcanes.filter((a) => a.modeled === false).map((a) => a.name).sort()).toEqual(['Primary Compression', 'Primary Darkshot', 'Primary Debilitate', 'Secondary Outburst', 'Secondary Surge']);
+    for (const name of ['Primary Frostbite', 'Primary Plated Round', 'Melee Duplicate', 'Melee Doughty', 'Longbow Sharpshot', 'Shotgun Vendetta']) {
+      const a = ARCANES_DATA.arcanes.find((x) => x.name === name)!;
+      expect(a.wiki, name).toBe('https://wiki.warframe.com/w/' + name.replace(/ /g, '_'));
     }
   });
 });

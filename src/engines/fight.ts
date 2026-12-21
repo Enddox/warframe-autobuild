@@ -17,16 +17,18 @@ function stateAt(cfg: any, enemy: any, t: number) {
   const L = S.ratesAt(cfg, t), pMax = cfg.pMax || 5;
   const ePun = expMin(L.Puncture * Math.min(t, S.durOf(cfg, 'Puncture')), pMax, (n) => C.punctureCC(n, pMax));
   const coldWin = Math.min(t, S.durOf(cfg, 'Cold'));
-  let eCold: number, coldStacks: number;
+  let eCold: number, coldStacks: number, frozenProb: number;
   if (cfg.arcCryo) {
     const coldBaseRate = Math.max(0, L.Cold - (cfg.arcCryo.extraCold || 0));
     const muCold = coldBaseRate * coldWin, muPuncture = L.Puncture * coldWin;
     eCold = S.batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, C.coldBonus);
     coldStacks = S.batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, (n) => n);
+    frozenProb = S.batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, (n) => n >= 10 ? 1 : 0);
   } else {
     const coldMu = L.Cold * coldWin;
     eCold = expMin(coldMu, 10, C.coldBonus);
     coldStacks = expMin(coldMu, 10, (n) => n);
+    frozenProb = S.poissonAtLeast(coldMu, 10);
   }
   const vig = cfg.vigP || 0;
   const ccBody = cfg.cc + ePun, ccWp = cfg.ccWp + ePun;
@@ -40,7 +42,7 @@ function stateAt(cfg: any, enemy: any, t: number) {
   const armE = armorExpect(enemy.armor, L.Corrosive * Math.min(t, S.durOf(cfg, 'Corrosive')), 1 - Math.exp(-L.Heat * Math.min(t, S.durOf(cfg, 'Heat'))));
   let U = 0;
   if (cfg.gs) TYPES.forEach((k) => { if (L[k] > 0) U += 1 - Math.exp(-L[k] * Math.min(t, S.durOf(cfg, k))); });
-  return { critE, critDirect, viralE, magE, armE, U, coldStacks };
+  return { critE, critDirect, viralE, magE, armE, U, coldStacks, frozenProb };
 }
 
 /* damage rates onto each layer (in that layer's HP) for a given time since spawn */
@@ -48,6 +50,7 @@ export function layerRates(cfg: any, enemy: any, t: number, n?: number, flarePct
   n = n || 0;
   flarePct = flarePct || 0;
   const st = stateAt(cfg, enemy, t), L = S.ratesAt(cfg, t), r = { o: 0, s: 0, hTox: 0, hNon: 0 };
+  const outMult = (cfg.arcOutputMult || 1) * (cfg.arcFrozenMult ? 1 + (cfg.arcFrozenMult - 1) * (st.frozenProb || 0) : 1);
   const shiverBonus = cfg.arcShiver ? cfg.arcShiver.per * st.coldStacks : 0;
   const arcBonus = cfg.arc ? cfg.arc.per * n : shiverBonus;
   let f = 1;
@@ -62,7 +65,7 @@ export function layerRates(cfg: any, enemy: any, t: number, n?: number, flarePct
   const surgeMult = cfg.arcSurgeMult || 1, fortifierMult = cfg.arcFortifier ? cfg.arcFortifier.mult : 1;
   function add(raw: number, type: string, tru: boolean, armor: boolean) {
     if (!(raw > 0)) return;
-    raw *= (1 + (flarePct || 0)) * surgeMult;
+    raw *= (1 + (flarePct || 0)) * surgeMult * outMult;
     const m = tru ? 1 : mod(enemy, type);
     r.o += raw * st.magE * fortifierMult;
     const h = raw * m * (armor ? st.armE : 1) * st.viralE;
@@ -287,7 +290,8 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
     };
     const hit = (t: number, raw: number, type: string, tru: boolean, armor: boolean, _secondRoll?: boolean) => {
       const hpBefore = O + Sh + H;
-      raw *= cfg.arcSurgeMult || 1;
+      raw *= (cfg.arcSurgeMult || 1) * (cfg.arcOutputMult || 1);
+      if (cfg.arcFrozenMult && cnt('Cold', t) >= 10) raw *= cfg.arcFrozenMult;
       if (O > 0) {
         const eo = raw * C.viralMult(cnt('Magnetic', t)) * (cfg.arcFortifier ? cfg.arcFortifier.mult : 1);
         if (eo <= O) { O -= eo; if (run === 0) dmgPerSec[Math.floor(t)] += hpBefore - (O + Sh + H); return false; }

@@ -7,9 +7,23 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260600';
+export const APP_VERSION = '2112260638';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260638',
+    date: '21 Dec 2026 · 06:38',
+    title: 'All weapon arcanes added and verified against the wiki',
+    summary: 'The 28 remaining Primary, Longbow, Shotgun and Melee arcanes are now in the arcane selector with their wiki values, notes and controls.',
+    changes: [
+      'Added the 16 Primary/Longbow/Shotgun arcanes that were missing: Primary Frostbite, Primary Blight, Primary Plated Round, Primary Exhilarate, Primary Obstruct, Primary Crux, Primary Bulwark, Primary Debilitate, Primary Overcharge, Primary Compression, Primary Deadhead, Primary Dexterity, Primary Merciless, Fractalized Reset, Longbow Sharpshot and Shotgun Vendetta; all values were checked against their WARFRAME Wiki pages.',
+      'Added the 12 missing Melee arcanes: Melee Afflictions, Melee Doughty, Melee Careen, Melee Assimilation, Melee Animosity, Melee Crescendo, Melee Duplicate, Melee Exposure, Melee Fortification, Melee Influence, Melee Retaliation and Melee Vortex, also verified against the wiki.',
+      'Modeled the damage-changing effects: Frostbite and Blight proc stacks with their multishot feedback, Plated Round reload damage, Crux weak-point status/ammo-efficiency stacks, Bulwark armor damage, Overcharge multishot, Deadhead/Merciless kill stacks, Fractalized Reset reload speed, Longbow Sharpshot next-shot damage, Shotgun Vendetta multishot/reload, Doughty crit multiplier, Careen frozen-enemy multiplier, Duplicate tier-1 crit strikes, Exposure Corrosive damage and Retaliation shield/overshield damage.',
+      'New arcane slot controls start on and at maximum: Warframe max energy (Primary Overcharge, also Energy above 90%), Warframe armor (Primary Bulwark), Ability cast in last 5 s (Fractalized Reset), Kill within 5 m (Shotgun Vendetta), Ability cast stacks 0–4 (Melee Exposure) and Current shields / overshields (Melee Retaliation). The URL stores only deviations such as wfarmor=1200 or exposure=2.',
+      'Primary Debilitate and Primary Compression stay in the selector in red as not modeled, with the reason on hover; the other external-state arcanes (Exhilarate, Obstruct, Dexterity, Afflictions, Assimilation, Animosity, Crescendo, Fortification, Influence, Vortex) are listed as utility and do not change single-target time to kill.',
+      'Longbow Sharpshot is restricted to Bows (not crossbows) and Shotgun Vendetta to Shotguns. Model notes now lists every weapon arcane as present, with 0 missing from the app and 5 in the app but not modeled (Primary Darkshot, Primary Debilitate, Primary Compression, Secondary Surge and Secondary Outburst).',
+    ],
+  },
   {
     version: '2112260600',
     date: '21 Dec 2026 · 06:00',

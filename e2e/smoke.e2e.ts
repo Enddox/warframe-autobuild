@@ -8,6 +8,14 @@ async function pickCombo(page: Page, id: string, value: string) {
   await expect(list).toBeHidden();
 }
 
+async function openBuild(page: Page, query: string) {
+  await page.goto('/build?' + query);
+  await expect(page.locator('#simBtn')).toBeVisible();
+  await page.locator('#simBtn').click();
+  await expect(page.locator('.arcane-slot')).toBeVisible();
+  await expect(page.locator('.cmp')).toBeVisible();
+}
+
 function cleanSlotNames(texts: string[]) {
   return texts.map((t) => t.replace(/≈/g, '').replace(/\s*\([+-][^)]*% DPS\)\s*$/, '').trim());
 }
@@ -157,11 +165,15 @@ test('wiki links are stored and shown for weapons, mods, arcanes, factions and s
   await expect(page.getByRole('link', { name: 'Update 45: Tau ↗' })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Update_45:_Tau');
   await expect(page.getByRole('link', { name: 'Arcane Enhancement ↗' })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Arcane_Enhancement');
   const info = page.locator('.info-page');
-  await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Primary_Frostbite"]')).toHaveText(/Primary Frostbite/);
+  await expect(info.getByRole('link', { name: 'Primary Frostbite', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Primary_Frostbite');
+  await expect(info.getByRole('link', { name: 'Melee Doughty', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Melee_Doughty');
   await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Embedded_Catalyzer"]')).toHaveText(/Embedded Catalyzer/);
   await expect(info.getByRole('link', { name: 'Primary Darkshot', exact: true }).first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Primary_Darkshot');
   await expect(info.getByText('Secondary Surge:')).toBeVisible();
   await expect(info.getByText('Secondary Outburst:')).toBeVisible();
+  await expect(info.getByText('Primary Debilitate:')).toBeVisible();
+  await expect(info.getByText('Primary Compression:')).toBeVisible();
+  await expect(info.getByText('0 weapon arcanes not in the app yet')).toBeVisible();
   await expect(info.getByRole('link', { name: 'Secondary Shiver', exact: true }).first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Secondary_Shiver');
   await expect(info.getByRole('link', { name: 'Cascadia Flare', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Cascadia_Flare');
   await expect(info.getByRole('link', { name: 'Dabormu', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Dabormu');
@@ -288,6 +300,128 @@ test('conditional arcanes start on and numeric conditions start at max', async (
   await page.locator('.arcane-slot').getByText('Combo below 6×', { exact: true }).click();
   await expect(page.locator('#arcScourgeChk')).not.toBeChecked();
   await expect(page).toHaveURL(/scourge=0/);
+});
+
+test('all primary, longbow, shotgun and melee arcanes are in the selector', async ({ page }) => {
+  const primary = ['Primary Frostbite', 'Primary Plated Round', 'Primary Exhilarate', 'Primary Obstruct', 'Primary Blight', 'Primary Crux', 'Primary Bulwark', 'Primary Debilitate', 'Primary Overcharge', 'Primary Compression', 'Primary Deadhead', 'Primary Dexterity', 'Primary Merciless', 'Fractalized Reset'];
+  const melee = ['Melee Afflictions', 'Melee Doughty', 'Melee Careen', 'Melee Assimilation', 'Melee Animosity', 'Melee Crescendo', 'Melee Duplicate', 'Melee Exposure', 'Melee Fortification', 'Melee Influence', 'Melee Retaliation', 'Melee Vortex', 'Melee Scourge'];
+
+  await openBuild(page, 'weapon=Soma%20Prime&slot=Primary&arc=Primary%20Frostbite');
+  await page.locator('#arcSel').click();
+  let list = page.locator('.listbox:not([hidden])');
+  await expect(list.locator('[data-opt-value]')).toHaveCount(16);
+  for (const name of primary) await expect(list.locator(`[data-opt-value="${name}"]`), name).toBeVisible();
+  await expect(list.locator('[data-opt-value="Primary Darkshot"]')).toBeVisible();
+  const debilitate = list.locator('[data-opt-value="Primary Debilitate"]');
+  await expect(debilitate).toHaveClass(/opt-disabled/);
+  await expect(debilitate).toHaveAttribute('aria-disabled', 'true');
+  await expect(debilitate).toHaveAttribute('title', /Not modeled/);
+  await expect(debilitate).toHaveCSS('color', 'rgb(255, 81, 81)');
+  await debilitate.click({ force: true });
+  await expect(page.locator('#arcSel')).toHaveValue('Primary Frostbite');
+  await expect(list.locator('[data-opt-value="Primary Compression"]')).toHaveClass(/opt-disabled/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('On applying a Cold status effect');
+  await expect(page.locator('.arcane-slot a.wiki-link')).toHaveAttribute('href', 'https://wiki.warframe.com/w/Primary_Frostbite');
+
+  // Longbow Sharpshot fits Bows only, not crossbows.
+  await openBuild(page, 'weapon=Paris%20Prime&slot=Primary&arc=Longbow%20Sharpshot');
+  await page.locator('#arcSel').click();
+  list = page.locator('.listbox:not([hidden])');
+  await expect(list.locator('[data-opt-value]')).toHaveCount(17);
+  await expect(list.locator('[data-opt-value="Longbow Sharpshot"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('next shot deals +300% damage');
+
+  await openBuild(page, 'weapon=Zhuge%20Prime&slot=Primary');
+  await page.locator('#arcSel').click();
+  list = page.locator('.listbox:not([hidden])');
+  await expect(list.locator('[data-opt-value]')).toHaveCount(16);
+  await expect(list.locator('[data-opt-value="Longbow Sharpshot"]')).toHaveCount(0);
+  await expect(list.locator('[data-opt-value="Shotgun Vendetta"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await openBuild(page, 'weapon=Strun%20Wraith&slot=Primary&arc=Shotgun%20Vendetta');
+  await page.locator('#arcSel').click();
+  list = page.locator('.listbox:not([hidden])');
+  await expect(list.locator('[data-opt-value]')).toHaveCount(18);
+  await expect(list.locator('[data-opt-value="Shotgun Vendetta"]')).toBeVisible();
+  await expect(list.locator('[data-opt-value="Longbow Sharpshot"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('within 5 m with a shotgun');
+  await expect(page.locator('.arcane-slot a.wiki-link')).toHaveAttribute('href', 'https://wiki.warframe.com/w/Shotgun_Vendetta');
+
+  await openBuild(page, 'weapon=Skana&slot=Melee&arc=Melee%20Exposure');
+  await page.locator('#arcSel').click();
+  list = page.locator('.listbox:not([hidden])');
+  await expect(list.locator('[data-opt-value]')).toHaveCount(14);
+  for (const name of melee) await expect(list.locator(`[data-opt-value="${name}"]`), name).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('Corrosive Damage per stack');
+  await pickCombo(page, 'arcSel', 'Melee Doughty');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('Puncture share');
+  await expect(page.locator('.arcane-slot a.wiki-link')).toHaveAttribute('href', 'https://wiki.warframe.com/w/Melee_Doughty');
+});
+
+test('new conditional arcanes start on and at max, and the URL stores only deviations', async ({ page }) => {
+  await openBuild(page, 'weapon=Soma%20Prime&slot=Primary&arc=Primary%20Overcharge');
+  await expect(page.locator('#arcPrimaryOverchargeChk')).toBeChecked();
+  await expect(page.locator('#arcPrimaryOverchargeEnergy')).toHaveValue('1000');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+350% Multishot');
+  await page.locator('.arcane-slot').getByText('Energy above 90%', { exact: true }).click();
+  await expect(page.locator('#arcPrimaryOverchargeChk')).not.toBeChecked();
+  await expect(page).toHaveURL(/primaryovercharge=0/);
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+0% Multishot');
+  await page.locator('#arcPrimaryOverchargeEnergy').fill('500');
+  await expect(page).toHaveURL(/maxenergy=500/);
+  await page.locator('.arcane-slot').getByText('Energy above 90%', { exact: true }).click();
+  await expect(page.locator('#arcPrimaryOverchargeChk')).toBeChecked();
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+175% Multishot');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+
+  await openBuild(page, 'weapon=Soma%20Prime&slot=Primary&arc=Primary%20Bulwark');
+  await expect(page.locator('#arcBulwarkArmor')).toHaveValue('1500');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+500% damage');
+  await page.locator('#arcBulwarkArmor').fill('1200');
+  await expect(page).toHaveURL(/wfarmor=1200/);
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+200% damage');
+  await page.locator('#arcBulwarkArmor').fill('1000');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+0% damage');
+
+  await openBuild(page, 'weapon=Soma%20Prime&slot=Primary&arc=Fractalized%20Reset');
+  await expect(page.locator('#arcFractalChk')).toBeChecked();
+  await expect(page.locator('.arcane-slot .fx')).toContainText('currently on');
+  await page.locator('.arcane-slot').getByText('Ability cast in last 5 s', { exact: true }).click();
+  await expect(page.locator('#arcFractalChk')).not.toBeChecked();
+  await expect(page).toHaveURL(/fractal=0/);
+  await expect(page.locator('.arcane-slot .fx')).toContainText('currently off');
+
+  await openBuild(page, 'weapon=Strun%20Wraith&slot=Primary&arc=Shotgun%20Vendetta');
+  await expect(page.locator('#arcVendettaChk')).toBeChecked();
+  await expect(page.locator('.arcane-slot .fx')).toContainText('currently on');
+  await page.locator('.arcane-slot').getByText('Kill within 5 m (sustained)', { exact: true }).click();
+  await expect(page.locator('#arcVendettaChk')).not.toBeChecked();
+  await expect(page).toHaveURL(/vendetta=0/);
+  await expect(page.locator('.arcane-slot .fx')).toContainText('currently off');
+
+  await openBuild(page, 'weapon=Skana&slot=Melee&arc=Melee%20Exposure');
+  await expect(page.locator('#arcExposureStacks')).toHaveValue('4');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+240% Corrosive');
+  await page.locator('#arcExposureStacks').fill('2');
+  await expect(page).toHaveURL(/exposure=2/);
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+120% Corrosive');
+
+  await openBuild(page, 'weapon=Skana&slot=Melee&arc=Melee%20Retaliation');
+  await expect(page.locator('#arcRetaliationShields')).toHaveValue('2800');
+  await expect(page.locator('#arcRetaliationOvershields')).toHaveValue('1600');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+540% damage');
+  await page.locator('#arcRetaliationShields').fill('700');
+  await page.locator('#arcRetaliationOvershields').fill('300');
+  await expect(page).toHaveURL(/shields=700/);
+  await expect(page).toHaveURL(/overshields=300/);
+  await expect(page.locator('.arcane-slot .fx')).toContainText('+105% damage');
 });
 
 test('Auto arcanes searches conditional arcanes with their defaults on and at max', async ({ page }) => {
@@ -452,8 +586,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Secondary Kinship starts at 3 buffs for everyone');
-  await expect(page.locator('.changelog-list')).toContainText('2112260600');
+  await expect(page.locator('.changelog-list')).toContainText('All weapon arcanes added and verified against the wiki');
+  await expect(page.locator('.changelog-list')).toContainText('2112260638');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

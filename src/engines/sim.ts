@@ -94,6 +94,13 @@ export function expMin(mu: number, cap: number, fn: (n: number) => number) {
   for (let k = 0; k < cap; k++) { s += pm * fn(k); cum += pm; pm *= mu / (k + 1); }
   return s + (1 - cum) * fn(cap);
 }
+export function poissonAtLeast(mu: number, n: number) {
+  if (!(mu > 0)) return n <= 0 ? 1 : 0;
+  if (n <= 0) return 1;
+  let pm = Math.exp(-mu), cum = 0;
+  for (let k = 0; k < n; k++) { cum += pm; pm *= mu / (k + 1); }
+  return Math.max(0, 1 - cum);
+}
 export function armorExpect(A: number, muCorr: number, pHeat: number) {
   if (A <= 0) return 1;
   return expMin(muCorr, 10, (n) => {
@@ -170,7 +177,8 @@ export function prepare(entry: Record<string, unknown>, m: { baseShot: number; m
   Object.keys(t).forEach((k) => { share[k] = t[k] / sum; });
   const ms0 = m.ms || 1;
   return { B0: m.baseShot / ms0, share, ms0, cc0: m.cc, cm0: m.cm, sc0: m.sc, rate0: m.rate,
-    mag0: m.mag, reload0: m.reload, melee: slot === 'Melee', primary: slot === 'Primary', isBow: entry.Class === 'Bow' };
+    mag0: m.mag, reload0: m.reload, melee: slot === 'Melee', primary: slot === 'Primary', isBow: entry.Class === 'Bow',
+    battery: entry.AmmoType === 'None' };
 }
 
 const PRIMARY = ['Heat', 'Cold', 'Electricity', 'Toxin'];
@@ -265,6 +273,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   let arc: any = null, arcCrit: any = null, arcFlat = 0, arcFlare: any = null, arcFlarePct = 0, arcAmmoEff = 0, arcChip: any = null, arcRandom: any = null;
   let arcAddCrit = 0, arcAddCd = 0, arcWeakCrit = 0, arcEncumber: any = null, arcCryo: any = null, arcShiver: any = null, arcFortifier: any = null;
   let arcSurgeMult = 1, arcHeadshotBonus = 0, arcVoltage: any = null, flatBase = 0;
+  let arcProcSet: any = null, arcCrux: any = null, arcDoughtyRank = 0, arcFrozenMult = 0, arcDuplicateChance = 0, arcNextShot: any = null, arcPlated: any = null, arcArmorBonus = 0;
   const ak = opts.arcane && opts.arcane.kind;
   if (ak === 'critStacks') arcCrit = { bonus: opts.arcane.bonus || 0.1, reset: Math.max(1, opts.arcane.reset || 1) };
   else if (ak === 'flatOnProc') arcFlat = opts.arcane.flat || 0;
@@ -288,6 +297,46 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     b.rl += opts.arcane.rl || 0;
     if (!opts.arcane.meleeOnly) arc = { per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4, weakOnly: !!opts.arcane.weakOnly };
   }
+  else if (ak === 'procStacks') arcProcSet = { trigger: opts.arcane.trigger || 'Cold', perCd: opts.arcane.perCd || 0, perMs: opts.arcane.perMs || 0, dur: opts.arcane.dur || 12, cap: opts.arcane.cap || 40, stacks: 0 };
+  else if (ak === 'crux') arcCrux = { perSc: opts.arcane.perSc || 0, perAmmo: opts.arcane.perAmmo || 0, dur: opts.arcane.dur || 10, cap: opts.arcane.cap || 10, stacks: 0, ammoEff: 0 };
+  else if (ak === 'warframeArmorDamage') {
+    arcArmorBonus = Math.min(opts.arcane.cap || 0, Math.max(0, (opts.arcane.armor || 0) - 1000) * (opts.arcane.perArmor || 0));
+    b.dmg += arcArmorBonus;
+  }
+  else if (ak === 'platedRound') {
+    const magSize = base.mag0 ? Math.max(1, Math.round(base.mag0 * (1 + b.mag))) : 0;
+    const rate0 = Math.max(0, base.rate0 * (1 + b.fr));
+    if (magSize > 0 && rate0 > 0 && !base.melee && !base.isBow && !base.battery) {
+      const full = 15 * Math.sqrt(5 * magSize) / 100;
+      const fireTime = magSize / rate0;
+      const overlap = Math.min(opts.arcane.dur || 10, fireTime) / fireTime;
+      arcPlated = { magSize, full, overlap, avg: full * overlap };
+      b.dmg += full * overlap;
+    } else arcPlated = { magSize, full: 0, overlap: 0, avg: 0 };
+  }
+  else if (ak === 'conditionalMultishotEnergy') {
+    const bonus = opts.arcane.active ? (opts.arcane.cap || 0) * Math.min(1, (opts.arcane.energy || 0) / Math.max(1, opts.arcane.maxEnergy || 1000)) : 0;
+    if (!locks.ms) b.ms += bonus;
+  }
+  else if (ak === 'conditionalMultishotReload') {
+    if (opts.arcane.active) {
+      if (!locks.ms) b.ms += opts.arcane.multishot || 0;
+      b.rl += opts.arcane.reloadSpeed || 0;
+    }
+  }
+  else if (ak === 'conditionalReload') { if (opts.arcane.active) b.rl += opts.arcane.reloadSpeed || 0; }
+  else if (ak === 'shieldDamage') {
+    const bonus = (opts.arcane.perShields || 0) * Math.floor((opts.arcane.shields || 0) / 200) + (opts.arcane.perOvershields || 0) * Math.floor((opts.arcane.overshields || 0) / 200);
+    b.dmg += bonus;
+  }
+  else if (ak === 'conditionalElement') {
+    const st = opts.arcane.stacks || 0;
+    if (st > 0 && (opts.arcane.perStack || 0) > 0) direct.push({ el: opts.arcane.element || 'Corrosive', amt: (opts.arcane.perStack || 0) * st });
+  }
+  else if (ak === 'doughty') arcDoughtyRank = opts.arcane.bonus || 1;
+  else if (ak === 'frozenDamageMult') arcFrozenMult = opts.arcane.mult || 2.5;
+  else if (ak === 'duplicateCrit') arcDuplicateChance = opts.arcane.chance ?? 1;
+  else if (ak === 'nextShotWeak') arcNextShot = { bonus: opts.arcane.bonus || 3 };
   const B0 = base.B0 + flatBase;
   // Galvanized mods: kill-stack buffs tracked in real-time by fight.ts, starting at 0 stacks
   let gsStacks = 0, gsPer = 0, gsDur = 20;
@@ -344,14 +393,11 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   let sumA = 0; TYPES.forEach((k) => { sumA += A[k]; });
   const w: Record<string, number> = {}; TYPES.forEach((k) => { w[k] = sumA > 0 ? A[k] / sumA : 0; });
 
-  const sc = base.sc0 * (1 + b.sc), p = Math.max(0, sc);
-  let cc = base.cc0 * (1 + b.cc + arcAddCrit), cm = base.cm0 * (1 + b.cd + arcAddCd);
-  let ccWp = base.cc0 * (1 + b.cc + b.wpcc + arcAddCrit + arcWeakCrit);
   const rate = Math.max(0, base.rate0 * (1 + b.fr));
-  const computeCycle = (extraRl: number) => {
+  const computeCycle = (extraRl: number, ammoEff = arcAmmoEff) => {
     let m: number | null = null, rel: number | null = null, eff = rate;
     if (!base.melee && opts.reload !== false && base.mag0 && rate > 0) {
-      const ammoCost = Math.max(0.25, 1 - arcAmmoEff);
+      const ammoCost = Math.max(0.25, 1 - ammoEff);
       const effectiveMag = base.mag0 * (1 + b.mag) / ammoCost;
       m = Math.max(1, Math.round(effectiveMag));
       rel = (base.reload0 || 0) / Math.max(0.05, 1 + b.rl + extraRl);
@@ -361,20 +407,67 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   };
   let P = base.melee ? 1 : base.ms0 * (1 + b.ms);
   let cyc = computeCycle(0);
+  const allowMs = !locks.ms;
+  // Primary Crux: expected stacks from weak-point hits, feeding status chance and ammo efficiency/sustained rate.
+  if (arcCrux) {
+    let stacks = 0, eff = 0;
+    for (let it = 0; it < 40; it++) {
+      const lamWp = cyc.r * P * (opts.weakRate || 0);
+      const stk = sharedStacks(lamWp, arcCrux.dur, arcCrux.cap);
+      const nextEff = Math.min(0.75, stk * arcCrux.perAmmo);
+      const nextCyc = computeCycle(0, nextEff);
+      const diff = Math.abs(stk - stacks) + Math.abs(nextCyc.r - cyc.r);
+      stacks = stk; eff = nextEff; arcAmmoEff = nextEff; cyc = nextCyc;
+      if (diff < 1e-10) break;
+    }
+    arcCrux.stacks = stacks; arcCrux.ammoEff = eff;
+    b.sc += stacks * arcCrux.perSc;
+  }
+  const sc = base.sc0 * (1 + b.sc), p = Math.max(0, sc);
+  let doughtyBonus = 0;
+  if (arcDoughtyRank) {
+    const share = sumA > 0 ? (A.Puncture || 0) / sumA : 0;
+    doughtyBonus = Math.min(50, Math.round(share * (p * 100) * 0.1 * arcDoughtyRank * 10) / 10);
+  }
   if (arcVoltage) {
     // Conjunction Voltage: expected stacks from Electricity procs; multishot/reload depend on the stacks, so solve self-consistently.
     for (let it = 0; it < 30; it++) {
       const cycle = computeCycle(arcVoltage.stacks * arcVoltage.perRl);
       const lamElec = cycle.r * P * p * w.Electricity;
       const stk = sharedStacks(lamElec, arcVoltage.dur, arcVoltage.cap);
-      const nextP = base.melee ? 1 : base.ms0 * (1 + b.ms + stk * arcVoltage.perMs);
+      const nextP = base.melee ? 1 : base.ms0 * (1 + b.ms + (allowMs ? stk * arcVoltage.perMs : 0));
       const nextCycle = computeCycle(stk * arcVoltage.perRl);
       const diff = Math.abs(nextP - P) + Math.abs(nextCycle.r - cycle.r);
       arcVoltage.stacks = stk; P = nextP; cyc = nextCycle;
       if (diff < 1e-10) break;
     }
   }
+  // Primary Frostbite / Blight: proc-stack buffs with shared 12 s timer and multishot feedback.
+  if (arcProcSet) {
+    let stacks = 0;
+    for (let it = 0; it < 50; it++) {
+      const lamTrig = cyc.r * P * p * (w[arcProcSet.trigger] || 0);
+      const stk = sharedStacks(lamTrig, arcProcSet.dur, arcProcSet.cap);
+      const nextP = base.melee ? 1 : base.ms0 * (1 + b.ms + (allowMs ? stk * arcProcSet.perMs : 0));
+      const nextCyc = computeCycle(0);
+      const diff = Math.abs(nextP - P) + Math.abs(stk - stacks) + Math.abs(nextCyc.r - cyc.r);
+      stacks = stk; P = nextP; cyc = nextCyc;
+      if (diff < 1e-10) break;
+    }
+    arcProcSet.stacks = stacks;
+    arcAddCd += stacks * arcProcSet.perCd;
+  }
   let r = cyc.r, mag: number | null = cyc.mag, reload: number | null = cyc.reload;
+  let arcNextFactor = 1;
+  if (arcNextShot) {
+    const wr = opts.weakRate || 0;
+    const pWeakShot = wr > 0 ? 1 - Math.pow(1 - wr, P) : 0;
+    arcNextShot.pWeakShot = pWeakShot;
+    arcNextShot.factor = 1 + arcNextShot.bonus * pWeakShot;
+    arcNextFactor = arcNextShot.factor;
+  }
+  let cc = base.cc0 * (1 + b.cc + arcAddCrit), cm = base.cm0 * (1 + b.cd + arcAddCd) + doughtyBonus;
+  let ccWp = base.cc0 * (1 + b.cc + b.wpcc + arcAddCrit + arcWeakCrit);
   // Shotgun Chipflip: probability per shot of >=3 weak-point or >=3 non-weak-point pellets, 5 s buffs.
   // Buffs are tracked with real timers in fightSim; the analytic engine uses the exact stationary shot uptime.
   if (arcChip) {
@@ -394,6 +487,13 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     cm += cmPer * upT;
     arcChip = Object.assign({}, arcChip, { pHead: pH, pTail: pT, upHead: upH, upTail: upT, shots, baseCc, baseCcWp, baseCm, ccPer, cmPer });
   }
+  let arcDuplicateFactor = 1;
+  if (arcDuplicateChance) {
+    const pTier1 = (c: number) => c <= 0 ? 0 : c <= 1 ? c : c < 2 ? 2 - c : 0;
+    const wr = opts.weakRate || 0;
+    arcDuplicateFactor = 1 + arcDuplicateChance * ((1 - wr) * pTier1(cc) + wr * pTier1(ccWp));
+  }
+  const arcOutputMult = arcDuplicateFactor * arcNextFactor;
   const pMax = 5 + Math.max(0, Math.floor(b.puncMax || 0)), h = r * P, lamT: Record<string, number> = {};
   let lam = h * p;
   TYPES.forEach((k) => { lamT[k] = lam * w[k]; });
@@ -457,7 +557,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   }
   return { A, sumA, w, B0, modBase: B0 * Math.max(0, 1 + b.dmg), bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc, arcFlare, dmgB: b.dmg, forced: forced.map((fp) => ({ type: fp.type, chance: fp.chance, on: fp.on })), pCrit,
     weakRate: opts.weakRate || 0, wpMult, ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
-    cc, cm, sc, p, P, rate, r, mag, reload, h, lam, lamT, lamNat, lamExtra, pMax, tauActive, arcRandom, arcChip, arcFlat, arcFlarePct, arcCryo, arcEncumber, arcShiver, arcFortifier, arcSurgeMult, arcHeadshotBonus, arcVoltage,
+    cc, cm, sc, p, P, rate, r, mag, reload, h, lam, lamT, lamNat, lamExtra, pMax, tauActive, arcRandom, arcChip, arcFlat, arcFlarePct, arcCryo, arcEncumber, arcShiver, arcFortifier, arcSurgeMult, arcHeadshotBonus, arcVoltage, arcProcSet, arcCrux, arcNextShot, arcPlated, arcArmorBonus, arcDoughty: doughtyBonus, arcDuplicated: arcDuplicateFactor, arcOutputMult, arcFrozenMult,
     vigP,
     baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1) + vigP * hitCritProb(cc, arcCrit) * (cm - 1), arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff, mods, elemResult,
     gsStacks, gsPer, gsDur, gcStacks, gcPer, gcDur, gdStacks, gdPer, gdDur };
@@ -471,16 +571,18 @@ function stateAt(cfg: any, env: any, t: number) {
   const pHeat = 1 - Math.exp(-L.Heat * Math.min(t, durOf(cfg, 'Heat')));
   const ePun = expMin(muPun, pMax, (n) => punctureCC(n, pMax));
   const coldWin = Math.min(t, durOf(cfg, 'Cold'));
-  let eCold: number, coldStacks: number;
+  let eCold: number, coldStacks: number, frozenProb: number;
   if (cfg.arcCryo) {
     const coldBaseRate = Math.max(0, L.Cold - (cfg.arcCryo.extraCold || 0));
     const muCold = coldBaseRate * coldWin, muPuncture = L.Puncture * coldWin;
     eCold = batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, coldBonus);
     coldStacks = batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, (n) => n);
+    frozenProb = batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, (n) => n >= 10 ? 1 : 0);
   } else {
     const muCold = L.Cold * coldWin;
     eCold = expMin(muCold, 10, coldBonus);
     coldStacks = expMin(muCold, 10, (n) => n);
+    frozenProb = poissonAtLeast(muCold, 10);
   }
   const ccNow = cfg.cc + ePun;
   const critE = 1 + (ccEff(cfg, ccNow) + (cfg.vigP || 0) * hitCritProb(ccNow, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
@@ -488,29 +590,30 @@ function stateAt(cfg: any, env: any, t: number) {
   const armE = armorExpect(A, muCorr, pHeat);
   let U = 0;
   if (cfg.gs) TYPES.forEach((k) => { if (L[k] > 0) U += 1 - Math.exp(-L[k] * Math.min(t, durOf(cfg, k))); });
-  return { critE, viralE, armE, U, ePun, eCold, pHeat, coldStacks, eCorr: expMin(muCorr, 10, corrStrip), tauMult: cfg.tauActive ? tauMultAt(cfg, t) : 1 };
+  return { critE, viralE, armE, U, ePun, eCold, pHeat, coldStacks, frozenProb, eCorr: expMin(muCorr, 10, corrStrip), tauMult: cfg.tauActive ? tauMultAt(cfg, t) : 1 };
 }
 function dpsAt(cfg: any, env: any, t: number, out?: any) {
   const s = stateAt(cfg, env, t), L = ratesAt(cfg, t);
+  const outMult = (cfg.arcOutputMult || 1) * (cfg.arcFrozenMult ? 1 + (cfg.arcFrozenMult - 1) * (s.frozenProb || 0) : 1);
   const shiverBonus = cfg.arcShiver ? cfg.arcShiver.per * s.coldStacks : 0;
   const sumAt = cfg.arcShiver && cfg.arcShiver.mult
     ? (cfg.sumA + cfg.B0 * cfg.gs * s.U) * (1 + shiverBonus)
     : cfg.sumA + cfg.B0 * (cfg.gs * s.U + shiverBonus);
   const flareMult = 1 + (cfg.arcFlarePct || 0), surgeMult = cfg.arcSurgeMult || 1;
   const arcDot = cfg.arcShiver ? (cfg.arcShiver.mult ? (1 + shiverBonus) : Math.max(0, 1 + cfg.dmgB + shiverBonus) / Math.max(1e-9, 1 + cfg.dmgB)) : 1;
-  let direct = cfg.h * sumAt * s.critE * s.armE * s.viralE * flareMult * surgeMult, dot = 0;
+  let direct = cfg.h * sumAt * s.critE * s.armE * s.viralE * flareMult * surgeMult * outMult, dot = 0;
   const perType: any = out ? {} : null;
   Object.keys(DOT).forEach((k) => {
     const d = DOT[k];
     if (!(L[k] > 0)) return;
     const win = clamp(t - d.delay, 0, ticksOf(cfg, k));
     const stacks = d.cap === Infinity ? L[k] * win : expMin(L[k] * win, d.cap, (n) => n);
-    const v = d.k * cfg.modBase * (1 + cfg.bonus[k]) * s.critE * s.viralE * (d.armor ? s.armE : 1) * stacks * flareMult * surgeMult * arcDot;
+    const v = d.k * cfg.modBase * (1 + cfg.bonus[k]) * s.critE * s.viralE * (d.armor ? s.armE : 1) * stacks * flareMult * surgeMult * arcDot * outMult;
     dot += v;
     if (out) perType[k] = { dps: v * flareMult, stacks: d.cap === Infinity ? L[k] * Math.min(t, durOf(cfg, k)) : expMin(L[k] * Math.min(t, durOf(cfg, k)), d.cap, (n) => n) };
   });
   if (L.Blast > 0 && t >= BLAST_DELAY) {
-    const bv = L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * s.critE * s.armE * s.viralE * flareMult * surgeMult * arcDot;
+    const bv = L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * s.critE * s.armE * s.viralE * flareMult * surgeMult * arcDot * outMult;
     dot += bv; if (out) perType.Blast = { dps: bv * flareMult, stacks: L.Blast * DUR.Blast };
   }
   if (cfg.sdmg) dot *= (1 + cfg.sdmg);
@@ -518,7 +621,7 @@ function dpsAt(cfg: any, env: any, t: number, out?: any) {
     Object.keys(perType).forEach((k) => { perType[k].dps *= (1 + (cfg.sdmg || 0)); });
   }
   if (out) { out.perType = perType; out.state = s; }
-  const arcFlatDps = cfg.arcFlat ? cfg.arcFlat * cfg.lam * cfg.fm : 0;
+  const arcFlatDps = cfg.arcFlat ? cfg.arcFlat * cfg.lam * cfg.fm * (cfg.arcOutputMult || 1) : 0;
   return { direct: direct + arcFlatDps, dot };
 }
 export function evaluate(cfg: any, env: any = {}) {

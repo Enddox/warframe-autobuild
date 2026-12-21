@@ -48,7 +48,7 @@ Revisión de la página completa de la wiki **Arcane Enhancement** y de las pág
 
 ## Pendiente fuera de alcance
 
-- Arcanos de Primary y Melee restantes (28 en «Arcanes not in the app yet» de `/info`).
+- Los 28 arcanos restantes de Primary, Longbow, Shotgun y Melee ya están añadidos y verificados en [`primary-melee-arcanes.md`](primary-melee-arcanes.md).
 - Fuentes de estado/habilidades de Warframe (Kinship, Overguard de Dauntless, etc.) más allá de los controles manuales documentados.
 - Ballistica (charge) e Incarnon secundarias con Secondary Shiver: la wiki indica menor efectividad pero no da el valor exacto, así que se aplica el caso aditivo normal.
 - Diferencia menor del ciclo de Secondary Enervate con la fórmula AFCC empírica de la wiki: el ciclo queda a ≤0.8 pp; el límite de 30/s y la agrupación por disparo ya se aplican en la simulación.

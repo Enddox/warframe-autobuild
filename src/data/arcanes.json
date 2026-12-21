@@ -334,6 +334,417 @@
       "note": "On Player Invisible upon damaging Overguard: +300% Critical Chance for 24 s. Not modeled: requires player invisibility and enemy Overguard.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Primary_Darkshot"
+    },
+    {
+      "name": "Primary Frostbite",
+      "slot": "Primary",
+      "kind": "procStacks",
+      "trigger": "Cold",
+      "durationS": 12,
+      "maxStacks": 40,
+      "ranks": [
+        {
+          "criticalDamagePerStack": 0.03,
+          "multishotPerStack": 0.0225
+        }
+      ],
+      "note": "On applying a Cold status effect: +3% Critical Damage and +2.25% Multishot per stack at rank 5, up to 40 stacks (+120% Critical Damage, +90% Multishot) for 12 s. All stacks share one 12 s timer and are lost together. The analytic engine solves the expected stacks from this primary's Cold procs, including the multishot feedback loop; the simulation uses those expected values. Cold from other weapons, companions or abilities is not counted.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Frostbite"
+    },
+    {
+      "name": "Primary Plated Round",
+      "slot": "Primary",
+      "kind": "platedRound",
+      "durationS": 10,
+      "ranks": [
+        {
+          "durationS": 10
+        }
+      ],
+      "note": "On reloading the equipped primary's magazine: damage bonus = 15 x sqrt(5 x magazine size) x (reloaded fraction), for 10 s at rank 5. Additive with base damage mods like Serration. Modeled as the sustained average over the magazine firing time (full reloads); bows, battery magazines (AmmoType None) and melee cannot trigger it, and partial reloads are not simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Plated_Round"
+    },
+    {
+      "name": "Primary Exhilarate",
+      "slot": "Primary",
+      "kind": "utility",
+      "ranks": [
+        {
+          "energyRegenPerStack": 1.2,
+          "maxStacks": 3,
+          "durationS": 10
+        }
+      ],
+      "note": "On inflicting an Impact status with a primary: +1.2 Energy regeneration per second per stack for 10 s, up to 3 stacks (+3.6/s) at rank 5. Energy regeneration does not change single-target time to kill, so it is utility-only here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Exhilarate"
+    },
+    {
+      "name": "Primary Obstruct",
+      "slot": "Primary",
+      "kind": "utility",
+      "ranks": [
+        {
+          "jamRadius": 15,
+          "jamCooldown": 10
+        }
+      ],
+      "note": "On inflicting a Magnetic status with a primary: enemy weapons jam within 15 m for about 4 s (10 s cooldown at rank 5). Crowd-control utility only; it does not change single-target time to kill here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Obstruct"
+    },
+    {
+      "name": "Primary Blight",
+      "slot": "Primary",
+      "kind": "procStacks",
+      "trigger": "Toxin",
+      "durationS": 12,
+      "maxStacks": 40,
+      "ranks": [
+        {
+          "criticalDamagePerStack": 0.036,
+          "multishotPerStack": 0.018
+        }
+      ],
+      "note": "On applying a Toxin status with the equipped primary: +3.6% Critical Damage and +1.8% Multishot per stack at rank 5, up to 40 stacks (+144% Critical Damage, +72% Multishot) for 12 s. All stacks share one 12 s timer and are lost together. Only Toxin procs from this primary count; the analytic engine solves the expected stacks with the multishot feedback loop and the simulation uses those expected values.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Blight"
+    },
+    {
+      "name": "Primary Crux",
+      "slot": "Primary",
+      "kind": "crux",
+      "durationS": 10,
+      "maxStacks": 10,
+      "ranks": [
+        {
+          "statusChancePerStack": 0.3,
+          "ammoEfficiencyPerStack": 0.06
+        }
+      ],
+      "note": "On Weak Point Hit: +30% Status Chance and +6% Ammo Efficiency per stack at rank 5 for 10 s, up to 10 stacks (+300% Status Chance, +60% Ammo Efficiency). All stacks are lost when the timer expires; each weak-point pellet can build a stack. Status chance is additive with status mods and the ammo efficiency cap is +75%. Uses the Weak point hits setting and solves the expected stacks with the ammo-efficiency/sustained-rate feedback loop; the simulation uses those expected values.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Crux"
+    },
+    {
+      "name": "Primary Bulwark",
+      "slot": "Primary",
+      "kind": "warframeArmorDamage",
+      "ranks": [
+        {
+          "damagePerArmorOver1000": 0.01,
+          "damageCap": 5
+        }
+      ],
+      "note": "Damage bonus = min(500%, max(Warframe Armor - 1000, 0) x 1%) at rank 5 (caps at 1500 armor); additive with base damage mods like Serration. Controlled in the arcane slot with Warframe armor (0-1500, starts at 1500).",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Bulwark"
+    },
+    {
+      "name": "Primary Debilitate",
+      "slot": "Primary",
+      "kind": "unmodeled",
+      "modeled": false,
+      "ranks": [
+        {
+          "chance": 1
+        }
+      ],
+      "note": "Not modeled: on hitting an enemy with a combined elemental status at 10+ stacks, 100% chance at rank 5 to apply an extra status effect as a separate damage instance. Requires tracking combined-element stack caps/consumption (Blast) and caps on bosses, which the simulator does not model.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Debilitate"
+    },
+    {
+      "name": "Primary Overcharge",
+      "slot": "Primary",
+      "kind": "conditionalMultishotEnergy",
+      "durationS": 0,
+      "ranks": [
+        {
+          "multishotCap": 3.5,
+          "maxEnergyCap": 1000
+        }
+      ],
+      "note": "While Energy is above 90%: Multishot scales linearly with maximum Energy up to +350% at 1000 max Energy (rank 5). Additive with multishot mods. Controlled in the arcane slot with Energy above 90% (starts on) and Warframe max energy 0-1000 (starts at 1000); the ability energy state and max energy are not otherwise simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Overcharge"
+    },
+    {
+      "name": "Primary Compression",
+      "slot": "Primary",
+      "kind": "unmodeled",
+      "modeled": false,
+      "ranks": [
+        {
+          "radiusMultiplier": 0.2,
+          "damagePerMeter": 1,
+          "ammoEfficiencyPerMeter": 0.055
+        }
+      ],
+      "note": "Not modeled: while aiming, reduces explosion radius by 80% and grants +100% Damage and +5.5% Ammo Efficiency per meter of radius lost at rank 5 (damage multiplicative with Serration on projectiles). Blast radius is not stored in the weapon dataset and many weapons have weapon-specific exceptions.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Compression"
+    },
+    {
+      "name": "Primary Deadhead",
+      "slot": "Primary",
+      "kind": "killStacks",
+      "durationS": 24,
+      "maxStacks": 3,
+      "weakPointOnly": true,
+      "headshotBonus": 0.3,
+      "ranks": [
+        {
+          "damagePerStack": 1.2
+        }
+      ],
+      "note": "On Weak Point Kill: +120% damage per stack for 24 s, up to 3 stacks (+360%), decaying one stack at a time. Rank 5 passive: +30% headshot multiplier (additive with other headshot bonuses) and -50% recoil (recoil ignored). Damage is additive with Serration. Weak Point kills follow the Weak point hits setting.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Deadhead"
+    },
+    {
+      "name": "Primary Dexterity",
+      "slot": "Primary",
+      "kind": "utility",
+      "ranks": [
+        {
+          "damagePerStack": 0.6,
+          "maxStacks": 6,
+          "durationS": 20,
+          "comboDurationS": 7.5
+        }
+      ],
+      "note": "On Melee Kill: +60% primary damage per stack for 20 s, up to 6 stacks (+360%), plus +7.5 s Melee Combo Duration at rank 5. Melee kills are not simulated by this single-weapon primary calculator, so it has no modeled damage effect here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Dexterity"
+    },
+    {
+      "name": "Primary Merciless",
+      "slot": "Primary",
+      "kind": "killStacks",
+      "durationS": 4,
+      "maxStacks": 12,
+      "ranks": [
+        {
+          "damagePerStack": 0.3,
+          "reloadSpeed": 0.3
+        }
+      ],
+      "note": "On Kill: +30% damage per stack for 4 s, up to 12 stacks (+360%), decaying one stack at a time. Rank 5 passive: +30% reload speed. Damage is additive with damage mods like Serration. Kill stacks are solved analytically and tracked in real time in the simulation.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Merciless"
+    },
+    {
+      "name": "Fractalized Reset",
+      "slot": "Primary",
+      "kind": "conditionalReload",
+      "durationS": 5,
+      "ranks": [
+        {
+          "reloadSpeed": 2.4
+        }
+      ],
+      "note": "On ability cast: +240% Reload Speed for 5 s (rank 5), additive with reload mods like Fast Hands. Controlled in the arcane slot with Ability cast in last 5 s (starts on); ability cast uptime is otherwise not simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Fractalized_Reset"
+    },
+    {
+      "name": "Longbow Sharpshot",
+      "slot": "Longbow",
+      "kind": "nextShotWeak",
+      "ranks": [
+        {
+          "damageBonus": 3
+        }
+      ],
+      "note": "On Weak Point Hit: the next shot deals +300% damage at rank 5, multiplicative with mods like Serration. Only bows (not crossbows). Modeled as an expected next-shot factor 1 + 300% x P(any weak-point pellet in the previous shot) from the Weak point hits setting; first-shot and same-shot multishot edge cases are simplified.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Longbow_Sharpshot"
+    },
+    {
+      "name": "Shotgun Vendetta",
+      "slot": "Shotgun",
+      "kind": "conditionalMultishotReload",
+      "durationS": 15,
+      "ranks": [
+        {
+          "multishot": 1.8,
+          "reloadSpeed": 0.75
+        }
+      ],
+      "note": "On killing an enemy within 5 m with a shotgun: +180% Multishot and +75% Reload Speed for 15 s at rank 5, additive with multishot/reload mods. Controlled in the arcane slot with Kill within 5 m (sustained) (starts enabled), which assumes the buff is refreshed; actual distance and kill uptime are not simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Shotgun_Vendetta"
+    },
+    {
+      "name": "Melee Afflictions",
+      "slot": "Melee",
+      "kind": "utility",
+      "ranks": [
+        {
+          "additionalStacks": 6
+        }
+      ],
+      "note": "On knocking down or flinging an enemy with a melee attack: adds +6 stacks to every existing status effect on the enemy at rank 5. Stances, knockdown and fling are not simulated; no single-target damage effect is modeled here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Afflictions"
+    },
+    {
+      "name": "Melee Doughty",
+      "slot": "Melee",
+      "kind": "doughty",
+      "ranks": [
+        {
+          "critMultiplierBonus": 1
+        }
+      ],
+      "note": "Increases Critical Multiplier by round(modded Puncture share x modded Status Chance, in percent x 0.1 x 1.0, one decimal), capped at +50x at rank 5. Computed from the modded weapon's Puncture share and status chance; added flat to the final critical multiplier.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Doughty"
+    },
+    {
+      "name": "Melee Careen",
+      "slot": "Melee",
+      "kind": "frozenDamageMult",
+      "ranks": [
+        {
+          "damageMult": 2.5,
+          "coldStacks": 10
+        }
+      ],
+      "note": "Deals x2.5 damage to fully frozen enemies (10 Cold stacks) at rank 5. The roll that applies Cold stacks around the player is not simulated; the multiplier is modeled when the target reaches 10 Cold stacks from melee Cold procs (expected in the analytic engine, real stacks in simulation). Incoming critical damage from freezing is already part of the Cold status curve.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Careen"
+    },
+    {
+      "name": "Melee Assimilation",
+      "slot": "Melee",
+      "kind": "utility",
+      "ranks": [
+        {
+          "heavyAttackDamage": 1.5,
+          "shieldRestore": 0.3,
+          "durationS": 20
+        }
+      ],
+      "note": "After the player's Shields break, for 20 s: +150% Heavy Attack damage and Heavy Attack kills restore 30% of maximum Shields at rank 5. Heavy attacks and player shield break are not simulated, so it is utility-only here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Assimilation"
+    },
+    {
+      "name": "Melee Animosity",
+      "slot": "Melee",
+      "kind": "utility",
+      "ranks": [
+        {
+          "critChancePerStack": 0.42,
+          "maxStacks": 10
+        }
+      ],
+      "note": "Normal melee hits build 1 stack (up to 10) that adds +42% Critical Chance per stack to the next Heavy Attack at rank 5; heavy attacks consume the stacks only if they connect. Heavy attacks are not simulated, so it has no modeled effect on normal-attack time to kill here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Animosity"
+    },
+    {
+      "name": "Melee Crescendo",
+      "slot": "Melee",
+      "kind": "utility",
+      "ranks": [
+        {
+          "initialCombo": 6
+        }
+      ],
+      "note": "Finishers grant +6 initial Melee Combo at rank 5, permanently stacking toward 12x combo. Melee combo and finishers are not simulated; utility-only here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Crescendo"
+    },
+    {
+      "name": "Melee Duplicate",
+      "slot": "Melee",
+      "kind": "duplicateCrit",
+      "ranks": [
+        {
+          "chance": 1
+        }
+      ],
+      "note": "On Base (yellow, critical tier 1) Critical Hits: 100% chance at rank 5 for the attack to strike a second time, rerolling critical tier and status chance. Modeled as a direct-damage multiplier 1 + chance x P(tier 1); extra duplicate status procs and forced-proc exceptions (Seeking Talons, Exodia Contagion) are not separately simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Duplicate"
+    },
+    {
+      "name": "Melee Exposure",
+      "slot": "Melee",
+      "kind": "conditionalElement",
+      "durationS": 25,
+      "maxStacks": 4,
+      "ranks": [
+        {
+          "corrosiveDamagePerStack": 0.6
+        }
+      ],
+      "note": "On ability cast: adds +60% Corrosive Damage to melee strikes for 25 s at rank 5; stacks up to 4 times (+240%) sharing one refreshed 25 s timer. Modeled as direct Corrosive damage added to the melee weapon; controlled in the arcane slot with Ability cast stacks 0-4 (starts at 4). Ability casts are not otherwise simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Exposure"
+    },
+    {
+      "name": "Melee Fortification",
+      "slot": "Melee",
+      "kind": "utility",
+      "ranks": [
+        {
+          "armorPerKill": 210,
+          "durationS": 10,
+          "maxStacks": 255
+        }
+      ],
+      "note": "On Melee Kill: +210 Armor for 10 s at rank 5, stacking up to 255 times. Armor is defensive and does not change single-target time to kill, so it is utility-only here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Fortification"
+    },
+    {
+      "name": "Melee Influence",
+      "slot": "Melee",
+      "kind": "utility",
+      "ranks": [
+        {
+          "chance": 0.2,
+          "range": 20,
+          "durationS": 18
+        }
+      ],
+      "note": "On elemental status effect: 20% chance at rank 5 to spread that element and its damage to enemies within 20 m for 18 s. Only affects other enemies; the target already received the original hit, so it is utility-only for single-target time to kill here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Influence"
+    },
+    {
+      "name": "Melee Retaliation",
+      "slot": "Melee",
+      "kind": "shieldDamage",
+      "ranks": [
+        {
+          "percentPer200Shields": 0.3,
+          "percentPer200Overshields": 0.15
+        }
+      ],
+      "note": "Melee damage bonus = 30% x floor(Current Shields / 200) + 15% x floor(Current Overshields / 200) at rank 5, additive with mods like Pressure Point. Controlled in the arcane slot with Current shields 0-2800 and Current overshields 0-1600 (both start at their maximum: +540% with this formula); the player's shield state is not otherwise simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Retaliation"
+    },
+    {
+      "name": "Melee Vortex",
+      "slot": "Melee",
+      "kind": "utility",
+      "ranks": [
+        {
+          "chance": 0.45,
+          "radius": 18
+        }
+      ],
+      "note": "On killing an enemy affected by Magnetic status: 45% chance at rank 5 to pull enemies within 18 m to that location. Crowd-control utility only; it does not change single-target time to kill here.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Vortex"
     }
   ]
 }

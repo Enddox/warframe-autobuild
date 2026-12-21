@@ -1,6 +1,6 @@
 import { ENEMIES_DATA } from '../../data';
 import { findFromParams, type Weapon } from '../catalog';
-import { ARC_KINSHIP_MAX_BUFFS, BUDGETS, DEFAULT_ARC_STATE, GOALS, RV_FIELDS, SLOT_COUNT, TIMES } from './model';
+import { ARC_KINSHIP_MAX_BUFFS, ARC_OVERCHARGE_ENERGY_MAX, ARC_WARFRAME_ARMOR_MAX, ARC_EXPOSURE_MAX_STACKS, ARC_RETALIATION_SHIELDS_MAX, ARC_RETALIATION_OVERSHIELDS_MAX, BUDGETS, DEFAULT_ARC_STATE, GOALS, RV_FIELDS, SLOT_COUNT, TIMES } from './model';
 import type { BudgetKey, BuildState, Goal, RivenState } from './types';
 
 const ED = ENEMIES_DATA;
@@ -65,6 +65,14 @@ export function parseBuildState(params: URLSearchParams): BuildState {
       dauntless: params.get('dauntless') !== '0',
       scourge: params.get('scourge') !== '0',
       kinshipBuffs: intParam(params, 'buffs', DEFAULT_ARC_STATE.kinshipBuffs, 0, ARC_KINSHIP_MAX_BUFFS),
+      primaryOverchargeActive: params.get('primaryovercharge') !== '0',
+      primaryOverchargeEnergy: intParam(params, 'maxenergy', DEFAULT_ARC_STATE.primaryOverchargeEnergy, 0, ARC_OVERCHARGE_ENERGY_MAX),
+      warframeArmor: intParam(params, 'wfarmor', DEFAULT_ARC_STATE.warframeArmor, 0, ARC_WARFRAME_ARMOR_MAX),
+      vendettaClose: params.get('vendetta') !== '0',
+      fractalResetActive: params.get('fractal') !== '0',
+      meleeExposureStacks: intParam(params, 'exposure', DEFAULT_ARC_STATE.meleeExposureStacks, 0, ARC_EXPOSURE_MAX_STACKS),
+      retaliationShields: intParam(params, 'shields', DEFAULT_ARC_STATE.retaliationShields, 0, ARC_RETALIATION_SHIELDS_MAX),
+      retaliationOvershields: intParam(params, 'overshields', DEFAULT_ARC_STATE.retaliationOvershields, 0, ARC_RETALIATION_OVERSHIELDS_MAX),
     },
     weak: [0, 25, 50, 100].includes(weakRaw) ? weakRaw : 0,
     cond: params.get('cond') !== '0',
@@ -111,6 +119,14 @@ export function buildParams(state: BuildState) {
   if (!state.arcState.dauntless) p.set('dauntless', '0');
   if (!state.arcState.scourge) p.set('scourge', '0');
   if (state.arcState.kinshipBuffs !== DEFAULT_ARC_STATE.kinshipBuffs) p.set('buffs', String(state.arcState.kinshipBuffs));
+  if (!state.arcState.primaryOverchargeActive) p.set('primaryovercharge', '0');
+  if (state.arcState.primaryOverchargeEnergy !== DEFAULT_ARC_STATE.primaryOverchargeEnergy) p.set('maxenergy', String(state.arcState.primaryOverchargeEnergy));
+  if (state.arcState.warframeArmor !== DEFAULT_ARC_STATE.warframeArmor) p.set('wfarmor', String(state.arcState.warframeArmor));
+  if (!state.arcState.vendettaClose) p.set('vendetta', '0');
+  if (!state.arcState.fractalResetActive) p.set('fractal', '0');
+  if (state.arcState.meleeExposureStacks !== DEFAULT_ARC_STATE.meleeExposureStacks) p.set('exposure', String(state.arcState.meleeExposureStacks));
+  if (state.arcState.retaliationShields !== DEFAULT_ARC_STATE.retaliationShields) p.set('shields', String(state.arcState.retaliationShields));
+  if (state.arcState.retaliationOvershields !== DEFAULT_ARC_STATE.retaliationOvershields) p.set('overshields', String(state.arcState.retaliationOvershields));
   if (state.autoArc) p.set('autoarc', '1');
   if (state.inc.some((v) => v >= 0)) p.set('inc', state.inc.join(','));
   if (state.forcedMods.length) p.set('fm', state.forcedMods.join(','));

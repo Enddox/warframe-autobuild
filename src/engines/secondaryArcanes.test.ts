@@ -89,12 +89,19 @@ describe('all secondary weapon arcanes are stored and verified', () => {
 
 describe('arcane condition state defaults and URL persistence', () => {
   it('starts conditional arcanes on and Kinship at the 3-buff wiki example', () => {
-    expect(DEFAULT_ARC_STATE).toEqual({ overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: 3 });
+    expect(DEFAULT_ARC_STATE).toEqual({
+      overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: 3,
+      primaryOverchargeActive: true, primaryOverchargeEnergy: 1000, warframeArmor: 1500,
+      vendettaClose: true, fractalResetActive: true, meleeExposureStacks: 4,
+      retaliationShields: 2800, retaliationOvershields: 1600,
+    });
     const st = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary'));
     expect(st.arcState).toEqual(DEFAULT_ARC_STATE);
     // Old "=1" URLs remain active, while "=0" disables the condition.
     const off = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary&overcharge=0&accuracy=0&akimbo=0&dauntless=0&scourge=0&buffs=5'));
-    expect(off.arcState).toEqual({ overcharge: false, accuracy: false, akimbo: false, dauntless: false, scourge: false, kinshipBuffs: 5 });
+    expect(off.arcState).toEqual({
+      ...DEFAULT_ARC_STATE, overcharge: false, accuracy: false, akimbo: false, dauntless: false, scourge: false, kinshipBuffs: 5,
+    });
     const on = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary&overcharge=1&buffs=99'));
     expect(on.arcState).toEqual({ ...DEFAULT_ARC_STATE, kinshipBuffs: 99 });
     const zero = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary&buffs=0'));

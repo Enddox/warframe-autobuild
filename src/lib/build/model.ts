@@ -42,9 +42,21 @@ const DUAL_SECONDARY = new Set([
 
 export const ARC_KINSHIP_MAX_BUFFS = 99;
 export const ARC_KINSHIP_DEFAULT_BUFFS = 3;
+export const ARC_WARFRAME_ARMOR_MAX = 1500;
+export const ARC_OVERCHARGE_ENERGY_MAX = 1000;
+export const ARC_EXPOSURE_MAX_STACKS = 4;
+export const ARC_RETALIATION_SHIELDS_MAX = 2800;
+export const ARC_RETALIATION_OVERSHIELDS_MAX = 1600;
 
 export const DEFAULT_ARC_STATE: ArcaneState = {
   overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: ARC_KINSHIP_DEFAULT_BUFFS,
+  primaryOverchargeActive: true, primaryOverchargeEnergy: ARC_OVERCHARGE_ENERGY_MAX,
+  warframeArmor: ARC_WARFRAME_ARMOR_MAX,
+  vendettaClose: true,
+  fractalResetActive: true,
+  meleeExposureStacks: ARC_EXPOSURE_MAX_STACKS,
+  retaliationShields: ARC_RETALIATION_SHIELDS_MAX,
+  retaliationOvershields: ARC_RETALIATION_OVERSHIELDS_MAX,
 };
 
 /* Auto arcanes searches Secondary Kinship with the wiki's 3-buff example, without using a custom manual count.
@@ -115,6 +127,7 @@ export function setSummary(mods: Mod[]) {
 /* Arcane slot */
 function arcaneFits(a: any, w: Weapon) {
   if (a.requiresDual && !DUAL_SECONDARY.has(w.name)) return false;
+  if (a.slot === 'Longbow') return w.slot === 'Primary' && w.cls === 'Bow';
   if (a.slot === w.slot) return true;
   return a.slot === 'Shotgun' && w.slot === 'Primary' && w.cls === 'Shotgun';
 }
@@ -143,6 +156,19 @@ export function currentArcane(w: Weapon, arcName: string, arcState: ArcaneState 
   if (a.kind === 'overguardDamage') return { name: a.name, kind: 'overguardDamage', mult: r.multiplier || 8 };
   if (a.kind === 'baseDamage') return { name: a.name, kind: 'baseDamage', flatBase: st.dauntless ? (r.baseDamage || 0) : 0, baseFlat: r.baseDamage || 0, overguard: r.overguard || 0, active: st.dauntless };
   if (a.kind === 'conjVoltage') return { name: a.name, kind: 'conjVoltage', rlPer: r.reloadSpeedPerStack || 0, msPer: r.multishotPerStack || 0, max: a.maxStacks || 40, dur: a.durationS || 12 };
+  if (a.kind === 'procStacks') return { name: a.name, kind: 'procStacks', trigger: a.trigger || 'Cold', perCd: r.criticalDamagePerStack || 0, perMs: r.multishotPerStack || 0, dur: a.durationS || 12, cap: a.maxStacks || 40 };
+  if (a.kind === 'platedRound') return { name: a.name, kind: 'platedRound', dur: a.durationS || 10 };
+  if (a.kind === 'crux') return { name: a.name, kind: 'crux', perSc: r.statusChancePerStack || 0, perAmmo: r.ammoEfficiencyPerStack || 0, dur: a.durationS || 10, cap: a.maxStacks || 10 };
+  if (a.kind === 'warframeArmorDamage') return { name: a.name, kind: 'warframeArmorDamage', perArmor: r.damagePerArmorOver1000 || 0, cap: r.damageCap || 0, armor: st.warframeArmor };
+  if (a.kind === 'conditionalMultishotEnergy') return { name: a.name, kind: 'conditionalMultishotEnergy', cap: r.multishotCap || 0, maxEnergy: r.maxEnergyCap || 1000, active: st.primaryOverchargeActive, energy: st.primaryOverchargeEnergy };
+  if (a.kind === 'conditionalMultishotReload') return { name: a.name, kind: 'conditionalMultishotReload', multishot: r.multishot || 0, reloadSpeed: r.reloadSpeed || 0, dur: a.durationS || 15, active: st.vendettaClose };
+  if (a.kind === 'conditionalReload') return { name: a.name, kind: 'conditionalReload', reloadSpeed: r.reloadSpeed || 0, dur: a.durationS || 5, active: st.fractalResetActive };
+  if (a.kind === 'shieldDamage') return { name: a.name, kind: 'shieldDamage', perShields: r.percentPer200Shields || 0, perOvershields: r.percentPer200Overshields || 0, shields: st.retaliationShields, overshields: st.retaliationOvershields };
+  if (a.kind === 'conditionalElement') return { name: a.name, kind: 'conditionalElement', element: a.element || 'Corrosive', perStack: r.corrosiveDamagePerStack || 0, stacks: Math.max(0, Math.min(ARC_EXPOSURE_MAX_STACKS, Math.floor(st.meleeExposureStacks))), maxStacks: ARC_EXPOSURE_MAX_STACKS, dur: a.durationS || 25 };
+  if (a.kind === 'doughty') return { name: a.name, kind: 'doughty', bonus: r.critMultiplierBonus || 1 };
+  if (a.kind === 'frozenDamageMult') return { name: a.name, kind: 'frozenDamageMult', mult: r.damageMult || 2.5 };
+  if (a.kind === 'duplicateCrit') return { name: a.name, kind: 'duplicateCrit', chance: r.chance || 1 };
+  if (a.kind === 'nextShotWeak') return { name: a.name, kind: 'nextShotWeak', bonus: r.damageBonus || 3 };
   if (a.kind === 'killStacks') {
     return {
       name: a.name, kind: 'killStacks', per: r.damagePerStack || 0, max: a.maxStacks || 1, dur: a.durationS || 4, rl: r.reloadSpeed || 0,
@@ -173,6 +199,28 @@ export function arcaneInfo(w: Weapon, arcName: string, arcState: ArcaneState = D
   if (c.kind === 'overguardDamage') return 'Deals x' + c.mult + ' damage to enemy Overguard at rank 5; steals 1 Overguard per 100 damage (cap 15,000). The defensive Overguard steal is not simulated.';
   if (c.kind === 'baseDamage') return 'Consumes ' + c.overguard + ' Overguard per hit to add +' + c.baseFlat + ' base damage before mods at rank 5. Counted only when Overguard available is on in the arcane slot (currently ' + (c.active ? 'on' : 'off') + ').';
   if (c.kind === 'conjVoltage') return 'Each Electricity proc adds 1 stack for ' + c.dur + ' s: +' + (c.rlPer * 100).toFixed(1) + '% reload speed and +' + (c.msPer * 100).toFixed(1) + '% multishot per stack (rank 5), up to ' + c.max + ' stacks. All stacks share one timer and are lost together. Expected stacks use the exact capped Poisson shared-timer formula and solve the multishot/reload feedback loop.';
+  if (c.kind === 'procStacks') return 'On applying a ' + c.trigger + ' status effect: +' + (c.perCd * 100).toFixed(1).replace(/\.0$/, '') + '% Critical Damage and +' + (c.perMs * 100).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + '% Multishot per stack at rank 5, up to ' + c.cap + ' stacks, for ' + c.dur + ' s. All stacks share one timer and are lost together. Uses expected stacks from this primary\'s ' + c.trigger + ' procs (multishot feedback loop solved); external sources are not counted and the simulation uses those expected values.';
+  if (c.kind === 'platedRound') return 'On reloading a primary magazine: damage bonus = 15 x sqrt(5 x magazine size) x reloaded fraction for ' + c.dur + ' s at rank 5, additive with Serration. Bows, battery magazines (AmmoType None) and melee cannot trigger it; partial reloads are not simulated. Modeled as the sustained average over the magazine firing time.';
+  if (c.kind === 'crux') return 'On Weak Point Hit: +' + Math.round(c.perSc * 100) + '% Status Chance and +' + Math.round(c.perAmmo * 100) + '% Ammo Efficiency per stack for ' + c.dur + ' s at rank 5, up to ' + c.cap + ' stacks. All stacks are lost when the timer expires; each weak-point pellet can add a stack. Uses the Weak point hits setting; expected stacks solve the ammo-efficiency/sustained-rate loop and the simulation uses those expected values.';
+  if (c.kind === 'warframeArmorDamage') {
+    const bonus = Math.min(c.cap, Math.max(0, c.armor - 1000) * c.perArmor);
+    return 'Damage bonus = min(' + Math.round(c.cap * 100) + '%, max(Warframe Armor - 1000, 0) x ' + (c.perArmor * 100).toFixed(1) + '%) at rank 5, additive with Serration. Current Warframe armor: ' + c.armor + ' → +' + Math.round(bonus * 100) + '% damage (0-1000 armor gives nothing; caps at 1500 armor).';
+  }
+  if (c.kind === 'conditionalMultishotEnergy') {
+    const bonus = c.active ? c.cap * Math.min(1, c.energy / c.maxEnergy) : 0;
+    return 'While Energy is above 90%: +' + Math.round(c.cap * 100) + '% Multishot at ' + c.maxEnergy + ' maximum Energy, scaling linearly with max Energy (rank 5), additive with multishot mods. Current Energy above 90%: ' + (c.active ? 'on' : 'off') + '; Warframe max energy: ' + c.energy + ' → +' + Math.round(bonus * 100) + '% Multishot.';
+  }
+  if (c.kind === 'conditionalMultishotReload') return 'On killing an enemy within 5 m with a shotgun: +' + Math.round(c.multishot * 100) + '% Multishot and +' + Math.round(c.reloadSpeed * 100) + '% Reload Speed for ' + c.dur + ' s at rank 5, additive with multishot and reload mods. Counted only when Kill within 5 m (sustained) is on (currently ' + (c.active ? 'on' : 'off') + '); assumes the buff is kept refreshed.';
+  if (c.kind === 'conditionalReload') return 'On ability cast: +' + Math.round(c.reloadSpeed * 100) + '% Reload Speed for ' + c.dur + ' s at rank 5, additive with reload mods like Fast Hands. Counted only when Ability cast in last ' + c.dur + ' s is on (currently ' + (c.active ? 'on' : 'off') + '); ability cast uptime is not otherwise simulated.';
+  if (c.kind === 'shieldDamage') {
+    const bonus = c.perShields * Math.floor(c.shields / 200) + c.perOvershields * Math.floor(c.overshields / 200);
+    return 'Melee damage bonus = ' + Math.round(c.perShields * 100) + '% x floor(Current Shields / 200) + ' + Math.round(c.perOvershields * 100) + '% x floor(Current Overshields / 200) at rank 5, additive with mods like Pressure Point. Current shields: ' + c.shields + '; overshields: ' + c.overshields + ' → +' + Math.round(bonus * 100) + '% damage.';
+  }
+  if (c.kind === 'conditionalElement') return 'On ability cast: adds +' + Math.round(c.perStack * 100) + '% Corrosive Damage per stack to melee strikes for ' + c.dur + ' s at rank 5, up to ' + c.maxStacks + ' stacks (+' + Math.round(c.perStack * c.maxStacks * 100) + '%), sharing one refreshed timer. Current stacks: ' + c.stacks + ' (+' + Math.round(c.perStack * c.stacks * 100) + '% Corrosive damage as a direct element); ability casts are not otherwise simulated.';
+  if (c.kind === 'doughty') return 'Adds +round(Puncture share x modded Status Chance in percent x 0.1 x ' + c.bonus.toFixed(1) + ', one decimal) Critical Multiplier, capped at +50x. Computed from the modded weapon\'s final Puncture share and total status chance (including mods and stacks), then added flat to the final Critical Multiplier.';
+  if (c.kind === 'frozenDamageMult') return 'Deals x' + c.mult + ' damage to fully frozen enemies (10 Cold stacks) at rank 5. Rolling to apply Cold around the player is not simulated; the multiplier applies when the target reaches 10 Cold stacks from melee Cold procs (analytic uses the probability of 10 Cold stacks, simulation checks real stacks). Incoming critical damage from freezing is already part of the Cold status curve.';
+  if (c.kind === 'duplicateCrit') return 'On Base (yellow, critical tier 1) Critical Hits: ' + Math.round(c.chance * 100) + '% chance at rank 5 for the attack to strike a second time, rerolling critical tier and status chance. Modeled as a direct-damage multiplier 1 + chance x P(tier 1) from the current modded crit chance; extra duplicate status rolls and forced-proc exceptions are not separately simulated.';
+  if (c.kind === 'nextShotWeak') return 'On Weak Point Hit: the next shot deals +' + Math.round(c.bonus * 100) + '% damage at rank 5, multiplicative with mods like Serration. Bows only (not crossbows). Modeled as expected next-shot factor 1 + ' + Math.round(c.bonus * 100) + '% x P(any weak-point pellet in the previous shot) from the Weak point hits setting; first-shot and same-shot multishot edge cases are simplified.';
   if (c.kind === 'killStacks' && c.weakOnly) return '+' + Math.round(c.per * 100) + '% damage per Weak Point kill stack (up to ' + c.max + ' stacks = +' + Math.round(c.per * c.max * 100) + '%), ' + c.dur + ' s and decay one at a time. Rank 5 passive: +' + Math.round(c.headshotBonus * 100) + '% headshot multiplier (additive with other headshot bonuses) and -50% recoil (recoil not modelled). Weak Point kills follow the Weak point hits setting.';
   return '+' + Math.round(c.per * 100) + '% damage per kill stack (up to ' + c.max + ' stacks = +' + Math.round(c.per * c.max * 100) + '%), ' + c.dur + ' s timer and decay one at a time' + (c.rl ? '; passive +' + Math.round(c.rl * 100) + '% reload speed' : '; the passive reload bonus needs max rank');
 }
@@ -515,7 +563,7 @@ export function startExhaustive(ctx: BuildContext, heurAll: Mod[], budget: Budge
 export function rivenKey(state: BuildState) { return state.rv.on ? JSON.stringify([state.rv.el, state.rv.fac, state.rv.stats]) : ''; }
 export function cacheKey(state: BuildState) {
   const c = state.custom;
-  return [rivenKey(state), state.w ? state.w.key : '', state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.arcState.overcharge ? 1 : 0, state.arcState.accuracy ? 1 : 0, state.arcState.akimbo ? 1 : 0, state.arcState.dauntless ? 1 : 0, state.arcState.scourge ? 1 : 0, state.arcState.kinshipBuffs, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','), state.exilus,
+  return [rivenKey(state), state.w ? state.w.key : '', state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, JSON.stringify(state.arcState), state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','), state.exilus,
     state.forcedMods.join(','), [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
 }
 
