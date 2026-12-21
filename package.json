@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:clean": "node -e \"require('fs').rmSync('node_modules/.vite',{recursive:true,force:true})\" && vite --force",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/make-pages.mjs",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
     "test:e2e": "playwright test",
