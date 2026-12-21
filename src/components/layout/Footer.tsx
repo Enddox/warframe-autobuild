@@ -21,6 +21,7 @@ export function Footer() {
           <Link to="/weapons">Weapon Table</Link>
           <Link to="/detail">Weapon Detail</Link>
           <Link to="/build">Mod Autobuild</Link>
+          <Link to="/info">Model notes</Link>
           <a href="https://wiki.warframe.com/" target="_blank" rel="noopener noreferrer">WARFRAME Wiki</a>
         </nav>
         <img className="footer-logo" src="/images/logo-nav.png" width={449} height={68} alt="Warframe" loading="lazy" />

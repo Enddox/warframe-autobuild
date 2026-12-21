@@ -110,6 +110,17 @@ test('Update 45: Tau weapons, mods, arcanes and factions are available', async (
   await expect(page.locator('.panel').filter({ hasText: 'Weak to:' })).toContainText('Cold +50%');
 });
 
+test('header info symbol opens the model notes page', async ({ page }) => {
+  await page.goto('/');
+  const info = page.getByRole('link', { name: 'Model coverage and limitations' });
+  await expect(info).toBeVisible();
+  await info.click();
+  await expect(page).toHaveURL(/\/info$/);
+  await expect(page.getByRole('heading', { name: 'What’s modeled and what isn’t', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Arcanes left out' })).toBeVisible();
+  await expect(page.getByText('Secondary Dauntless:')).toBeVisible();
+});
+
 test('legacy html links redirect and keep the query string', async ({ page }) => {
   await page.goto('/build.html?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
   await expect(page).toHaveURL(/\/build\?weapon=Strun(%20|\+)Wraith/);

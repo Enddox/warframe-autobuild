@@ -42,6 +42,7 @@ La app necesita servirse por HTTP (`npm run dev` o `npm run preview`); ya no se 
 | `/weapons` | Tabla de armas con filtros, orden y búsqueda |
 | `/detail?weapon=…&slot=…&attack=…` | Detalle de un arma y sus modos de ataque |
 | `/build?weapon=…&slot=…` | Mod autobuild, simulación y panel de evolución Incarnon |
+| `/info` | Notas del modelo: qué está modelado, qué falta y qué es una aproximación |
 
 Los parámetros de filtros y de build se guardan en la query string, igual que en la versión vanilla. Los enlaces antiguos (`weapons.html?...`, `detail.html?...`, `build.html?...`) redirigen en el cliente con React Router a la ruta nueva conservando la query y el hash:
 
@@ -58,7 +59,7 @@ index.html                 Entrada de Vite
 src/
   main.tsx / App.tsx       Arranque y rutas
   index.css                Tailwind + tema único Warframe (referencia warframe.com) y estilos compartidos
-  pages/                   HomePage, WeaponsPage, WeaponDetailPage, BuildPage
+  pages/                   HomePage, WeaponsPage, WeaponDetailPage, BuildPage, ModelInfoPage
   components/              Layout, búsqueda de armas, controles y paneles del build
   engines/                 sim.ts, fight.ts, enemy.ts (port TS de los motores)
     __fixtures__/          Fixture de paridad con la versión vanilla

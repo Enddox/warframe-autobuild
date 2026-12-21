@@ -6,6 +6,7 @@ const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m
 const WeaponsPage = lazy(() => import('./pages/WeaponsPage').then((m) => ({ default: m.WeaponsPage })));
 const WeaponDetailPage = lazy(() => import('./pages/WeaponDetailPage').then((m) => ({ default: m.WeaponDetailPage })));
 const BuildPage = lazy(() => import('./pages/BuildPage').then((m) => ({ default: m.BuildPage })));
+const ModelInfoPage = lazy(() => import('./pages/ModelInfoPage').then((m) => ({ default: m.ModelInfoPage })));
 
 function LegacyRedirect({ to }: { to: string }) {
   const { search, hash } = useLocation();
@@ -20,6 +21,7 @@ export function App() {
         <Route path="weapons" element={<WeaponsPage />} />
         <Route path="detail" element={<WeaponDetailPage />} />
         <Route path="build" element={<BuildPage />} />
+        <Route path="info" element={<ModelInfoPage />} />
         <Route path="weapons.html" element={<LegacyRedirect to="/weapons" />} />
         <Route path="detail.html" element={<LegacyRedirect to="/detail" />} />
         <Route path="build.html" element={<LegacyRedirect to="/build" />} />

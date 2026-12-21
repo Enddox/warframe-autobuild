@@ -153,6 +153,8 @@ button { cursor: pointer; }
 .main-nav a[aria-current='page']::after {
   content: ''; position: absolute; left: 13px; right: 13px; bottom: 0; height: 2px; background: var(--red);
 }
+.main-nav a.nav-info-link { padding: 0 11px; }
+.nav-info-link svg { display: block; }
 .header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .header-actions .btn { min-height: 40px; padding: 0 16px; font-size: .74rem; }
 .header-actions .btn:hover { transform: none; }
@@ -240,6 +242,26 @@ button { cursor: pointer; }
 
 .eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--red); margin-bottom: 10px; }
 .lede { color: var(--muted); }
+
+/* ---------- Model notes page ---------- */
+.info-page { padding-bottom: 24px; }
+.info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.info-panel { margin: 0; }
+.info-panel.wide { grid-column: 1 / -1; }
+.info-panel p { color: #c7c7ce; font-size: .95rem; line-height: 1.6; }
+.info-panel p + p { margin-top: 10px; }
+.info-list { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 9px; color: #c7c7ce; font-size: .93rem; line-height: 1.55; }
+.info-list li::marker { color: var(--red); }
+.info-list strong { color: #fff; }
+.info-subhead { font-family: var(--font-body); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin: 16px 0 8px; }
+.info-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.info-tag { border: 1px solid #34343d; background: #111114; color: #c9c9d1; padding: 4px 8px; font-size: .76rem; line-height: 1.3; }
+.info-foot { margin-top: 14px !important; font-size: .86rem !important; color: var(--muted) !important; }
+.info-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 30px 0 8px; }
+@media (max-width: 900px) {
+  .info-grid { grid-template-columns: 1fr; }
+  .info-panel.wide { grid-column: auto; }
+}
 
 /* ---------- Home: Masthead ---------- */
 .wf-hero {
@@ -561,7 +583,8 @@ details.how code { font-family: var(--mono); font-size: .85em; color: #fff; back
   .brand-sub { font-size: .56rem; padding-left: 8px; letter-spacing: .16em; }
   .header-actions { display: none; }
   .main-nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
-  .main-nav a { white-space: nowrap; padding: 0 9px; font-size: .67rem; letter-spacing: .045em; }
+  .main-nav a { white-space: nowrap; padding: 0 6px; font-size: .62rem; letter-spacing: .025em; }
+  .main-nav a.nav-info-link { padding: 0 6px; }
   .page-head { padding: 48px 0 30px; margin-bottom: 24px; }
   .page-head h1 { font-size: clamp(2.6rem, 14vw, 4rem); }
   .wf-hero-inner { min-height: 68vh; padding: 90px 16px 42px; }

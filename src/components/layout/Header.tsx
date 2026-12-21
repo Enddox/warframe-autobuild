@@ -21,6 +21,18 @@ export function Header() {
               {item.label}
             </NavLink>
           ))}
+          <NavLink
+            to="/info"
+            className="nav-info-link"
+            aria-label="Model coverage and limitations"
+            title="What’s modeled and what isn’t"
+          >
+            <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M12 11v6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <circle cx="12" cy="7.5" r="1.25" fill="currentColor" />
+            </svg>
+          </NavLink>
         </nav>
         <div className="header-actions">
           <Link className="btn btn-sm" to="/build">Try Autobuild</Link>
