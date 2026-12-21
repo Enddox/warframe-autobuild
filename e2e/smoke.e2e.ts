@@ -73,11 +73,12 @@ test('build calculates Strun Wraith with Incarnon evolutions', async ({ page }) 
   await page.locator('#simBtn').click();
   const cmp = page.locator('.cmp');
   await expect(cmp).toBeVisible();
-  await expect(cmp).toContainText('46,895');
-  await expect(cmp).toContainText('3.13');
-  await expect(cmp).toContainText('22%');
-  await expect(page.locator('.slots')).toContainText('Hell’s Chamber');
-  await expect(page.locator('.slots')).toContainText('Vigilante Armaments');
+  await expect(cmp).toContainText('94,449');
+  await expect(cmp).toContainText('66%');
+  await expect(cmp).toContainText('5.13');
+  await expect(page.locator('.slots')).toContainText('Galvanized Hell');
+  await expect(page.locator('.slots')).toContainText('Galvanized Savvy');
+  await expect(page.locator('.slots')).toContainText('Repeater Clip');
   await expect(page.locator('.slots')).toContainText('Primed Ammo Stock');
   await expect(page.locator('svg.chart')).toBeVisible();
   await expect(page.locator('.simstats').filter({ hasText: 'Kills in 60 s' })).toBeVisible();
@@ -92,7 +93,7 @@ test('build can switch to Incarnon Form and applies its status', async ({ page }
   await page.locator('#simBtn').click();
   await expect(page.locator('.cmp')).toBeVisible();
   await expect(page.locator('.cmp')).toContainText('144%');
-  await expect(page.locator('.cmp')).toContainText('403.2%');
+  await expect(page.locator('.cmp')).toContainText('576%');
 });
 
 test('build supports a stack arcane and shows simulation stats', async ({ page }) => {
@@ -170,6 +171,7 @@ test('wiki links are stored and shown for weapons, mods, arcanes, factions and s
   await expect(info.getByRole('link', { name: 'Melee Doughty', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Melee_Doughty');
   await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Embedded_Catalyzer"]')).toHaveText(/Embedded Catalyzer/);
   await expect(info.locator('.info-tag-disabled[href="https://wiki.warframe.com/w/Combo_Fury"]')).toHaveAttribute('title', /Disabled: not modeled.*Glaive/);
+  await expect(info.locator('.info-tag-disabled[href="https://wiki.warframe.com/w/Guided_Ordnance"]')).toBeVisible();
   await expect(info).toContainText('ignore magazine capacity bonuses');
   const disabled = info.locator('#disabled-arcanes');
   await expect(disabled.getByRole('heading', { name: 'Disabled weapon arcanes' })).toBeVisible();
@@ -476,6 +478,48 @@ test('magazine capacity mods are active and Combo Fury stays disabled', async ({
   await expect(combo).toContainText('Glaive mod');
 });
 
+test('primary mod tree is in the library and Exilus slot', async ({ page }) => {
+  await openBuild(page, 'weapon=Braton&slot=Primary');
+  await page.locator('details.how').last().locator('summary').click();
+  let lib = page.locator('details.how').last();
+  const rowByHref = (root: typeof lib, href: string) => root.locator('tr').filter({ has: page.locator(`a.wiki-link[href="${href}"]`) });
+  const apt = rowByHref(lib, 'https://wiki.warframe.com/w/Galvanized_Aptitude');
+  await expect(apt).toHaveCount(1);
+  await expect(apt).not.toHaveClass(/row-disabled/);
+  await expect(apt).toContainText('+80% status chance');
+  const heavy = rowByHref(lib, 'https://wiki.warframe.com/w/Heavy_Caliber');
+  await expect(heavy).not.toHaveClass(/row-disabled/);
+  await expect(heavy).toContainText('+165% base damage');
+  await expect(lib).not.toContainText('Apex Predator');
+  await page.locator('#exilusSel').click();
+  let list = page.locator('.listbox:not([hidden])');
+  await expect(list.locator('[data-opt-value="Terminal Velocity"]')).toBeVisible();
+  await expect(list.locator('[data-opt-value="Stabilizer"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await openBuild(page, 'weapon=Strun%20Wraith&slot=Primary');
+  await page.locator('details.how').last().locator('summary').click();
+  lib = page.locator('details.how').last();
+  const blaze = rowByHref(lib, 'https://wiki.warframe.com/w/Blaze');
+  await expect(blaze).not.toHaveClass(/row-disabled/);
+  await expect(blaze).toContainText('+60% base damage');
+  const galvHell = rowByHref(lib, 'https://wiki.warframe.com/w/Galvanized_Hell');
+  await expect(galvHell).not.toHaveClass(/row-disabled/);
+  await expect(galvHell).toContainText('+110% multishot');
+
+  await openBuild(page, 'weapon=Paris%20Prime&slot=Primary');
+  await page.locator('details.how').last().locator('summary').click();
+  lib = page.locator('details.how').last();
+  const split = rowByHref(lib, 'https://wiki.warframe.com/w/Split_Flights');
+  await expect(split).not.toHaveClass(/row-disabled/);
+  await expect(split).toContainText('+100% multishot');
+  await page.locator('#exilusSel').click();
+  list = page.locator('.listbox:not([hidden])');
+  await expect(list.locator('[data-opt-value="Arrow Mutation"]')).toBeVisible();
+  await expect(list.locator('[data-opt-value="Terminal Velocity"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+});
+
 test('Auto arcanes searches conditional arcanes with their defaults on and at max', async ({ page }) => {
   // Melee has two candidates: none and Melee Scourge. With its condition on by default, Auto arcanes can pick it;
   // with the condition off it would tie with none and stay empty.
@@ -642,8 +686,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Magazine capacity mods added from the wiki');
-  await expect(page.locator('.changelog-list')).toContainText('2112260722');
+  await expect(page.locator('.changelog-list')).toContainText('Primary mod tree added and verified against the wiki');
+  await expect(page.locator('.changelog-list')).toContainText('2112260753');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

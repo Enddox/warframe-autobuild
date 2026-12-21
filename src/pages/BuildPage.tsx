@@ -17,6 +17,7 @@ import { all } from '../lib/catalog';
 
 const GOAL_KEYS: Goal[] = ['dps', 'crit', 'status'];
 const MIN_LOADING_MS = 800;
+const MIN_LOADING_TAIL_MS = 350;
 const LEVEL_CHIPS = [30, 60, 100, 150, 200, 300];
 const BUDGET_TEXT: Record<BudgetKey, string> = {
   fast: 'Fast · ~300 thousand combinations · seconds',
@@ -203,7 +204,7 @@ export function BuildPage() {
     const baseKey = cacheKey(baseState);
     // Keep “Cargando...” visible long enough to read even when the calculation is instant.
     function completeRun(fn: () => void) {
-      const wait = Math.max(0, MIN_LOADING_MS - (performance.now() - start));
+      const wait = Math.max(MIN_LOADING_TAIL_MS, MIN_LOADING_MS - (performance.now() - start));
       const run = () => {
         finishTimer.current = null;
         if (token === runToken.current) fn();

@@ -6,43 +6,57 @@
         {
           "name": "Serration",
           "dmg": 1.65,
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Serration"
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Serration",
+          "excludes": [
+            "Amalgam Serration"
+          ]
         },
         {
           "name": "Split Chamber",
           "ms": 0.9,
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Split_Chamber"
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Split_Chamber",
+          "excludes": [
+            "Galvanized Chamber",
+            "Split Flights"
+          ]
         },
         {
           "name": "Point Strike",
           "cc": 1.5,
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Point_Strike"
+          "wiki": "https://wiki.warframe.com/w/Point_Strike",
+          "excludes": [
+            "Critical Delay"
+          ]
         },
         {
           "name": "Vital Sense",
           "cd": 1.2,
-          "verified": false,
+          "verified": true,
           "wiki": "https://wiki.warframe.com/w/Vital_Sense"
         },
         {
           "name": "Speed Trigger",
           "fr": 0.6,
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Speed_Trigger"
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Speed_Trigger",
+          "frBow": 1.2
         },
         {
           "name": "Rifle Aptitude",
           "sc": 0.9,
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Rifle_Aptitude"
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Rifle_Aptitude",
+          "excludes": [
+            "Galvanized Aptitude"
+          ]
         },
         {
           "name": "Hellfire",
           "elem": 0.9,
-          "verified": false,
+          "verified": true,
           "type": "elem",
           "element": "Heat",
           "wiki": "https://wiki.warframe.com/w/Hellfire"
@@ -50,15 +64,18 @@
         {
           "name": "Cryo Rounds",
           "elem": 0.9,
-          "verified": false,
+          "verified": true,
           "type": "elem",
           "element": "Cold",
-          "wiki": "https://wiki.warframe.com/w/Cryo_Rounds"
+          "wiki": "https://wiki.warframe.com/w/Cryo_Rounds",
+          "excludes": [
+            "Primed Cryo Rounds"
+          ]
         },
         {
           "name": "Infected Clip",
           "elem": 0.9,
-          "verified": false,
+          "verified": true,
           "type": "elem",
           "element": "Toxin",
           "wiki": "https://wiki.warframe.com/w/Infected_Clip"
@@ -66,7 +83,7 @@
         {
           "name": "Stormbringer",
           "elem": 0.9,
-          "verified": false,
+          "verified": true,
           "type": "elem",
           "element": "Electricity",
           "wiki": "https://wiki.warframe.com/w/Stormbringer"
@@ -199,6 +216,970 @@
           "note": "+40% magazine capacity and +60% Magnetic damage at rank 3. Magnetic is added directly and does not join element pairing.",
           "verified": true,
           "wiki": "https://wiki.warframe.com/w/Magnetic_Capacity"
+        },
+        {
+          "name": "Aero Periphery",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Aero_Periphery",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Set mod (Aero). Reduces zoom while Aim Gliding. No effect on damage or time to kill."
+        },
+        {
+          "name": "Combustion Beam",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Combustion_Beam",
+          "category": "Utility · Explosion",
+          "modeled": false,
+          "note": "Enemies killed by beam weapons explode for 600 Blast damage in 18 m at rank 5. It only triggers on death and does not change single-target time to kill."
+        },
+        {
+          "name": "Hunter Track",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Hunter_Track",
+          "category": "Status · Duration",
+          "dur": 0.9,
+          "set": "Hunter",
+          "note": "Set mod (Hunter). +90% status duration at rank 5."
+        },
+        {
+          "name": "Shivering Contagion",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Shivering_Contagion",
+          "category": "Status · Spread",
+          "modeled": false,
+          "note": "Cold status effects from this primary spread to other enemies within 6 m. The original target already got the proc, so single-target time to kill is unchanged."
+        },
+        {
+          "name": "Sinister Reach",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Sinister_Reach",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Beam weapons only. +12 m beam range at rank 3; range does not change single-target damage."
+        },
+        {
+          "name": "Vigilante Offense",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Vigilante_Offense",
+          "category": "Utility · Punch Through",
+          "set": "Vigilante",
+          "modeled": false,
+          "note": "Set mod (Vigilante). +1.5 m punch through at rank 5; hitting extra enemies is not modeled."
+        },
+        {
+          "name": "Vigilante Supplies",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Vigilante_Supplies",
+          "category": "Exilus",
+          "exilus": true,
+          "set": "Vigilante",
+          "modeled": false,
+          "note": "Exilus. Set mod (Vigilante). Converts unused ammo into primary ammo while equipped; ammo conversion does not change single-target damage."
+        },
+        {
+          "name": "Adhesive Blast",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Adhesive_Blast",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Lets grenades from certain launchers stick to surfaces. Blast radius and detonation behavior are not modeled."
+        },
+        {
+          "name": "Aerial Ace",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Aerial_Ace",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Refreshes double jump on kills while airborne, up to 6 times at rank 5. No effect on damage or time to kill."
+        },
+        {
+          "name": "Agile Aim",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Agile_Aim",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. +20% movement speed while aiming at rank 3. No effect on damage or time to kill."
+        },
+        {
+          "name": "Amalgam Serration",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Amalgam_Serration",
+          "category": "Damage · Base",
+          "dmg": 1.551,
+          "excludes": [
+            "Serration"
+          ],
+          "note": "+155% damage listed (+155.1% actual) at rank 10, plus +24.75% sprint speed (not modeled). Cannot be equipped with Serration."
+        },
+        {
+          "name": "Ammo Drum",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Ammo_Drum",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Increases maximum rifle ammo capacity (+90% at rank 5). Reserve ammo does not change single-target DPS here."
+        },
+        {
+          "name": "Argon Scope",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Argon_Scope",
+          "category": "Critical · Chance",
+          "cc": 1.35,
+          "conditional": true,
+          "excludes": [
+            "Galvanized Scope"
+          ],
+          "note": "Condition counted as active while aiming after a weak point hit: +135% critical chance for 9 s at rank 5. Additive with critical chance mods; the trigger and timer are not simulated."
+        },
+        {
+          "name": "Bane of Corpus",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Bane_of_Corpus",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Corpus",
+          "excludes": [
+            "Primed Bane of Corpus"
+          ],
+          "note": "×1.30 damage against Corpus enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Bane of Corpus",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Bane_of_Corpus",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Corpus",
+          "excludes": [
+            "Bane of Corpus"
+          ],
+          "note": "×1.55 damage against Corpus enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Bane of Corpus."
+        },
+        {
+          "name": "Bane of Grineer",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Bane_of_Grineer",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Grineer",
+          "excludes": [
+            "Primed Bane of Grineer"
+          ],
+          "note": "×1.30 damage against Grineer enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Bane of Grineer",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Bane_of_Grineer",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Grineer",
+          "excludes": [
+            "Bane of Grineer"
+          ],
+          "note": "×1.55 damage against Grineer enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Bane of Grineer."
+        },
+        {
+          "name": "Bane of Infested",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Bane_of_Infested",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Infested",
+          "excludes": [
+            "Primed Bane of Infested"
+          ],
+          "note": "×1.30 damage against Infested enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Bane of Infested",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Bane_of_Infested",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Infested",
+          "excludes": [
+            "Bane of Infested"
+          ],
+          "note": "×1.55 damage against Infested enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Bane of Infested."
+        },
+        {
+          "name": "Bane of Orokin",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Bane_of_Orokin",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Orokin",
+          "excludes": [
+            "Primed Bane of Orokin"
+          ],
+          "note": "×1.30 damage against Orokin enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Bane of Orokin",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Bane_of_Orokin",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Orokin",
+          "excludes": [
+            "Bane of Orokin"
+          ],
+          "note": "×1.55 damage against Orokin enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Bane of Orokin."
+        },
+        {
+          "name": "Bane of The Murmur",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Bane_of_The_Murmur",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Murmur",
+          "excludes": [
+            "Primed Bane of The Murmur"
+          ],
+          "note": "×1.30 damage against The Murmur enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Bane of The Murmur",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Bane_of_The_Murmur",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Murmur",
+          "excludes": [
+            "Bane of The Murmur"
+          ],
+          "note": "×1.55 damage against The Murmur enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Bane of The Murmur."
+        },
+        {
+          "name": "Bladed Rounds",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Bladed_Rounds",
+          "category": "Critical · Multiplier",
+          "cd": 1.2,
+          "conditional": true,
+          "note": "Condition counted as active while aiming after a kill: +120% critical damage for 9 s at rank 5. Additive with critical damage mods; the trigger and timer are not simulated."
+        },
+        {
+          "name": "Catalyzer Link",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Catalyzer_Link",
+          "category": "Status · Chance",
+          "sc": 0.6,
+          "conditional": true,
+          "note": "Condition counted as active while aiming after casting an ability: +60% status chance for 9 s at rank 5. Additive with status mods; ability casts and timer are not simulated."
+        },
+        {
+          "name": "Cautious Shot",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Cautious_Shot",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Gives a chance to reduce self-stagger from explosive weapons, up to 100% at rank 10. Self-stagger is not modeled."
+        },
+        {
+          "name": "Continuous Misery",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Continuous_Misery",
+          "category": "Status · Duration",
+          "dur": 1,
+          "note": "+100% status duration at rank 3."
+        },
+        {
+          "name": "Crash Course",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Crash_Course",
+          "category": "Damage · Physical",
+          "impact": 1.8,
+          "dmg": 0.6,
+          "note": "+180% Impact damage and +60% base damage at rank 5."
+        },
+        {
+          "name": "Critical Delay",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Critical_Delay",
+          "category": "Critical · Chance",
+          "cc": 2,
+          "fr": -0.2,
+          "frBow": -0.4,
+          "excludes": [
+            "Point Strike"
+          ],
+          "note": "+200% critical chance with −20% fire rate on rifles or −40% on bows at rank 5. Cannot be equipped with Point Strike."
+        },
+        {
+          "name": "Eagle Eye",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Eagle_Eye",
+          "category": "Utility · Zoom",
+          "modeled": false,
+          "note": "Increases zoom by +40% at rank 3; zoom does not change damage or time to kill."
+        },
+        {
+          "name": "Fanged Fusillade",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Fanged_Fusillade",
+          "category": "Damage · Physical",
+          "slash": 1.8,
+          "dur": 0.45,
+          "note": "+180% Slash damage and +45% status duration at rank 5."
+        },
+        {
+          "name": "Fast Hands",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Fast_Hands",
+          "category": "Reload",
+          "rl": 0.3,
+          "excludes": [
+            "Primed Fast Hands"
+          ],
+          "note": "+30% reload speed at rank 5. Cannot be equipped with Primed Fast Hands."
+        },
+        {
+          "name": "Firestorm",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Firestorm",
+          "category": "Utility · Blast Radius",
+          "modeled": false,
+          "excludes": [
+            "Primed Firestorm"
+          ],
+          "note": "Increases explosion radius of explosive weapons by +24% at rank 3; area damage is not modeled. Cannot be equipped with Primed Firestorm."
+        },
+        {
+          "name": "Galvanized Aptitude",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Aptitude",
+          "category": "Status · Chance",
+          "sc": 0.8,
+          "dmgPerStatus": 0.8,
+          "conditional": true,
+          "excludes": [
+            "Rifle Aptitude"
+          ],
+          "note": "Counted at full stacks: +80% status chance, plus 2 kill stacks of +40% direct damage per unique status type on the target (+80% per unique status type). Applies to hits after a status is applied. Cannot be equipped with Rifle Aptitude."
+        },
+        {
+          "name": "Galvanized Chamber",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Chamber",
+          "category": "Multishot",
+          "ms": 2.3,
+          "conditional": true,
+          "excludes": [
+            "Split Chamber",
+            "Split Flights"
+          ],
+          "note": "Counted at full stacks: +80% multishot, plus 5 kill stacks of +30% (+230% total). Cannot be equipped with Split Chamber or Split Flights."
+        },
+        {
+          "name": "Galvanized Scope",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Scope",
+          "category": "Critical · Chance",
+          "cc": 3.2,
+          "conditional": true,
+          "excludes": [
+            "Argon Scope"
+          ],
+          "note": "Counted at full stacks while aiming: +120% critical chance after a weak point hit, plus 5 kill stacks of +40% (+320% total). Additive with crit mods. Cannot be equipped with Argon Scope."
+        },
+        {
+          "name": "Hammer Shot",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Hammer_Shot",
+          "category": "Critical · Multiplier",
+          "cd": 0.6,
+          "sc": 0.8,
+          "note": "+60% critical damage and +80% status chance at rank 3."
+        },
+        {
+          "name": "Heavy Caliber",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Heavy_Caliber",
+          "category": "Damage · Base",
+          "dmg": 1.65,
+          "note": "+165% base damage at rank 10; the accuracy/spread penalty is not modeled."
+        },
+        {
+          "name": "High Voltage",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/High_Voltage",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "element": "Electricity",
+          "sc": 0.6,
+          "type": "elem",
+          "note": "+60% Electricity damage and +60% status chance at rank 3."
+        },
+        {
+          "name": "Hush",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Hush",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Silences rifle and bow shots at rank 3; noise does not change damage or time to kill."
+        },
+        {
+          "name": "Internal Bleeding",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Internal_Bleeding",
+          "category": "Status · Proc",
+          "procConvert": {
+            "from": "Impact",
+            "to": "Slash",
+            "chance": 0.35,
+            "slowChance": 0.7,
+            "slowBelow": 2.5
+          },
+          "note": "Each Impact status has a 35% chance to also apply a Slash status at rank 5. The chance doubles to 70% when the modified fire rate is below 2.5."
+        },
+        {
+          "name": "Malignant Force",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Malignant_Force",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "element": "Toxin",
+          "sc": 0.6,
+          "type": "elem",
+          "note": "+60% Toxin damage and +60% status chance at rank 3."
+        },
+        {
+          "name": "Metal Auger",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Metal_Auger",
+          "category": "Utility · Punch Through",
+          "modeled": false,
+          "note": "Adds +2.1 m punch through at rank 5; hitting extra enemies is not modeled."
+        },
+        {
+          "name": "Piercing Caliber",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Piercing_Caliber",
+          "category": "Damage · Physical",
+          "puncture": 1.8,
+          "punctureStacks": 1,
+          "note": "+180% Puncture damage and +1 max Puncture stack at rank 5."
+        },
+        {
+          "name": "Piercing Hit",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Piercing_Hit",
+          "category": "Damage · Physical",
+          "puncture": 1.5,
+          "note": "+150% Puncture damage at rank 5."
+        },
+        {
+          "name": "Primary Acuity",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primary_Acuity",
+          "category": "Critical · Weak Point",
+          "wpd": 3.5,
+          "wpcc": 3.5,
+          "locks": [
+            "ms"
+          ],
+          "note": "+350% weak point damage and +350% weak point critical chance at rank 10. Multishot cannot be modified: every multishot bonus and penalty is ignored. Only matters when the Weak point hits setting is above 0%."
+        },
+        {
+          "name": "Primed Cryo Rounds",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Cryo_Rounds",
+          "category": "Damage · Elemental",
+          "elem": 1.65,
+          "element": "Cold",
+          "type": "elem",
+          "excludes": [
+            "Cryo Rounds"
+          ],
+          "note": "+165% Cold damage at rank 10. Cannot be equipped with Cryo Rounds."
+        },
+        {
+          "name": "Primed Fast Hands",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Fast_Hands",
+          "category": "Reload",
+          "rl": 0.55,
+          "excludes": [
+            "Fast Hands"
+          ],
+          "note": "+55% reload speed at rank 10. Cannot be equipped with Fast Hands."
+        },
+        {
+          "name": "Primed Firestorm",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Firestorm",
+          "category": "Utility · Blast Radius",
+          "modeled": false,
+          "excludes": [
+            "Firestorm"
+          ],
+          "note": "Increases explosion radius of explosive weapons by +44% at rank 10; area damage is not modeled. Cannot be equipped with Firestorm."
+        },
+        {
+          "name": "Primed Shred",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Shred",
+          "category": "Fire Rate",
+          "fr": 0.55,
+          "frBow": 1.1,
+          "excludes": [
+            "Shred"
+          ],
+          "note": "+55% fire rate on rifles (+110% on bows) at rank 10. The +2.2 m punch through is not modeled. Cannot be equipped with Shred."
+        },
+        {
+          "name": "Primed Stabilizer",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Stabilizer",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "excludes": [
+            "Stabilizer"
+          ],
+          "note": "Exilus. Reduces recoil by 85% at rank 10; recoil does not change damage or time to kill. Cannot be equipped with Stabilizer."
+        },
+        {
+          "name": "Proton Jet",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Proton_Jet",
+          "category": "Critical · Chance",
+          "cc": 1.2,
+          "sc": 1.2,
+          "conditional": true,
+          "note": "Set mod (Proton). Condition counted as active while wall latched: +120% critical chance and +120% status chance at rank 3. Both bonuses are additive with mods; wall latch and timer are not simulated."
+        },
+        {
+          "name": "Radiated Reload",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Radiated_Reload",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "element": "Radiation",
+          "rl": 0.4,
+          "type": "elem",
+          "note": "+60% Radiation damage and +40% reload speed at rank 3. Radiation is added directly and does not join element pairing."
+        },
+        {
+          "name": "Rifle Elementalist",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Rifle_Elementalist",
+          "category": "Status · Damage",
+          "sdmg": 0.9,
+          "note": "+90% status damage at rank 5; the +0.6 m punch through is not modeled."
+        },
+        {
+          "name": "Rime Rounds",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Rime_Rounds",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "element": "Cold",
+          "sc": 0.6,
+          "type": "elem",
+          "note": "+60% Cold damage and +60% status chance at rank 3."
+        },
+        {
+          "name": "Rupture",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Rupture",
+          "category": "Damage · Physical",
+          "impact": 1.5,
+          "note": "+150% Impact damage at rank 5."
+        },
+        {
+          "name": "Sawtooth Clip",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Sawtooth_Clip",
+          "category": "Damage · Physical",
+          "slash": 1.5,
+          "note": "+150% Slash damage at rank 5."
+        },
+        {
+          "name": "Semi-Rifle Cannonade",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Semi-Rifle_Cannonade",
+          "category": "Damage · Base",
+          "dmg": 2.4,
+          "requiresTrigger": "Semi-Auto",
+          "locks": [
+            "fr"
+          ],
+          "note": "+240% base damage at rank 5. Semi-auto trigger only; fire rate cannot be modified (every fire rate bonus and penalty is ignored). The +1.5 m punch through is not modeled."
+        },
+        {
+          "name": "Shred",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Shred",
+          "category": "Fire Rate",
+          "fr": 0.3,
+          "frBow": 0.6,
+          "excludes": [
+            "Primed Shred"
+          ],
+          "note": "+30% fire rate on rifles (+60% on bows) at rank 5. The +1.2 m punch through is not modeled. Cannot be equipped with Primed Shred."
+        },
+        {
+          "name": "Spectral Serration",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Spectral_Serration",
+          "category": "Damage · Base",
+          "dmg": 3.3,
+          "conditional": true,
+          "note": "Condition counted as active while invisible: +330% base damage at rank 10. The simulator does not track player invisibility; turn off Count conditional mods to leave it out."
+        },
+        {
+          "name": "Stabilizer",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Stabilizer",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "excludes": [
+            "Primed Stabilizer"
+          ],
+          "note": "Exilus. Reduces recoil by 60% at rank 3; recoil does not change damage or time to kill. Cannot be equipped with Primed Stabilizer."
+        },
+        {
+          "name": "Terminal Velocity",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Terminal_Velocity",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Increases projectile speed by +60% at rank 3 for rifles with projectile travel time; travel time is not modeled."
+        },
+        {
+          "name": "Thermite Rounds",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Thermite_Rounds",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "element": "Heat",
+          "sc": 0.6,
+          "type": "elem",
+          "note": "+60% Heat damage and +60% status chance at rank 3."
+        },
+        {
+          "name": "Twitch",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Twitch",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Reduces recoil by 40% and increases accuracy by 40% for 8 s after holstering; recoil and accuracy do not change damage or time to kill."
+        },
+        {
+          "name": "Vile Acceleration",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Vile_Acceleration",
+          "category": "Fire Rate",
+          "fr": 0.9,
+          "frBow": 1.8,
+          "dmg": -0.15,
+          "note": "+90% fire rate on rifles (+180% on bows) and −15% damage at rank 5."
+        },
+        {
+          "name": "Vile Precision",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Vile_Precision",
+          "category": "Exilus",
+          "exilus": true,
+          "fr": -0.36,
+          "note": "Exilus. Reduces recoil by 90% and fire rate by 36% at rank 5. Recoil is not modeled."
+        },
+        {
+          "name": "Aero Agility",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Aero_Agility",
+          "category": "Reload",
+          "rl": 1,
+          "conditional": true,
+          "onlyClasses": [
+            "Sniper Rifle"
+          ],
+          "note": "Set mod (Aero). Condition counted as active during Aim Glide: +100% reload speed at rank 3, additive with reload mods. Aim Glide and timer are not simulated."
+        },
+        {
+          "name": "Charged Chamber",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Charged_Chamber",
+          "category": "Damage · First Shot",
+          "modeled": false,
+          "onlyClasses": [
+            "Sniper Rifle"
+          ],
+          "note": "Only applies to the first shot from a full magazine: +40% damage at rank 3. The simulator does not track shot position inside the magazine."
+        },
+        {
+          "name": "Depleted Reload",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Depleted_Reload",
+          "category": "Magazine · Reload",
+          "mag": -0.6,
+          "rl": 0.48,
+          "onlyClasses": [
+            "Sniper Rifle"
+          ],
+          "note": "−60% magazine capacity and +48% reload speed at rank 5. Magazine size is rounded to the nearest whole round and never drops below 1."
+        },
+        {
+          "name": "Harkonar Scope",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Harkonar_Scope",
+          "category": "Utility · Combo",
+          "modeled": false,
+          "onlyClasses": [
+            "Sniper Rifle"
+          ],
+          "note": "Adds +12 s to sniper rifle combo duration while aiming at rank 5. Sniper combo is not modeled."
+        },
+        {
+          "name": "Primed Chamber",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Chamber",
+          "category": "Damage · First Shot",
+          "modeled": false,
+          "onlyClasses": [
+            "Sniper Rifle"
+          ],
+          "note": "Only applies to the first shot from a full magazine: +100% damage at rank 3. The simulator does not track shot position inside the magazine."
+        },
+        {
+          "name": "Primed Sniper Ammo Mutation",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Sniper_Ammo_Mutation",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Sniper Rifle"
+          ],
+          "excludes": [
+            "Sniper Ammo Mutation"
+          ],
+          "note": "Exilus. Converts unused ammo into sniper ammo; ammo conversion does not change single-target damage. Cannot be equipped with Sniper Ammo Mutation."
+        },
+        {
+          "name": "Sharpshooter",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Sharpshooter",
+          "category": "Utility · Energy",
+          "modeled": false,
+          "onlyClasses": [
+            "Sniper Rifle"
+          ],
+          "note": "Restores +15 energy on a weak point kill at rank 10. Energy economy does not change single-target damage or time to kill."
+        },
+        {
+          "name": "Sniper Ammo Mutation",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Sniper_Ammo_Mutation",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Sniper Rifle"
+          ],
+          "excludes": [
+            "Primed Sniper Ammo Mutation"
+          ],
+          "note": "Exilus. Converts unused ammo into sniper ammo; ammo conversion does not change single-target damage. Cannot be equipped with Primed Sniper Ammo Mutation."
+        },
+        {
+          "name": "Target Acquired",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Target_Acquired",
+          "category": "Critical · Weak Point",
+          "wpd": 0.6,
+          "onlyClasses": [
+            "Sniper Rifle"
+          ],
+          "note": "+60% headshot multiplier at rank 5, additive with other headshot and weak point bonuses. Only matters when Weak point hits is above 0%; scope-specific bonuses are not modeled."
+        },
+        {
+          "name": "Amalgam Daikyu Target Acquired",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Amalgam_Daikyu_Target_Acquired",
+          "category": "Critical · Weak Point",
+          "wpd": 0.75,
+          "onlyClasses": [
+            "Bow"
+          ],
+          "requiresWeapons": [
+            "Daikyu",
+            "Daikyu Prime"
+          ],
+          "note": "Daikyu and Daikyu Prime only. +75% headshot multiplier at rank 5, additive with other headshot and weak point bonuses. The Nikana lifesteal and arrow recovery are not modeled."
+        },
+        {
+          "name": "Arrow Mutation",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Arrow_Mutation",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Bow"
+          ],
+          "note": "Exilus. Converts unused ammo into arrows; ammo conversion does not change single-target damage."
+        },
+        {
+          "name": "Split Flights",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Split_Flights",
+          "category": "Multishot",
+          "ms": 1,
+          "conditional": true,
+          "onlyClasses": [
+            "Bow"
+          ],
+          "excludes": [
+            "Split Chamber",
+            "Galvanized Chamber"
+          ],
+          "excludeWeapons": [
+            "Artemis Bow",
+            "Attica",
+            "Kuva Bramma",
+            "Lenz",
+            "Prisma Lenz",
+            "Nagantaka",
+            "Nagantaka Prime",
+            "Nataruk",
+            "Nunchasa",
+            "Proboscis Cernos",
+            "Zhuge",
+            "Zhuge Prime"
+          ],
+          "note": "Counted at full 4 stacks: +100% multishot at rank 5. Each hit adds a stack for 2 s; all stacks expire together. Added spread is not modeled. Cannot be equipped with Split Chamber or Galvanized Chamber, or on the wiki-listed incompatible bows."
+        },
+        {
+          "name": "Spring-Loaded Broadhead",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Spring-Loaded_Broadhead",
+          "category": "Damage · Range",
+          "modeled": false,
+          "onlyClasses": [
+            "Bow"
+          ],
+          "requiresWeapons": [
+            "Daikyu",
+            "Daikyu Prime"
+          ],
+          "note": "Daikyu and Daikyu Prime only. Deals +40% damage to targets 15 m or farther at rank 5. Distance-dependent damage is not modeled."
+        },
+        {
+          "name": "Thunderbolt",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Thunderbolt",
+          "category": "Utility · Explosion",
+          "modeled": false,
+          "onlyClasses": [
+            "Bow"
+          ],
+          "note": "Arrows have a 30% chance at rank 3 to explode for 250 Blast damage in 10 m. The area explosion is not modeled."
+        },
+        {
+          "name": "Guided Ordnance",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Guided_Ordnance",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Rifle"
+          ],
+          "note": "Exilus. Temporarily increases accuracy while aiming after hitting an enemy (+30% for 9 s at rank 5). Accuracy does not change damage or time to kill."
+        },
+        {
+          "name": "Gun Glide",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Gun_Glide",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Rifle"
+          ],
+          "note": "Exilus. Reduces recoil and increases accuracy while sliding (rank 3). Recoil and accuracy do not change damage or time to kill."
+        },
+        {
+          "name": "Overview",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Overview",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Rifle"
+          ],
+          "note": "Exilus. Reduces zoom by 60% while Aim Gliding at rank 5; zoom does not change damage or time to kill."
+        },
+        {
+          "name": "Primed Rifle Ammo Mutation",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Rifle_Ammo_Mutation",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Rifle"
+          ],
+          "excludes": [
+            "Rifle Ammo Mutation"
+          ],
+          "note": "Exilus. Converts unused ammo into rifle ammo; ammo conversion does not change single-target damage. Cannot be equipped with Rifle Ammo Mutation."
+        },
+        {
+          "name": "Rifle Ammo Mutation",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Rifle_Ammo_Mutation",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Rifle"
+          ],
+          "excludes": [
+            "Primed Rifle Ammo Mutation"
+          ],
+          "note": "Exilus. Converts unused ammo into rifle ammo; ammo conversion does not change single-target damage. Cannot be equipped with Primed Rifle Ammo Mutation."
+        },
+        {
+          "name": "Spring-Loaded Chamber",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Spring-Loaded_Chamber",
+          "category": "Fire Rate",
+          "fr": 0.75,
+          "conditional": true,
+          "onlyClasses": [
+            "Rifle"
+          ],
+          "note": "Condition counted as active while aiming after reloading: +75% fire rate for 9 s at rank 5. Additive with fire rate mods; the trigger and timer are not simulated."
+        },
+        {
+          "name": "Tactical Reload",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Tactical_Reload",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Rifle"
+          ],
+          "note": "Exilus. Passively reloads 20% of the magazine per second while holstered at rank 3. Passive reload is not modeled; the game also rejects this mod on some area-of-effect rifles."
         }
       ]
     },
@@ -228,31 +1209,46 @@
           "name": "Hell’s Chamber",
           "ms": 1.2,
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Hell's_Chamber"
+          "wiki": "https://wiki.warframe.com/w/Hell's_Chamber",
+          "excludes": [
+            "Galvanized Hell"
+          ]
         },
         {
           "name": "Blunderbuss",
           "cc": 0.9,
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Blunderbuss"
+          "wiki": "https://wiki.warframe.com/w/Blunderbuss",
+          "excludes": [
+            "Critical Deceleration"
+          ]
         },
         {
           "name": "Ravage",
           "cd": 0.6,
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Ravage"
+          "wiki": "https://wiki.warframe.com/w/Ravage",
+          "excludes": [
+            "Primed Ravage"
+          ]
         },
         {
           "name": "Shotgun Barrage",
           "fr": 0.9,
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Shotgun_Barrage"
+          "wiki": "https://wiki.warframe.com/w/Shotgun_Barrage",
+          "excludes": [
+            "Amalgam Shotgun Barrage"
+          ]
         },
         {
           "name": "Shotgun Savvy",
           "sc": 0.9,
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Shotgun_Savvy"
+          "wiki": "https://wiki.warframe.com/w/Shotgun_Savvy",
+          "excludes": [
+            "Galvanized Savvy"
+          ]
         },
         {
           "name": "Toxic Barrage",
@@ -285,7 +1281,7 @@
           "name": "Shell Shock",
           "elem": 0.6,
           "sc": 0.6,
-          "verified": false,
+          "verified": true,
           "type": "elem",
           "element": "Electricity",
           "wiki": "https://wiki.warframe.com/w/Shell_Shock"
@@ -419,6 +1415,692 @@
           "note": "+60% magazine capacity and −18% reload speed at rank 5 (reloads take longer).",
           "verified": true,
           "wiki": "https://wiki.warframe.com/w/Burdened_Magazine"
+        },
+        {
+          "name": "Aero Periphery",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Aero_Periphery",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Set mod (Aero). Reduces zoom while Aim Gliding. No effect on damage or time to kill."
+        },
+        {
+          "name": "Combustion Beam",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Combustion_Beam",
+          "category": "Utility · Explosion",
+          "modeled": false,
+          "note": "Enemies killed by beam weapons explode for 600 Blast damage in 18 m at rank 5. It only triggers on death and does not change single-target time to kill."
+        },
+        {
+          "name": "Hunter Track",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Hunter_Track",
+          "category": "Status · Duration",
+          "dur": 0.9,
+          "set": "Hunter",
+          "note": "Set mod (Hunter). +90% status duration at rank 5."
+        },
+        {
+          "name": "Shivering Contagion",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Shivering_Contagion",
+          "category": "Status · Spread",
+          "modeled": false,
+          "note": "Cold status effects from this primary spread to other enemies within 6 m. The original target already got the proc, so single-target time to kill is unchanged."
+        },
+        {
+          "name": "Sinister Reach",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Sinister_Reach",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Beam weapons only. +12 m beam range at rank 3; range does not change single-target damage."
+        },
+        {
+          "name": "Vigilante Offense",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Vigilante_Offense",
+          "category": "Utility · Punch Through",
+          "set": "Vigilante",
+          "modeled": false,
+          "note": "Set mod (Vigilante). +1.5 m punch through at rank 5; hitting extra enemies is not modeled."
+        },
+        {
+          "name": "Vigilante Supplies",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Vigilante_Supplies",
+          "category": "Exilus",
+          "exilus": true,
+          "set": "Vigilante",
+          "modeled": false,
+          "note": "Exilus. Set mod (Vigilante). Converts unused ammo into primary ammo while equipped; ammo conversion does not change single-target damage."
+        },
+        {
+          "name": "Accelerated Blast",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Accelerated_Blast",
+          "category": "Fire Rate · Physical",
+          "fr": 0.6,
+          "puncture": 0.9,
+          "note": "+60% fire rate and +90% Puncture damage at rank 3."
+        },
+        {
+          "name": "Amalgam Shotgun Barrage",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Amalgam_Shotgun_Barrage",
+          "category": "Fire Rate",
+          "fr": 0.85,
+          "excludes": [
+            "Shotgun Barrage"
+          ],
+          "note": "+85% fire rate at rank 5; revive speed is not modeled. Cannot be equipped with Shotgun Barrage."
+        },
+        {
+          "name": "Blaze",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Blaze",
+          "category": "Damage · Base",
+          "dmg": 0.6,
+          "elem": 0.6,
+          "element": "Heat",
+          "type": "elem",
+          "note": "+60% base damage and +60% Heat damage at rank 3."
+        },
+        {
+          "name": "Breach Loader",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Breach_Loader",
+          "category": "Damage · Physical",
+          "puncture": 1.8,
+          "punctureStacks": 1,
+          "note": "+180% Puncture damage and +1 max Puncture stack at rank 5."
+        },
+        {
+          "name": "Broad Eye",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Broad_Eye",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Reduces zoom by 60% while Aim Gliding at rank 5; zoom does not change damage or time to kill."
+        },
+        {
+          "name": "Charged Shell",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Charged_Shell",
+          "category": "Damage · Elemental",
+          "elem": 0.9,
+          "element": "Electricity",
+          "type": "elem",
+          "excludes": [
+            "Primed Charged Shell"
+          ],
+          "note": "+90% Electricity damage at rank 5. Cannot be equipped with Primed Charged Shell."
+        },
+        {
+          "name": "Chilling Grasp",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Chilling_Grasp",
+          "category": "Damage · Elemental",
+          "elem": 0.9,
+          "element": "Cold",
+          "type": "elem",
+          "excludes": [
+            "Primed Chilling Grasp"
+          ],
+          "note": "+90% Cold damage at rank 5. Cannot be equipped with Primed Chilling Grasp."
+        },
+        {
+          "name": "Chilling Reload",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Chilling_Reload",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "element": "Cold",
+          "rl": 0.4,
+          "type": "elem",
+          "note": "+60% Cold damage and +40% reload speed at rank 3."
+        },
+        {
+          "name": "Cleanse Corpus",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Cleanse_Corpus",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Corpus",
+          "excludes": [
+            "Primed Cleanse Corpus"
+          ],
+          "note": "×1.30 damage against Corpus enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Cleanse Corpus",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Cleanse_Corpus",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Corpus",
+          "excludes": [
+            "Cleanse Corpus"
+          ],
+          "note": "×1.55 damage against Corpus enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Cleanse Corpus."
+        },
+        {
+          "name": "Cleanse Grineer",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Cleanse_Grineer",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Grineer",
+          "excludes": [
+            "Primed Cleanse Grineer"
+          ],
+          "note": "×1.30 damage against Grineer enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Cleanse Grineer",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Cleanse_Grineer",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Grineer",
+          "excludes": [
+            "Cleanse Grineer"
+          ],
+          "note": "×1.55 damage against Grineer enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Cleanse Grineer."
+        },
+        {
+          "name": "Cleanse Infested",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Cleanse_Infested",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Infested",
+          "excludes": [
+            "Primed Cleanse Infested"
+          ],
+          "note": "×1.30 damage against Infested enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Cleanse Infested",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Cleanse_Infested",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Infested",
+          "excludes": [
+            "Cleanse Infested"
+          ],
+          "note": "×1.55 damage against Infested enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Cleanse Infested."
+        },
+        {
+          "name": "Cleanse Orokin",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Cleanse_Orokin",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Orokin",
+          "excludes": [
+            "Primed Cleanse Orokin"
+          ],
+          "note": "×1.30 damage against Orokin enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Cleanse Orokin",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Cleanse_Orokin",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Orokin",
+          "excludes": [
+            "Cleanse Orokin"
+          ],
+          "note": "×1.55 damage against Orokin enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Cleanse Orokin."
+        },
+        {
+          "name": "Cleanse The Murmur",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Cleanse_The_Murmur",
+          "category": "Damage · Faction",
+          "fdmg": 0.3,
+          "faction": "Murmur",
+          "excludes": [
+            "Primed Cleanse The Murmur"
+          ],
+          "note": "×1.30 damage against The Murmur enemies at rank 5. Additive with other faction damage bonuses and does nothing against other factions."
+        },
+        {
+          "name": "Primed Cleanse The Murmur",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Cleanse_The_Murmur",
+          "category": "Damage · Faction",
+          "fdmg": 0.55,
+          "faction": "Murmur",
+          "excludes": [
+            "Cleanse The Murmur"
+          ],
+          "note": "×1.55 damage against The Murmur enemies at rank 10. Additive with other faction damage bonuses and does nothing against other factions. Cannot be equipped with Cleanse The Murmur."
+        },
+        {
+          "name": "Contagious Spread",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Contagious_Spread",
+          "category": "Damage · Elemental",
+          "elem": 0.9,
+          "element": "Toxin",
+          "type": "elem",
+          "note": "+90% Toxin damage at rank 5."
+        },
+        {
+          "name": "Counterbalance",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Counterbalance",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "excludes": [
+            "Primed Counterbalance"
+          ],
+          "note": "Exilus. Reduces recoil by 60% at rank 3; recoil does not change damage or time to kill. Cannot be equipped with Primed Counterbalance."
+        },
+        {
+          "name": "Critical Deceleration",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Critical_Deceleration",
+          "category": "Critical · Chance",
+          "cc": 2,
+          "fr": -0.2,
+          "excludes": [
+            "Blunderbuss"
+          ],
+          "note": "+200% critical chance and −20% fire rate at rank 5. Cannot be equipped with Blunderbuss."
+        },
+        {
+          "name": "Disruptor",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Disruptor",
+          "category": "Damage · Physical",
+          "impact": 1.5,
+          "note": "+150% Impact damage at rank 5."
+        },
+        {
+          "name": "Double-Barrel Drift",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Double-Barrel_Drift",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Reduces recoil by 20% and increases accuracy by 20% while sliding at rank 3. Recoil and accuracy do not change damage or time to kill."
+        },
+        {
+          "name": "Fatal Acceleration",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Fatal_Acceleration",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Increases projectile speed of non-hitscan shotguns by +40% at rank 3; travel time is not modeled."
+        },
+        {
+          "name": "Flechette",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Flechette",
+          "category": "Damage · Physical",
+          "puncture": 1.5,
+          "note": "+150% Puncture damage at rank 5."
+        },
+        {
+          "name": "Frail Momentum",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Frail_Momentum",
+          "category": "Fire Rate",
+          "fr": 0.9,
+          "dmg": -0.15,
+          "note": "+90% fire rate and −15% damage at rank 5."
+        },
+        {
+          "name": "Galvanized Acceleration",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Acceleration",
+          "category": "Utility · Projectile Speed",
+          "modeled": false,
+          "note": "Increases projectile speed and beam length: +30% at rank 10 plus +30% per kill, up to +90%. Travel time and beam range are not modeled."
+        },
+        {
+          "name": "Galvanized Hell",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Hell",
+          "category": "Multishot",
+          "ms": 2.3,
+          "conditional": true,
+          "excludes": [
+            "Hell’s Chamber"
+          ],
+          "note": "Counted at full stacks: +110% multishot, plus 4 kill stacks of +30% (+230% total). Cannot be equipped with Hell’s Chamber."
+        },
+        {
+          "name": "Galvanized Savvy",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Savvy",
+          "category": "Status · Chance",
+          "sc": 0.8,
+          "dmgPerStatus": 0.8,
+          "conditional": true,
+          "excludes": [
+            "Shotgun Savvy"
+          ],
+          "note": "Counted at full stacks: +80% status chance, plus 2 kill stacks of +40% direct damage per unique status type on the target (+80% per unique status type). Applies to hits after a status is applied. Cannot be equipped with Shotgun Savvy."
+        },
+        {
+          "name": "Full Contact",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Full_Contact",
+          "category": "Damage · Physical",
+          "impact": 1.8,
+          "dmg": 0.6,
+          "note": "+180% Impact damage and +60% base damage at rank 5."
+        },
+        {
+          "name": "Incendiary Coat",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Incendiary_Coat",
+          "category": "Damage · Elemental",
+          "elem": 0.9,
+          "element": "Heat",
+          "type": "elem",
+          "note": "+90% Heat damage at rank 5."
+        },
+        {
+          "name": "Laser Sight",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Laser_Sight",
+          "category": "Critical · Chance",
+          "cc": 1.2,
+          "conditional": true,
+          "note": "Condition counted as active while aiming after a weak point hit: +120% critical chance for 9 s at rank 5. Additive with critical chance mods; the trigger and timer are not simulated."
+        },
+        {
+          "name": "Lingering Torment",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Lingering_Torment",
+          "category": "Status · Duration",
+          "dur": 0.9,
+          "note": "+90% status duration at rank 5."
+        },
+        {
+          "name": "Lock and Load",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Lock_and_Load",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Passively reloads 20% of the magazine per second while holstered at rank 3. Passive reload is not modeled."
+        },
+        {
+          "name": "Magnetic Strafe",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Magnetic_Strafe",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "element": "Magnetic",
+          "fr": 0.4,
+          "type": "elem",
+          "note": "+60% Magnetic damage and +40% fire rate at rank 3. Magnetic is added directly and does not join element pairing."
+        },
+        {
+          "name": "Magnetic Welt",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Magnetic_Welt",
+          "category": "Status · Proc",
+          "procConvert": {
+            "from": "Impact",
+            "to": "Magnetic",
+            "chance": 0.35,
+            "slowChance": 0.7,
+            "slowBelow": 2.5
+          },
+          "note": "Each Impact status has a 35% chance to also apply a Magnetic status at rank 5. The chance doubles to 70% when the modified fire rate is below 2.5."
+        },
+        {
+          "name": "Motus Setup",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Motus_Setup",
+          "category": "Critical · Chance",
+          "cc": 1,
+          "sc": 1,
+          "conditional": true,
+          "note": "Set mod (Motus). Condition counted as active after landing from a Double Jump or Bullet Jump: +100% critical chance and +100% status chance for 4 s at rank 3. Both bonuses are additive with mods; the jump trigger and timer are not simulated."
+        },
+        {
+          "name": "Nano-Applicator",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Nano-Applicator",
+          "category": "Status · Chance",
+          "sc": 0.9,
+          "conditional": true,
+          "note": "Condition counted as active while aiming after casting an ability: +90% status chance for 9 s at rank 5. Additive with status mods; ability casts and timer are not simulated."
+        },
+        {
+          "name": "Narrow Barrel",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Narrow_Barrel",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Tightens spread by 30% while aiming for 9 s after hitting an enemy (rank 5). Accuracy does not change damage or time to kill."
+        },
+        {
+          "name": "Primed Charged Shell",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Charged_Shell",
+          "category": "Damage · Elemental",
+          "elem": 1.65,
+          "element": "Electricity",
+          "type": "elem",
+          "excludes": [
+            "Charged Shell"
+          ],
+          "note": "+165% Electricity damage at rank 10. Cannot be equipped with Charged Shell."
+        },
+        {
+          "name": "Primed Chilling Grasp",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Chilling_Grasp",
+          "category": "Damage · Elemental",
+          "elem": 1.65,
+          "element": "Cold",
+          "type": "elem",
+          "excludes": [
+            "Chilling Grasp"
+          ],
+          "note": "+165% Cold damage at rank 10. Cannot be equipped with Chilling Grasp."
+        },
+        {
+          "name": "Primed Counterbalance",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Counterbalance",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "excludes": [
+            "Counterbalance"
+          ],
+          "note": "Exilus. Reduces recoil by 85% at rank 10; recoil does not change damage or time to kill. Cannot be equipped with Counterbalance."
+        },
+        {
+          "name": "Primed Ravage",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Ravage",
+          "category": "Critical · Multiplier",
+          "cd": 1.1,
+          "excludes": [
+            "Ravage"
+          ],
+          "note": "+110% critical damage at rank 10. Cannot be equipped with Ravage."
+        },
+        {
+          "name": "Primed Shotgun Ammo Mutation",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Shotgun_Ammo_Mutation",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "excludes": [
+            "Shotgun Ammo Mutation"
+          ],
+          "note": "Exilus. Converts unused ammo into shotgun ammo; ammo conversion does not change single-target damage. Cannot be equipped with Shotgun Ammo Mutation."
+        },
+        {
+          "name": "Primed Tactical Pump",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Primed_Tactical_Pump",
+          "category": "Reload",
+          "rl": 1,
+          "excludes": [
+            "Tactical Pump"
+          ],
+          "note": "+100% reload speed at rank 10. Cannot be equipped with Tactical Pump."
+        },
+        {
+          "name": "Repeater Clip",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Repeater_Clip",
+          "category": "Fire Rate",
+          "fr": 1.05,
+          "conditional": true,
+          "note": "Condition counted as active while aiming after reloading: +105% fire rate for 9 s at rank 5. Additive with fire rate mods; the trigger and timer are not simulated."
+        },
+        {
+          "name": "Seeking Force",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Seeking_Force",
+          "category": "Utility · Punch Through",
+          "modeled": false,
+          "note": "Adds +2.1 m punch through at rank 5; hitting extra enemies is not modeled."
+        },
+        {
+          "name": "Seeking Fury",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Seeking_Fury",
+          "category": "Reload",
+          "rl": 0.15,
+          "note": "+15% reload speed at rank 5; the +1.2 m punch through is not modeled."
+        },
+        {
+          "name": "Semi-Shotgun Cannonade",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Semi-Shotgun_Cannonade",
+          "category": "Damage · Base",
+          "dmg": 2.4,
+          "requiresTrigger": "Semi-Auto",
+          "locks": [
+            "fr"
+          ],
+          "note": "+240% base damage at rank 5. Semi-auto trigger only; fire rate cannot be modified (every fire rate bonus and penalty is ignored). The +1.5 m punch through is not modeled."
+        },
+        {
+          "name": "Shell Compression",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Shell_Compression",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Increases maximum shotgun ammo capacity (+90% at rank 5). Reserve ammo does not change single-target DPS here."
+        },
+        {
+          "name": "Shotgun Ammo Mutation",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Shotgun_Ammo_Mutation",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "excludes": [
+            "Primed Shotgun Ammo Mutation"
+          ],
+          "note": "Exilus. Converts unused ammo into shotgun ammo; ammo conversion does not change single-target damage. Cannot be equipped with Primed Shotgun Ammo Mutation."
+        },
+        {
+          "name": "Shrapnel Shot",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Shrapnel_Shot",
+          "category": "Critical · Multiplier",
+          "cd": 0.99,
+          "conditional": true,
+          "note": "Condition counted as active while aiming after a kill: +99% critical damage for 9 s at rank 5. Additive with critical damage mods; the trigger and timer are not simulated."
+        },
+        {
+          "name": "Shredder",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Shredder",
+          "category": "Damage · Physical",
+          "slash": 1.5,
+          "note": "+150% Slash damage at rank 5."
+        },
+        {
+          "name": "Silent Battery",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Silent_Battery",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Silences shotgun shots at rank 3; noise does not change damage or time to kill."
+        },
+        {
+          "name": "Snap Shot",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Snap_Shot",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. +20% movement speed while aiming at rank 3. No effect on damage or time to kill."
+        },
+        {
+          "name": "Soft Hands",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Soft_Hands",
+          "category": "Exilus",
+          "exilus": true,
+          "modeled": false,
+          "note": "Exilus. Reduces recoil by 40% and increases accuracy by 40% for 8 s after holstering; recoil and accuracy do not change damage or time to kill."
+        },
+        {
+          "name": "Sweeping Serration",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Sweeping_Serration",
+          "category": "Damage · Physical",
+          "slash": 1.8,
+          "dur": 0.45,
+          "note": "+180% Slash damage and +45% status duration at rank 5."
+        },
+        {
+          "name": "Tactical Pump",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Tactical_Pump",
+          "category": "Reload",
+          "rl": 0.6,
+          "excludes": [
+            "Primed Tactical Pump"
+          ],
+          "note": "+60% reload speed at rank 5. Cannot be equipped with Primed Tactical Pump."
+        },
+        {
+          "name": "Tainted Shell",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Tainted_Shell",
+          "category": "Fire Rate · Accuracy",
+          "fr": -0.55,
+          "note": "−55% fire rate at rank 10; the accuracy/spread improvement is not modeled."
+        },
+        {
+          "name": "Vicious Spread",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Vicious_Spread",
+          "category": "Damage · Base",
+          "dmg": 0.9,
+          "note": "+90% base damage at rank 5; the +60% spread increase is not modeled."
         }
       ]
     },

@@ -7,9 +7,23 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260722';
+export const APP_VERSION = '2112260753';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260753',
+    date: '21 Dec 2026 · 07:53',
+    title: 'Primary mod tree added and verified against the wiki',
+    summary: 'Every non-PvP mod from the Primary, Rifle, Shotgun, Sniper, Bow and Assault Rifle lists is now in the library, with values checked one page at a time.',
+    changes: [
+      'Checked the six wiki lists: 207 unique mods, 26 PvP/Conclave-exclusive mods left out, and 181 non-PvP mods stored in the primary libraries (34 already there and checked again, 147 new). The library now holds 109 rifle mods and 91 shotgun mods.',
+      'Modeled the damage, faction, elemental, physical, critical, status, multishot, fire rate, reload and magazine effects, including Bane/Cleanse faction mods, Galvanized stacks, bow fire-rate values on Speed Trigger/Shred/Primed Shred/Vile Acceleration/Critical Delay, Cannonade fire-rate locks, Primary Acuity multishot lock, Internal Bleeding and Magnetic Welt procs, and the Exilus slot choices.',
+      'Conditional primary mods are counted active or at full stacks while Count conditional mods is on, the same rule the calculator already uses for other conditional mods. The notes explain the assumption on each card.',
+      'Utility and Exilus mods are listed with their reason and do not change single-target time to kill. Charged Chamber, Primed Chamber and Spring-Loaded Broadhead stay disabled because they depend on shot position or distance; Target Acquired and Amalgam Daikyu Target Acquired are treated as weak point damage bonuses. PvP-only mods are not in the library.',
+      'The Strun Wraith sample build now picks the new shotgun mods and shows 94,449 effective DPS, and its Incarnon form shows 576% status chance. The loading message also stays visible for 350 ms after slow calculations so Simular remains readable.',
+      'Model notes, the new docs/primary-mods.md page and the tests cover the full list, restrictions, Exilus options and the new sample values.',
+    ],
+  },
   {
     version: '2112260722',
     date: '21 Dec 2026 · 07:22',

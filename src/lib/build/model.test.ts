@@ -106,9 +106,9 @@ describe('build state and optimizer', () => {
     expect(R.built.ev.rate).toBeGreaterThan(R.stock.ev.rate);
     expect(R.chosen.length).toBe(8);
     expect(R.built.cfg.lam).toBeGreaterThan(0);
-    expect(R.built.cfg.rate).toBeCloseTo(4.75, 12);
-    expect(R.built.cfg.P).toBeCloseTo(28.7, 12);
-    expect(R.built.cfg.sc).toBeCloseTo(0.616, 12);
+    expect(R.built.cfg.rate).toBeCloseTo(5.125, 12);
+    expect(R.built.cfg.P).toBeCloseTo(33.825, 12);
+    expect(R.built.cfg.sc).toBeCloseTo(0.66, 12);
   });
 
   it('uses a deterministic fixed-seed simulation for the final build', () => {

@@ -98,6 +98,7 @@ export function familyFor(w: Weapon) {
 function modOnWeapon(x: Mod, w: Weapon) {
   if (x.requiresWeapon && x.requiresWeapon !== w.name) return false;
   if (x.requiresWeapons && !x.requiresWeapons.includes(w.name)) return false;
+  if (x.excludeWeapons && x.excludeWeapons.includes(w.name)) return false;
   if (x.onlyClasses && !x.onlyClasses.includes(w.cls)) return false;
   if (x.excludeClasses && x.excludeClasses.includes(w.cls)) return false;
   return true;
@@ -244,6 +245,7 @@ export function applicable(mod: Mod, entry: WeaponEntry) {
   if (mod.requiresTrigger && normTrigger(entry.Trigger) !== normTrigger(mod.requiresTrigger)) return false;
   if (mod.requiresWeapon && entry.Name !== mod.requiresWeapon) return false;
   if (mod.requiresWeapons && !mod.requiresWeapons.includes(String(entry.Name || ''))) return false;
+  if (mod.excludeWeapons && mod.excludeWeapons.includes(String(entry.Name || ''))) return false;
   const cls = String(entry.Class || '');
   if (mod.onlyClasses && !mod.onlyClasses.includes(cls)) return false;
   if (mod.excludeClasses && mod.excludeClasses.includes(cls)) return false;
