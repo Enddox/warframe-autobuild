@@ -82,6 +82,23 @@ test('build supports a stack arcane and shows simulation stats', async ({ page }
   await expect(page.locator('svg.chart')).toBeVisible();
 });
 
+test('Simular shows Cargando... while working and returns to normal', async ({ page }) => {
+  await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
+  const btn = page.locator('#simBtn');
+  await expect(btn).toHaveText('Simular');
+  await btn.click();
+  await expect(btn).toHaveText('Cargando...');
+  await expect(btn).toBeDisabled();
+  await expect(btn).toHaveAttribute('aria-busy', 'true');
+  await expect(btn).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.cmp')).toBeVisible();
+  await expect(btn).toHaveText('Simular');
+  await expect(btn).toBeEnabled();
+  await expect(btn).toHaveAttribute('aria-busy', 'false');
+  await expect(btn).not.toHaveClass(/sim-loading|pending/);
+  await expect(btn).toHaveCSS('opacity', '1');
+});
+
 test('build applies a Riven and a forced mod', async ({ page }) => {
   await page.goto('/build?weapon=Soma%20Prime&slot=Primary&rv=1&rvdmg=150&rvms=80&fm=Hellfire');
   await expect(page.locator('#rvSwitch')).toBeChecked();
@@ -142,8 +159,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Vesper 77 laser sight and Leaded Gas');
-  await expect(page.locator('.changelog-list')).toContainText('2112260159');
+  await expect(page.locator('.changelog-list')).toContainText('Simular button loading feedback');
+  await expect(page.locator('.changelog-list')).toContainText('2112260214');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

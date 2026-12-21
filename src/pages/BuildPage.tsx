@@ -14,6 +14,7 @@ import type { Weapon } from '../lib/catalog';
 import { all } from '../lib/catalog';
 
 const GOAL_KEYS: Goal[] = ['dps', 'crit', 'status'];
+const MIN_LOADING_MS = 400;
 const LEVEL_CHIPS = [30, 60, 100, 150, 200, 300];
 const BUDGET_TEXT: Record<BudgetKey, string> = {
   fast: 'Fast · ~300 thousand combinations · seconds',
@@ -140,6 +141,7 @@ export function BuildPage() {
   const loadingSince = useRef(0);
   const [clock, setClock] = useState(0);
   const runToken = useRef(0);
+  const finishTimer = useRef<number | null>(null);
   const exhRef = useRef<ExhaustiveHandle | null>(null);
   const cacheRef = useRef(new Map<string, BuildSnapshot>());
   const stateRef = useRef(state);
@@ -158,12 +160,23 @@ export function BuildPage() {
     return () => window.clearInterval(id);
   }, [loading]);
 
-  useEffect(() => () => { runToken.current++; exhRef.current?.cancel(); }, []);
+  useEffect(() => () => {
+    runToken.current++;
+    if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
+    exhRef.current?.cancel();
+  }, []);
 
   function remember(key: string, snap: BuildSnapshot) {
     const cache = cacheRef.current;
     cache.set(key, snap);
     if (cache.size > 12) cache.delete(cache.keys().next().value as string);
+  }
+
+  function clearFinishTimer() {
+    if (finishTimer.current !== null) {
+      window.clearTimeout(finishTimer.current);
+      finishTimer.current = null;
+    }
   }
 
   function cancelJob() {
@@ -173,6 +186,7 @@ export function BuildPage() {
   function runBuild(baseState: BuildState) {
     if (!baseState.w) { setPending(false); return; }
     cancelJob();
+    clearFinishTimer();
     const token = ++runToken.current;
     const start = performance.now();
     loadingSince.current = start;
@@ -182,14 +196,26 @@ export function BuildPage() {
     setError(null);
     setExhProgress(null);
     const baseKey = cacheKey(baseState);
+    // Keep “Cargando...” visible long enough to read even when the calculation is instant.
+    function completeRun(fn: () => void) {
+      const wait = Math.max(0, MIN_LOADING_MS - (performance.now() - start));
+      const run = () => {
+        finishTimer.current = null;
+        if (token === runToken.current) fn();
+      };
+      if (wait > 0) finishTimer.current = window.setTimeout(run, wait);
+      else run();
+    }
     window.setTimeout(() => {
       if (token !== runToken.current) return;
       try {
         const cached = cacheRef.current.get(baseKey);
         if (cached) {
-          setSnapshot(cached);
-          setState(cached.state);
-          setLoading(false);
+          completeRun(() => {
+            setSnapshot(cached);
+            setState(cached.state);
+            setLoading(false);
+          });
           return;
         }
         let working = baseState;
@@ -229,44 +255,51 @@ export function BuildPage() {
           if (!working.exh) {
             result = finish(c, heur);
           } else {
-            setLoading(false);
-            setSnapshot(null);
-            const job = startExhaustive(c, heur, working.budget, {
-              progress: (p) => { if (token === runToken.current) setExhProgress(p); },
-              done: (mods, info) => {
-                if (token !== runToken.current) return;
-                const res = finish(c, mods, info);
-                const snap: BuildSnapshot = { state: working, result: res, loadMs: performance.now() - start };
-                if (!info.cancelled) remember(baseKey, snap);
-                exhRef.current = null;
-                setExhProgress(null);
-                setLoading(false);
-                setSnapshot(snap);
-                if (working !== baseState) setState(working);
-              },
+            completeRun(() => {
+              setLoading(false);
+              setSnapshot(null);
+              const job = startExhaustive(c, heur, working.budget, {
+                progress: (p) => { if (token === runToken.current) setExhProgress(p); },
+                done: (mods, info) => {
+                  if (token !== runToken.current) return;
+                  const res = finish(c, mods, info);
+                  const snap: BuildSnapshot = { state: working, result: res, loadMs: performance.now() - start };
+                  if (!info.cancelled) remember(baseKey, snap);
+                  exhRef.current = null;
+                  setExhProgress(null);
+                  setLoading(false);
+                  setSnapshot(snap);
+                  if (working !== baseState) setState(working);
+                },
+              });
+              exhRef.current = job;
+              setExhProgress({ tested: 0, fraction: 0, elapsed: 0, eta: null, pool: c.lib.length, lib: c.lib.length, r: Math.min(8 - c.fixed.length, c.lib.length), upper: job.upper });
+              job.start();
             });
-            exhRef.current = job;
-            setExhProgress({ tested: 0, fraction: 0, elapsed: 0, eta: null, pool: c.lib.length, lib: c.lib.length, r: Math.min(8 - c.fixed.length, c.lib.length), upper: job.upper });
-            job.start();
             return;
           }
         }
         const snap: BuildSnapshot = { state: working, result: result!, loadMs: performance.now() - start };
-        remember(baseKey, snap);
-        setSnapshot(snap);
-        setLoading(false);
-        if (working !== baseState) setState(working);
+        completeRun(() => {
+          remember(baseKey, snap);
+          setSnapshot(snap);
+          setLoading(false);
+          if (working !== baseState) setState(working);
+        });
       } catch (err) {
         if (token !== runToken.current) return;
-        setLoading(false);
-        setSnapshot(null);
-        setError(err instanceof Error ? err.message : String(err));
+        completeRun(() => {
+          setLoading(false);
+          setSnapshot(null);
+          setError(err instanceof Error ? err.message : String(err));
+        });
       }
     }, 30);
   }
 
   function cancelBuild() {
     runToken.current++;
+    clearFinishTimer();
     cancelJob();
     setLoading(false);
     setExhProgress(null);
@@ -568,8 +601,16 @@ export function BuildPage() {
         ) : null}
       </div>
 
-      <button type="button" id="simBtn" className={`sim-float${pending ? ' pending' : ''}`} title="Calculate build" disabled={loading} onClick={() => runBuild(stateRef.current)}>
-        Simular
+      <button
+        type="button"
+        id="simBtn"
+        className={`sim-float${loading ? ' sim-loading' : pending ? ' pending' : ''}`}
+        title={loading ? 'Calculating build' : 'Calculate build'}
+        disabled={loading}
+        aria-busy={loading}
+        onClick={() => runBuild(stateRef.current)}
+      >
+        {loading ? 'Cargando...' : 'Simular'}
       </button>
     </div>
   );

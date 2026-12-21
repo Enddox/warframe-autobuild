@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260159';
+export const APP_VERSION = '2112260214';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260214',
+    date: '21 Dec 2026 · 02:14',
+    title: 'Simular button loading feedback',
+    summary: 'The Simular button now shows when it is working instead of just turning grey.',
+    changes: [
+      'Pressing Simular now changes the button label to Cargando... and disables it while the build is being calculated.',
+      'The loading message stays visible for a moment even when the calculation is instant, so it does not just flash.',
+      'When the result is ready, the button returns to its normal colour and says Simular again.',
+    ],
+  },
   {
     version: '2112260159',
     date: '21 Dec 2026 · 01:59',

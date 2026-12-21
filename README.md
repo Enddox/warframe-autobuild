@@ -115,7 +115,7 @@ El detalle de reglas, fórmulas, decisiones y limitaciones del modelo está en [
 - Incarnon Genesis modelado para Strun Wraith (EVO2–EVO4).
 - Simulación visual con `fightSim`, gráfica de daño, tiempos de muerte, stats durante la simulación y ranking de estados.
 - “Mods you don't own” persistido en `localStorage`.
-- El botón flotante **Simular** mantiene el flujo manual: los cambios (incluido cambiar el modo de ataque) marcan la build como pendiente y no calculan nada hasta que pulsas el botón.
+- El botón flotante **Simular** mantiene el flujo manual: los cambios (incluido cambiar el modo de ataque) marcan la build como pendiente y no calculan nada hasta que pulsas el botón. Mientras calcula muestra `Cargando...` (con un mínimo visible de 400 ms) y al terminar vuelve a su color normal y a `Simular`.
 
 ## Versionado
 
