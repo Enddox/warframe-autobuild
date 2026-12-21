@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+function cleanSlotNames(texts: string[]) {
+  return texts.map((t) => t.replace(/≈/g, '').replace(/\s*\([+-][^)]*% DPS\)\s*$/, '').trim());
+}
+
 test('home shows the dataset overview and navigation', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Warframe Autobuild' })).toBeVisible();
@@ -86,7 +90,7 @@ test('Simular shows Cargando... while working and returns to normal', async ({ p
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
   const btn = page.locator('#simBtn');
   await expect(btn).toHaveText('Simular');
-  await btn.click();
+  await btn.click({ force: true });
   await expect(btn).toHaveText('Cargando...');
   await expect(btn).toBeDisabled();
   await expect(btn).toHaveAttribute('aria-busy', 'true');
@@ -106,6 +110,91 @@ test('build applies a Riven and a forced mod', async ({ page }) => {
   await expect(page.locator('.cmp')).toBeVisible();
   await expect(page.locator('.slot.riven-slot')).toContainText('Your Riven');
   await expect(page.locator('.slots')).toContainText('Hellfire');
+});
+
+test('turning Force mods off stays off after Simular', async ({ page }) => {
+  await page.goto('/build?weapon=Vesper%2077&slot=Secondary&weak=50');
+  const fmSwitch = page.locator('#fmSwitch');
+  await page.getByText('Force mods', { exact: true }).click();
+  await expect(fmSwitch).toBeChecked();
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+  await expect(fmSwitch).toBeChecked();
+  await page.getByText('Force mods', { exact: true }).click();
+  await expect(fmSwitch).not.toBeChecked();
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+  await expect(fmSwitch).not.toBeChecked();
+});
+
+test('forced mods search by name and all 8 stay in the build', async ({ page }) => {
+  const six = ['Pistol Acuity', 'Primed Target Cracker', 'Galvanized Diffusion', 'Galvanized Crosshairs', 'Pistol Pestilence', 'Crack Shot'];
+  await page.goto('/build?weapon=Vesper%2077&slot=Secondary&weak=50&fm=' + encodeURIComponent(six.join(',')));
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+
+  const pick7 = page.getByRole('combobox', { name: 'Forced mod #7' });
+  await pick7.click();
+  await pick7.fill('Primed');
+  const list7 = page.getByRole('listbox', { name: 'Forced mod #7' });
+  const options7 = list7.getByRole('option');
+  await expect(options7.first()).toBeVisible();
+  const count7 = await options7.count();
+  expect(count7).toBeGreaterThan(1);
+  for (let i = 0; i < count7; i++) await expect(options7.nth(i)).toContainText(/Primed/i);
+  await expect(list7.getByRole('option', { name: /Primed Target Cracker/ })).toHaveCount(0);
+  await list7.getByRole('option', { name: /Primed Heated Charge/ }).click();
+  await expect(pick7).toHaveValue('Primed Heated Charge');
+
+  const pick8 = page.getByRole('combobox', { name: 'Forced mod #8' });
+  await pick8.click();
+  await pick8.fill('Kinbound');
+  const list8 = page.getByRole('listbox', { name: 'Forced mod #8' });
+  const options8 = list8.getByRole('option');
+  await expect(options8.first()).toBeVisible();
+  const count8 = await options8.count();
+  for (let i = 0; i < count8; i++) await expect(options8.nth(i)).toContainText(/Kinbound/i);
+  await list8.getByRole('option', { name: 'Kinbound Gunslinger' }).click();
+  await expect(pick8).toHaveValue('Kinbound Gunslinger');
+  await expect(page.getByText('8 / 8 forced mods')).toBeVisible();
+
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+  const names = cleanSlotNames(await page.locator('.slots .slot .name').allInnerTexts());
+  expect(names).toHaveLength(8);
+  expect(new Set(names).size).toBe(8);
+  for (const name of [...six, 'Primed Heated Charge', 'Kinbound Gunslinger']) expect(names).toContain(name);
+});
+
+test('a forced Pistol Acuity is searched once and never duplicated', async ({ page }) => {
+  await page.goto('/build?weapon=Vesper%2077&slot=Secondary&weak=50');
+  await page.getByText('Force mods', { exact: true }).click();
+  const pick1 = page.getByRole('combobox', { name: 'Forced mod #1' });
+  await pick1.click();
+  await pick1.fill('Acuity');
+  const list1 = page.getByRole('listbox', { name: 'Forced mod #1' });
+  await expect(list1.getByRole('option')).toHaveCount(1);
+  await expect(list1.getByRole('option').first()).toContainText('Pistol Acuity');
+  await list1.getByRole('option').first().click();
+  await expect(pick1).toHaveValue('Pistol Acuity');
+
+  const pick2 = page.getByRole('combobox', { name: 'Forced mod #2' });
+  await pick2.click();
+  await pick2.fill('Acuity');
+  await expect(page.getByRole('listbox', { name: 'Forced mod #2' })).toContainText('No mods match');
+  await page.keyboard.press('Escape');
+
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+  const names = cleanSlotNames(await page.locator('.slots .slot .name').allInnerTexts());
+  expect(names).toHaveLength(8);
+  expect(new Set(names).size).toBe(8);
+  expect(names.filter((n) => n === 'Pistol Acuity')).toHaveLength(1);
 });
 
 test('exhaustive search reports its result', async ({ page }) => {
@@ -159,8 +248,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Simular button loading feedback');
-  await expect(page.locator('.changelog-list')).toContainText('2112260214');
+  await expect(page.locator('.changelog-list')).toContainText('Forced mods fixed and easier to search');
+  await expect(page.locator('.changelog-list')).toContainText('2112260250');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

@@ -3,7 +3,7 @@ import * as S from '../../engines/sim';
 import * as F from '../../engines/fight';
 import { byKey } from '../catalog';
 import { MODS_DATA } from '../../data';
-import { applicable, applyIncarnon, context, currentArcane, currentEnemy, finish, forcedModOptions, optimize, setSummary } from './model';
+import { applicable, applyIncarnon, cacheKey, context, currentArcane, currentEnemy, finish, forcedModOptions, optimize, setSummary, SLOT_COUNT } from './model';
 import { parseBuildState } from './state';
 
 function strun() {
@@ -189,5 +189,85 @@ describe('Vesper 77 laser sight and Leaded Gas', () => {
     const R = finish(ctx, chosen);
     expect(R.built.cfg.A.Gas).toBeCloseTo(540, 9);
     expect(R.built.cfg.bonus.Gas).toBeCloseTo(3, 12);
+  });
+});
+
+describe('Forced mods', () => {
+  const vesper = () => byKey.get('Secondary|Vesper 77')!;
+  const stateFor = (params: string) => parseBuildState(new URLSearchParams('weapon=Vesper%2077&slot=Secondary&weak=50' + params));
+  const fullBuild = ['Pistol Acuity', 'Primed Target Cracker', 'Galvanized Diffusion', 'Galvanized Crosshairs', 'Pistol Pestilence', 'Crack Shot', 'Primed Heated Charge', 'Kinbound Gunslinger'];
+
+  it('includes forced mods and exilus in the cache key', () => {
+    const none = stateFor('');
+    const forced = stateFor('&fm=Pistol%20Acuity');
+    const exilus = stateFor('&exilus=Steady%20Hands');
+    expect(cacheKey(forced)).not.toBe(cacheKey(none));
+    expect(cacheKey(exilus)).not.toBe(cacheKey(none));
+    expect(cacheKey(forced)).not.toBe(cacheKey(exilus));
+  });
+
+  it('never lets the autobuild pick a forced mod a second time', () => {
+    const w = vesper();
+    const state = stateFor('&fm=Pistol%20Acuity');
+    const ctx = context(w, state.idx, state);
+    expect(ctx.fixed.map((m) => m.name)).toEqual(['Pistol Acuity']);
+    expect(ctx.lib.some((m) => m.name === 'Pistol Acuity')).toBe(false);
+    const chosen = optimize(ctx, ctx.lib, {});
+    expect(chosen).toHaveLength(SLOT_COUNT);
+    expect(chosen.filter((m) => m.name === 'Pistol Acuity')).toHaveLength(1);
+    const R = finish(ctx, chosen);
+    expect(R.chosen.filter((m) => m.name === 'Pistol Acuity')).toHaveLength(1);
+    expect(R.chosen).toHaveLength(SLOT_COUNT);
+  });
+
+  it('keeps all 8 forced mods and adds no free picks when every slot is forced', () => {
+    const w = vesper();
+    const state = stateFor('&fm=' + encodeURIComponent(fullBuild.join(',')));
+    const ctx = context(w, state.idx, state);
+    expect(ctx.fixed.map((m) => m.name)).toEqual(fullBuild);
+    expect(ctx.lib.some((m) => fullBuild.includes(m.name))).toBe(false);
+    const chosen = optimize(ctx, ctx.lib, {});
+    expect(chosen.map((m) => m.name)).toEqual(fullBuild);
+    const R = finish(ctx, chosen);
+    const finalNames = R.chosen.map((m) => m.name);
+    expect(finalNames).toHaveLength(SLOT_COUNT);
+    expect(new Set(finalNames).size).toBe(SLOT_COUNT);
+    for (const name of fullBuild) expect(finalNames).toContain(name);
+  });
+
+  it('fills only the last slot when seven mods are forced', () => {
+    const w = vesper();
+    const seven = fullBuild.slice(0, 7);
+    const state = stateFor('&fm=' + encodeURIComponent(seven.join(',')));
+    const ctx = context(w, state.idx, state);
+    const chosen = optimize(ctx, ctx.lib, {});
+    const names = chosen.map((m) => m.name);
+    expect(chosen).toHaveLength(SLOT_COUNT);
+    expect(new Set(names).size).toBe(SLOT_COUNT);
+    for (const name of seven) expect(names).toContain(name);
+    const R = finish(ctx, chosen);
+    expect(R.chosen).toHaveLength(SLOT_COUNT);
+    expect(new Set(R.chosen.map((m) => m.name)).size).toBe(SLOT_COUNT);
+    for (const name of seven) expect(R.chosen.some((m) => m.name === name)).toBe(true);
+  });
+
+  it('deduplicates forced mods from old URLs and keeps slot positions', () => {
+    const dup = parseBuildState(new URLSearchParams('weapon=Vesper%2077&slot=Secondary&fm=Pistol%20Acuity,Pistol%20Acuity'));
+    expect(dup.forcedMods).toEqual(['Pistol Acuity']);
+    const gap = parseBuildState(new URLSearchParams('weapon=Vesper%2077&slot=Secondary&fm=,,Leaded%20Gas'));
+    expect(gap.forcedMods[2]).toBe('Leaded Gas');
+    expect(gap.forcedMods.filter(Boolean)).toEqual(['Leaded Gas']);
+  });
+
+  it('caps forced mods to 7 when a Riven already takes one slot', () => {
+    const w = vesper();
+    const state = stateFor('&rv=1&rvdmg=100&fm=' + encodeURIComponent(fullBuild.join(',')));
+    expect(state.forcedMods).toHaveLength(SLOT_COUNT - 1);
+    const ctx = context(w, state.idx, state);
+    expect(ctx.fixed).toHaveLength(SLOT_COUNT);
+    expect(ctx.fixed[0].name).toBe('Your Riven');
+    expect(ctx.fixed.slice(1).map((m) => m.name)).toEqual(fullBuild.slice(0, 7));
+    expect(ctx.lib.some((m) => fullBuild.slice(0, 7).includes(m.name))).toBe(false);
+    expect(ctx.lib.some((m) => m.name === fullBuild[7])).toBe(true);
   });
 });

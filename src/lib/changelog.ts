@@ -7,9 +7,21 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260214';
+export const APP_VERSION = '2112260250';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260250',
+    date: '21 Dec 2026 · 02:50',
+    title: 'Forced mods fixed and easier to search',
+    summary: 'Forced mods no longer vanish or duplicate, and each slot now has a search box.',
+    changes: [
+      'Turning Force mods off and pressing Simular no longer turns it back on, and changing your setup no longer brings back an old forced-mod list.',
+      'All 8 forced mods stay in the build. With a Riven active, 7 forced mods fit because the Riven takes one of the 8 slots. The autobuild no longer adds extra mods or hides slots when every slot is forced.',
+      'The autobuild can no longer pick a forced mod a second time, and the same mod cannot be chosen in two forced slots.',
+      'Each forced-mod slot is now a search box. Type part of a name like Primed or Acuity to filter the list; click an option or use the arrow keys and Enter. The clear button empties the slot.',
+    ],
+  },
   {
     version: '2112260214',
     date: '21 Dec 2026 · 02:14',

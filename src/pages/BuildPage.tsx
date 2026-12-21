@@ -3,9 +3,10 @@ import { useLocation } from 'react-router-dom';
 import { ENEMIES_DATA, INCARNON_DATA } from '../data';
 import type { EvolutionPerk } from '../types/warframe';
 import { BuildResultView, type BuildSnapshot } from '../components/build/BuildResultView';
+import { ModSelect } from '../components/ModSelect';
 import { Switch } from '../components/Switch';
 import { WeaponSearch } from '../components/WeaponSearch';
-import { arcaneOptions, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModOptions, GOALS, optimize, rvNum, RV_FIELDS, saveDisabled, startExhaustive } from '../lib/build/model';
+import { arcaneOptions, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModOptions, GOALS, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
 import { buildParams, parseBuildState, setWeapon } from '../lib/build/state';
 import type { BuildResult, BuildState, ExhaustiveHandle, ExhaustiveProgress, Goal, BudgetKey } from '../lib/build/types';
 import { fmt } from '../lib/format';
@@ -321,7 +322,12 @@ export function BuildPage() {
   }
 
   function updateRv(patch: Partial<BuildState['rv']>) {
-    setState((prev) => ({ ...prev, rv: { ...prev.rv, ...patch } }));
+    setState((prev) => {
+      const rv = { ...prev.rv, ...patch };
+      const forcedMods = rv.on ? prev.forcedMods.slice(0, SLOT_COUNT - 1) : prev.forcedMods.slice();
+      while (forcedMods.length && !forcedMods[forcedMods.length - 1]) forcedMods.pop();
+      return { ...prev, rv, forcedMods };
+    });
     setPending(true);
   }
 
@@ -373,9 +379,13 @@ export function BuildPage() {
   function setForced(index: number, name: string) {
     setState((prev) => {
       const next = prev.forcedMods.slice();
+      if (name) {
+        for (let i = 0; i < next.length; i++) if (i !== index && next[i] === name) next[i] = '';
+      }
       next[index] = name;
       while (next.length && !next[next.length - 1]) next.pop();
-      return { ...prev, forcedMods: next.slice(0, 8) };
+      const max = prev.rv.on ? SLOT_COUNT - 1 : SLOT_COUNT;
+      return { ...prev, forcedMods: next.slice(0, max) };
     });
     setPending(true);
   }
@@ -387,6 +397,8 @@ export function BuildPage() {
   const goalHint = GOALS[state.goal].hint;
   const forcedOpts = state.w ? forcedModOptions(state.w) : [];
   const fmOn = state.forcedMods.length > 0;
+  const maxForced = state.rv.on ? SLOT_COUNT - 1 : SLOT_COUNT;
+  const forcedPicked = new Set(state.forcedMods.filter(Boolean));
   const rvEmpty = state.rv.on && !RV_FIELDS.some(([key]) => state.rv.stats[key] !== '' && rvNum(state.rv, key) !== 0);
   const loadingElapsed = loading ? Math.max(0, (clock - loadingSince.current) / 1000) : 0;
   const suggestions = ['Kuva Nukor', 'Lex Prime', 'Soma Prime', 'Braton', 'Skana Prime', 'Tigris Prime']
@@ -529,21 +541,30 @@ export function BuildPage() {
           <span className="label" id="flabel">6 · Forced mods (optional)</span>
           <div className="scenario">
             <Switch id="fmSwitch" checked={fmOn} onChange={(v) => update({ forcedMods: v ? (state.forcedMods.length ? state.forcedMods : (forcedOpts.length ? [forcedOpts[0]] : [])) : [] })}>Force mods</Switch>
-            <span className="muted" style={{ marginLeft: 8, fontSize: '.85rem' }}>Pick 1–8 mods from this weapon’s list; the autobuild includes them and picks the rest, choosing slot order.</span>
+            <span className="muted" style={{ marginLeft: 8, fontSize: '.85rem' }}>Pick 1–{maxForced} mods from this weapon’s list; the autobuild includes them and picks the rest, choosing slot order. Each box searches by name (try “Primed” or “Acuity”).</span>
           </div>
           <div hidden={!fmOn}>
             <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
-              {Array.from({ length: 8 }, (_, i) => (
-                <label key={i} className="levelbox">
-                  <span>Forced mod #{i + 1}</span>
-                  <select className="select" value={state.forcedMods[i] || ''} onChange={(ev) => setForced(i, ev.target.value)}>
-                    <option value="">— None —</option>
-                    {forcedOpts.map((name) => <option key={name} value={name}>{name}</option>)}
-                  </select>
-                </label>
-              ))}
+              {Array.from({ length: maxForced }, (_, i) => {
+                const current = state.forcedMods[i] || '';
+                const opts = forcedOpts.filter((name) => name === current || !forcedPicked.has(name));
+                return (
+                  <div key={i} className="levelbox mod-pick">
+                    <span>Forced mod #{i + 1}</span>
+                    <ModSelect
+                      id={`forcedMod${i}`}
+                      label={`Forced mod #${i + 1}`}
+                      value={current}
+                      options={opts}
+                      onChange={(name) => setForced(i, name)}
+                    />
+                  </div>
+                );
+              })}
             </div>
-            <p className="muted" style={{ marginTop: 8, fontSize: '.85rem' }}>{state.forcedMods.filter(Boolean).length} / 8 forced mods</p>
+            <p className="muted" style={{ marginTop: 8, fontSize: '.85rem' }}>
+              {state.forcedMods.filter(Boolean).length} / {maxForced} forced mods{state.rv.on ? ' · Your Riven takes one of the 8 slots.' : ''}
+            </p>
           </div>
         </div>
       </div>

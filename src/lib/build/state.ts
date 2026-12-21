@@ -1,6 +1,6 @@
 import { ENEMIES_DATA } from '../../data';
 import { findFromParams, type Weapon } from '../catalog';
-import { BUDGETS, GOALS, RV_FIELDS, TIMES } from './model';
+import { BUDGETS, GOALS, RV_FIELDS, SLOT_COUNT, TIMES } from './model';
 import type { BudgetKey, BuildState, Goal, RivenState } from './types';
 
 const ED = ENEMIES_DATA;
@@ -14,6 +14,16 @@ function incParam(params: URLSearchParams, i: number) {
   const a = (params.get('inc') || '').split(',');
   const n = parseInt(a[i] || '', 10);
   return isFinite(n) ? n : -1;
+}
+
+function forcedParam(params: URLSearchParams) {
+  const out: string[] = [];
+  (params.get('fm') || '').split(',').slice(0, 8).forEach((raw, i) => {
+    const name = raw.trim();
+    if (name && !out.includes(name)) out[i] = name; // keep slot positions; drop duplicates
+  });
+  while (out.length && !out[out.length - 1]) out.pop();
+  return out;
 }
 
 export function parseBuildState(params: URLSearchParams): BuildState {
@@ -34,6 +44,8 @@ export function parseBuildState(params: URLSearchParams): BuildState {
     rv.stats[key] = v !== null && isFinite(parseFloat(v)) ? String(v) : '';
   });
   const faction = params.get('cf');
+  const forcedMods = forcedParam(params);
+  if (rv.on && forcedMods.length > SLOT_COUNT - 1) forcedMods.length = SLOT_COUNT - 1;
   return {
     w, idx,
     goal: (GOALS[params.get('goal') as Goal] ? params.get('goal') : 'dps') as Goal,
@@ -62,7 +74,7 @@ export function parseBuildState(params: URLSearchParams): BuildState {
       base: intParam(params, 'cb', legacy ? legacy.baseLevel : 8, 1, 9999),
     },
     rv,
-    forcedMods: (params.get('fm') || '').split(',').filter(Boolean).slice(0, 8),
+    forcedMods,
   };
 }
 

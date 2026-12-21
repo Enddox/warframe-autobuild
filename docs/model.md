@@ -233,6 +233,8 @@ Escenario ajustable en la página: facción, estadísticas base, nivel y Eximus 
 
 Familia de mods según el arma: melee → `melee`; secundaria → `pistol`; primaria con clase Shotgun → `shotgun`; el resto → `rifle`. Las armas de clase "Exalted Weapon" no se pueden modear.
 
+- **Mods forzados:** hasta 8 (7 con Riven activo) en `state.forcedMods`; el autobuild los coloca como `fixed` y nunca los vuelve a elegir de `lib`. `optimize` no puede superar `SLOT_COUNT` (subconjuntos limitados por `slotsFree`). `cacheKey` incluye Riven, `forcedMods`, `exilus`, arcanos, escenario, armas y mods desactivados. La UI usa `ModSelect` (búsqueda por nombre, navegación con flechas/Enter, Escape y botón ×).
+
 ### Update 45: Tau (implementado)
 
 - **Tipos nuevos:** `Tau`, `Bind`, `Marrow`, `Rend` están en `TYPES` y `DamageType` (al final, para no alterar el reparto de estados de builds antiguas). `Tau` es daño físico especial: los mods Tau (`elem` con `element:'Tau'`) suman al daño base como un elemental.

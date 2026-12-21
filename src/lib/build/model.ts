@@ -145,7 +145,8 @@ export function without(cfg: any, type: string) {
  *  3. The best candidates are polished with swap moves over the whole library. */
 export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { thorough?: boolean } = {}): Mod[] {
   if (!env.T) env.T = ctx.T || 60;
-  const fixed = ctx.fixed || [], slotsFree = SLOT_COUNT - fixed.length, maxEl = MAX_ELEMENTS - elemCount(fixed);
+  const fixed = ctx.fixed || [], slotsFree = Math.max(0, SLOT_COUNT - fixed.length), maxEl = Math.max(0, MAX_ELEMENTS - elemCount(fixed));
+  const maxFreeEl = Math.min(maxEl, slotsFree);
   const base = ctx.base, goal = ctx.goal;
   function score(mods: Mod[]) { return F.evaluateBuild(base, fixed.concat(mods), ctx.enemy, env, goal, ctx.opts).score; }
   function scoreCoarse(mods: Mod[]) { return F.evaluateBuild(base, fixed.concat(mods), ctx.enemy, { T: ctx.T || 60, coarse: true }, goal, ctx.opts).score; }
@@ -194,7 +195,7 @@ export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { 
   const subsets: Mod[][] = [];
   (function rec(start: number, cur: Mod[]) {
     subsets.push(cur.slice());
-    if (cur.length >= maxEl) return;
+    if (cur.length >= maxFreeEl) return;
     for (let j = start; j < elems.length; j++) {
       if (conflicts(elems[j], cur)) continue;
       cur.push(elems[j]); rec(j + 1, cur); cur.pop();
@@ -294,12 +295,17 @@ export function context(w: Weapon, idx: number, state: BuildState): BuildContext
   const m = calc(e, w.slot);
   const base = S.prepare(e as unknown as Record<string, unknown>, m, w.slot);
   const fam = familyFor(w), modelled = LIB[fam].mods.filter((x) => x.modeled !== false);
-  const lib = modelled.filter((x) => !disabled.has(x.name) && applicable(x, e) && (state.cond || !x.conditional) && (!x.requiresWeakPoint || state.weak > 0));
   const riven = rivenMod(state.rv);
-  const forced = state.forcedMods.filter(Boolean).map((name) => lib.find((x) => x.name === name) || null).filter((x): x is Mod => !!x);
+  const eligible = modelled.filter((x) => !disabled.has(x.name) && applicable(x, e) && (state.cond || !x.conditional) && (!x.requiresWeakPoint || state.weak > 0));
+  const maxForced = Math.max(0, SLOT_COUNT - (riven ? 1 : 0));
+  const forcedNames = Array.from(new Set(state.forcedMods.filter(Boolean))).slice(0, maxForced);
+  const forced = forcedNames.map((name) => eligible.find((x) => x.name === name) || null).filter((x): x is Mod => !!x);
+  const fixed = (riven ? [riven] : []).concat(forced);
+  const fixedNames = new Set(fixed.map((x) => x.name));
+  const lib = eligible.filter((x) => !fixedNames.has(x.name));
   const passive = state.cond ? WEAPON_PASSIVES[w.name] || null : null;
   const opts: BuildOpts = { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w, state.arc), passive };
-  return { w, e, m, base, fam, modelled, lib, fixed: (riven ? [riven] : []).concat(forced), opts, enemy: currentEnemy(state), goal: state.goal, T: state.T || 60 };
+  return { w, e, m, base, fam, modelled, lib, fixed, opts, enemy: currentEnemy(state), goal: state.goal, T: state.T || 60 };
 }
 
 export function finish(ctx: BuildContext, chosen: Mod[], exh: ExhaustiveInfo | null = null): BuildResult {
@@ -439,8 +445,8 @@ export function startExhaustive(ctx: BuildContext, heurAll: Mod[], budget: Budge
 export function rivenKey(state: BuildState) { return state.rv.on ? JSON.stringify([state.rv.el, state.rv.fac, state.rv.stats]) : ''; }
 export function cacheKey(state: BuildState) {
   const c = state.custom;
-  return [rivenKey(state), state.w ? state.w.key : '', state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','),
-    [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
+  return [rivenKey(state), state.w ? state.w.key : '', state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','), state.exilus,
+    state.forcedMods.join(','), [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
 }
 
 export function fxText(m: Mod, melee = false) {
