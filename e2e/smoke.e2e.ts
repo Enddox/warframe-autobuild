@@ -129,6 +129,22 @@ test('turning Force mods off stays off after Simular', async ({ page }) => {
   await expect(fmSwitch).not.toBeChecked();
 });
 
+test('Kinbound set shows its enhanced values on both mods', async ({ page }) => {
+  await page.goto('/build?weapon=Vesper%2077&slot=Secondary&weak=50&fm=' + encodeURIComponent('Kinbound Hornet Strike,Kinbound Gunslinger'));
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+  const slots = page.locator('.slots');
+  const hs = slots.locator('.slot').filter({ hasText: 'Kinbound Hornet Strike' });
+  const gs = slots.locator('.slot').filter({ hasText: 'Kinbound Gunslinger' });
+  await expect(hs).toContainText('+275% damage');
+  await expect(hs).toContainText('×1.70 damage to Sentient');
+  await expect(gs).toContainText('+165% fire rate');
+  await expect(gs).toContainText('×1.70 damage to Sentient');
+  await expect(page.locator('.panel').filter({ hasText: 'Kinbound set' })).toContainText('2 of 2 pieces');
+  await expect(page.locator('.panel').filter({ hasText: 'Kinbound set' })).toContainText('+275% damage / +165% fire rate');
+});
+
 test('forced mods search by name and all 8 stay in the build', async ({ page }) => {
   const six = ['Pistol Acuity', 'Primed Target Cracker', 'Galvanized Diffusion', 'Galvanized Crosshairs', 'Pistol Pestilence', 'Crack Shot'];
   await page.goto('/build?weapon=Vesper%2077&slot=Secondary&weak=50&fm=' + encodeURIComponent(six.join(',')));
@@ -248,8 +264,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Forced mods fixed and easier to search');
-  await expect(page.locator('.changelog-list')).toContainText('2112260250');
+  await expect(page.locator('.changelog-list')).toContainText('Kinbound set stats shown correctly');
+  await expect(page.locator('.changelog-list')).toContainText('2112260259');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

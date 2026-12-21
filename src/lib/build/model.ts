@@ -449,10 +449,13 @@ export function cacheKey(state: BuildState) {
     state.forcedMods.join(','), [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
 }
 
-export function fxText(m: Mod, melee = false) {
+export function fxText(m: Mod, melee = false, kinboundActive = false) {
   const p: string[] = [];
   const add = (v: unknown, label: string) => { if (v) p.push((Number(v) > 0 ? '+' : '−') + Math.abs(Math.round(Number(v) * 100)) + '% ' + label); };
-  add(m.dmg, 'damage');
+  const kin2 = kinboundActive && m.set === 'Kinbound';
+  const scale = kin2 ? 1.25 : 1;
+  const fdmg = kin2 && m.faction === 'Sentient' ? 0.70 : m.fdmg;
+  add(m.dmg ? Number(m.dmg) * scale : 0, 'damage');
   if (m.elem) {
     const el = m.element ? String(m.element) : 'Elemental';
     p.push((Number(m.elem) > 0 ? '+' : '−') + Math.abs(Math.round(Number(m.elem) * 100)) + '% ' + el + ' damage');
@@ -463,10 +466,10 @@ export function fxText(m: Mod, melee = false) {
   add(m.cc, 'crit chance'); add(m.cd, 'crit damage');
   add(m.sc, 'status chance'); add(m.sdmg || m.statusDamage, 'status damage'); add(m.dur, 'status duration');
   add(m.ms, 'multishot');
-  add(m.fr, melee ? 'attack speed' : 'fire rate');
+  add(m.fr ? Number(m.fr) * scale : 0, melee ? 'attack speed' : 'fire rate');
   add(m.mag, 'magazine'); add(m.rl, 'reload speed');
   add(m.wpd, 'weak point damage'); add(m.wpcc, 'weak point crit chance');
-  if (m.fdmg && m.faction) p.push('×' + (1 + Number(m.fdmg)).toFixed(2) + ' damage to ' + m.faction);
+  if (fdmg && m.faction) p.push('×' + (1 + Number(fdmg)).toFixed(2) + ' damage to ' + m.faction);
   if (m.forceProc) p.push(Math.round(m.forceProc.chance * 100) + '% chance on each ' + (m.forceProc.on === 'crit' ? 'critical hit' : 'hit') + ' to force a ' + m.forceProc.type + ' status');
   if (m.procConvert) p.push(Math.round(m.procConvert.chance * 100) + '% of ' + m.procConvert.from + ' procs also proc ' + m.procConvert.to + (m.procConvert.slowChance ? ' (' + Math.round(m.procConvert.slowChance * 100) + '% below ' + m.procConvert.slowBelow + ' fire rate)' : ''));
   (m.locks || []).forEach((l) => { p.push(l === 'fr' ? 'fire rate locked' : l === 'ms' ? 'multishot locked' : l + ' locked'); });

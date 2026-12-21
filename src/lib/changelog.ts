@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260250';
+export const APP_VERSION = '2112260259';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260259',
+    date: '21 Dec 2026 · 02:59',
+    title: 'Kinbound set stats shown correctly',
+    summary: 'The two Kinbound mods now show the values the set bonus actually gives them.',
+    changes: [
+      'When both Kinbound Hornet Strike and Kinbound Gunslinger are in the build, they now read +275% damage and +165% fire rate, with ×1.70 damage to Sentients on each.',
+      'With only one of them equipped they still show their base +220% damage or +132% fire rate and ×1.33 to Sentients.',
+      'The calculation was already using the 2-piece bonus. Only the effect text under each mod was showing the base values; the mod library now uses the same display.',
+    ],
+  },
   {
     version: '2112260250',
     date: '21 Dec 2026 · 02:50',

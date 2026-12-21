@@ -116,12 +116,13 @@ function EnemyPanel({ result, state }: { result: BuildResult; state: BuildState 
 
 function ModLibrary({ list, result, cond, weak, onToggleOwned }: { list: Mod[]; result: BuildResult; cond: boolean; weak: number; onToggleOwned: (name: string, owned: boolean) => void }) {
   const melee = result.w.slot === 'Melee';
+  const kinboundActive = result.chosen.filter((x) => x.set === 'Kinbound').length >= 2;
   return (
     <table className="lib">
       <thead><tr><th>Mod</th><th>Group</th><th>Max-rank effect</th><th>Source</th><th>Owned</th></tr></thead>
       <tbody>
         {list.map((x) => {
-          const fx = fxText(x, melee);
+          const fx = fxText(x, melee, kinboundActive);
           const own = x.modeled === false ? <span className="muted">—</span>
             : !applicable(x, result.e) ? <span className="muted">Not usable on this weapon</span>
             : (!cond && x.conditional) ? <span className="muted">Conditional mods are off</span>
@@ -176,6 +177,7 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
   const { state: snapState, result: R, loadMs } = snapshot;
   const w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, e = R.enemy;
   const melee = w.slot === 'Melee';
+  const kinboundActive = R.chosen.filter((x) => x.set === 'Kinbound').length >= 2;
 
   const fullRate = (ev.dps || ev.rate) || 0;
 
@@ -216,13 +218,13 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
         {c && c.isRiven ? (
           <>
             <span className="name">Your Riven</span>
-            <span className="fx">{fxText(c, melee) || 'no stats yet'}</span>
+            <span className="fx">{fxText(c, melee, kinboundActive) || 'no stats yet'}</span>
             <span className="muted" style={{ fontSize: '.78rem' }}>Locked in. Turn the Riven off above to remove it.</span>
           </>
         ) : c ? (
           <>
             <span className="name">{c.name}{c.verified ? '' : <span className="muted" title="Value not re-checked against the wiki"> ≈</span>}{p != null ? <span className="muted" style={{ fontSize: '.78rem' }}> ({p >= 0 ? '+' : ''}{ps}% DPS)</span> : null}</span>
-            <span className="fx">{fxText(c, melee)}</span>
+            <span className="fx">{fxText(c, melee, kinboundActive)}</span>
             {disabled.has(c.name)
               ? <button type="button" className="own-btn on" onClick={() => onToggleOwned(c.name, true)}>I have it now</button>
               : <button type="button" className="own-btn" onClick={() => onToggleOwned(c.name, false)}>I don’t have this</button>}

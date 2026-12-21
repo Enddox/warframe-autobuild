@@ -3,7 +3,7 @@ import * as S from '../../engines/sim';
 import * as F from '../../engines/fight';
 import { byKey } from '../catalog';
 import { MODS_DATA } from '../../data';
-import { applicable, applyIncarnon, cacheKey, context, currentArcane, currentEnemy, finish, forcedModOptions, optimize, setSummary, SLOT_COUNT } from './model';
+import { applicable, applyIncarnon, cacheKey, context, currentArcane, currentEnemy, finish, forcedModOptions, fxText, optimize, setSummary, SLOT_COUNT } from './model';
 import { parseBuildState } from './state';
 
 function strun() {
@@ -257,6 +257,14 @@ describe('Forced mods', () => {
     const gap = parseBuildState(new URLSearchParams('weapon=Vesper%2077&slot=Secondary&fm=,,Leaded%20Gas'));
     expect(gap.forcedMods[2]).toBe('Leaded Gas');
     expect(gap.forcedMods.filter(Boolean)).toEqual(['Leaded Gas']);
+  });
+
+  it('shows the enhanced Kinbound values only while both set mods are in the build', () => {
+    const hs = mod('Kinbound Hornet Strike'), gs = mod('Kinbound Gunslinger');
+    expect(fxText(hs)).toBe('+220% damage · ×1.33 damage to Sentient');
+    expect(fxText(gs)).toBe('+132% fire rate · ×1.33 damage to Sentient');
+    expect(fxText(hs, false, true)).toBe('+275% damage · ×1.70 damage to Sentient');
+    expect(fxText(gs, false, true)).toBe('+165% fire rate · ×1.70 damage to Sentient');
   });
 
   it('caps forced mods to 7 when a Riven already takes one slot', () => {
