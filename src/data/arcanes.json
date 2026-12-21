@@ -1,1 +1,338 @@
-{"arcanes":[{"name":"Secondary Merciless","slot":"Secondary","kind":"killStacks","durationS":4,"maxStacks":12,"ranks":[{"damagePerStack":0.3,"reloadSpeed":0.3}],"note":"On kill: +30% damage per stack (up to 12 stacks = +360%). +30% reload speed at max rank.","verified":true,"wiki":"https://wiki.warframe.com/w/Secondary_Merciless"},{"name":"Secondary Enervate","slot":"Secondary","kind":"critStacks","critPerHit":0.1,"ranks":[{"resetBigCrits":6}],"note":"Each hit adds +10% absolute critical chance. Stacks reset after 6 big critical hits.","verified":true,"wiki":"https://wiki.warframe.com/w/Secondary_Enervate"},{"name":"Cascadia Empowered","slot":"Secondary","kind":"flatOnProc","ranks":[{"flatDamage":750}],"note":"Deals 750 flat damage on every status proc, matching the proc's damage type. Not affected by damage mods, crit, or Galvanized Shot stacks; affected by faction mods once.","verified":true,"wiki":"https://wiki.warframe.com/w/Cascadia_Empowered"},{"name":"Cascadia Flare","slot":"Secondary","kind":"flareStacks","durationS":10,"ranks":[{"damagePerStack":0.12,"maxDamage":4.8}],"note":"Each Heat proc adds 1 stack of secondary damage for 10 s, up to 40 stacks (+480% base damage). ALL stacks share one 10 s timer: every Heat proc refreshes it for all stacks; if 10 s pass without a Heat proc, all stacks are lost at once. Estimated from Heat proc rate.","verified":true,"wiki":"https://wiki.warframe.com/w/Cascadia_Flare"},{"name":"Cascadia Overcharge","slot":"Secondary","kind":"conditionalCrit","ranks":[{"bonus":3}],"note":"+300% critical chance while Overshields are active (base crit × 3.0). Counted as always active (Overshields assumed present). Multiplicative with base crit chance.","verified":true,"wiki":"https://wiki.warframe.com/w/Cascadia_Overcharge"},{"name":"Akimbo Slip Shot","slot":"Secondary","kind":"ammoEfficiency","ranks":[{"ammoEfficiency":0.65}],"note":"+65% Ammo Efficiency while sliding or aim gliding with Dual Pistols (rank 5, +15% per rank). Reduces ammo cost per shot: Modified Ammo Cost = Base * (1 - 0.65) = 0.35 per shot. Ammo efficiency stacks additively, hard capped at +75%. Cannot be equipped on Exalted Weapons.","verified":false,"modeled":true,"wiki":"https://wiki.warframe.com/w/Akimbo_Slip_Shot"},{"name":"Melee Scourge","slot":"Melee","kind":"randomStatus","ranks":[{"chance":0.15,"statuses":7}],"note":"On Melee Hit: 15% chance to apply 7 random Status Effects while Combo Count is less than 5x (6x or more stops it). Random statuses are the 13 standard physical/elemental types, excluding Tau, Bind, Marrow and Rend (same pool as Secondary Encumber). Combo count is assumed below 6x. Estimated as extra status procs per hit.","verified":true,"wiki":"https://wiki.warframe.com/w/Melee_Scourge"},{"name":"Shotgun Chipflip","slot":"Shotgun","kind":"chipflip","ranks":[{"pellets":3,"critChance":1.5,"critDamage":1.5,"durationS":5}],"note":"Hotfix 45.0.4 rework: Weak Point hits with 3 pellets: +150% Critical Chance for 5 s. Non-Weak Point hits with 3 pellets: +150% Critical Hit Damage for 5 s. Both are additive with crit mods, affect all outgoing damage and can be active together. Modeled as average uptime from pellets per shot, fire rate and the Weak point hits setting.","verified":true,"wiki":"https://wiki.warframe.com/w/Shotgun_Chipflip"},{"name":"Secondary Dauntless","slot":"Secondary","kind":"unmodeled","modeled":false,"ranks":[{"overguard":18,"baseDamage":36}],"note":"Consume 18 Overguard per hit to increase weapon base damage by 200% of the consumed Overguard (+36 at rank 5). Not modeled: the player Overguard pool and its consumption are not simulated.","verified":true,"wiki":"https://wiki.warframe.com/w/Secondary_Dauntless"},{"name":"Primary Darkshot","slot":"Primary","kind":"unmodeled","modeled":false,"ranks":[{"critChance":3,"durationS":24}],"note":"On Player Invisible upon damaging Overguard: +300% Critical Chance for 24 s. Not modeled: requires player invisibility and enemy Overguard.","verified":true,"wiki":"https://wiki.warframe.com/w/Primary_Darkshot"},{"name":"Secondary Targe","slot":"Secondary","kind":"unmodeled","modeled":false,"ranks":[{"shieldRestore":0.48,"durationS":3}],"note":"On Shield Break: for 3 s, Weak Point kills restore +48% of max Shields. Not modeled: defensive effect with no effect on time to kill.","verified":true,"wiki":"https://wiki.warframe.com/w/Secondary_Targe"}]}
+{
+  "arcanes": [
+    {
+      "name": "Secondary Merciless",
+      "slot": "Secondary",
+      "kind": "killStacks",
+      "durationS": 4,
+      "maxStacks": 12,
+      "ranks": [
+        {
+          "damagePerStack": 0.3,
+          "reloadSpeed": 0.3
+        }
+      ],
+      "note": "On kill: +30% damage per stack (up to 12 stacks = +360%), stacks last 4 s and decay one at a time. Rank 5 passive: +30% reload speed. Damage is additive with damage mods like Hornet Strike.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Merciless"
+    },
+    {
+      "name": "Secondary Enervate",
+      "slot": "Secondary",
+      "kind": "critStacks",
+      "critPerHit": 0.1,
+      "ranks": [
+        {
+          "resetBigCrits": 6
+        }
+      ],
+      "note": "Each hit adds +10% flat critical chance; stacks reset after 6 Big Critical Hits (orange or red crits) at rank 5.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Enervate"
+    },
+    {
+      "name": "Cascadia Empowered",
+      "slot": "Secondary",
+      "kind": "flatOnProc",
+      "ranks": [
+        {
+          "flatDamage": 750
+        }
+      ],
+      "note": "Deals +750 extra damage on every status effect, matching the proc's damage type. Not affected by damage, element, physical, Galvanized Shot, Synth Charge or critical mods/bonuses; affected by faction damage once and by enemy damage reduction.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Cascadia_Empowered"
+    },
+    {
+      "name": "Cascadia Flare",
+      "slot": "Secondary",
+      "kind": "flareStacks",
+      "durationS": 10,
+      "ranks": [
+        {
+          "damagePerStack": 0.12,
+          "maxDamage": 4.8
+        }
+      ],
+      "note": "Each Heat proc adds 1 stack of secondary damage for 10 s, up to 40 stacks (+480% base damage at rank 5); at most one stack per shot. All stacks share one 10 s timer: any Heat proc refreshes them, and if 10 s pass without a Heat proc they are all lost at once. Expected stacks use a capped Poisson shared-timer model with the per-shot trigger chance.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Cascadia_Flare"
+    },
+    {
+      "name": "Cascadia Overcharge",
+      "slot": "Secondary",
+      "kind": "conditionalCrit",
+      "ranks": [
+        {
+          "bonus": 3
+        }
+      ],
+      "note": "+300% critical chance while Overshields are active (rank 5). Counted as always active (Overshields assumed present). Additive with critical chance mods like Pistol Gambit: base crit x (1 + crit mods + 3.0).",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Cascadia_Overcharge"
+    },
+    {
+      "name": "Cascadia Accuracy",
+      "slot": "Secondary",
+      "kind": "weakCrit",
+      "durationS": 4,
+      "ranks": [
+        {
+          "critChance": 3
+        }
+      ],
+      "note": "Roll: +300% critical chance on Weak Point hits for 4 s (rank 5). Counted as active. Additive with critical chance mods like Pistol Gambit and with Pistol Acuity; applies only to Weak Point hits.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Cascadia_Accuracy"
+    },
+    {
+      "name": "Akimbo Slip Shot",
+      "slot": "Secondary",
+      "kind": "ammoEfficiency",
+      "requiresDual": true,
+      "ranks": [
+        {
+          "ammoEfficiency": 0.65
+        }
+      ],
+      "note": "While sliding or aim gliding: +65% Ammo Efficiency at rank 5 (15% at rank 0, +10% per rank). Only Dual Pistols, Dual Shotguns and (Prisma) Dual Decurions; cannot be equipped on Exalted Weapons. Reduces ammo cost per shot to Base x (1 - 0.65) = 0.35; additive cap +75%.",
+      "verified": true,
+      "modeled": true,
+      "wiki": "https://wiki.warframe.com/w/Akimbo_Slip_Shot"
+    },
+    {
+      "name": "Secondary Encumber",
+      "slot": "Secondary",
+      "kind": "encumber",
+      "ranks": [
+        {
+          "chance": 0.24
+        }
+      ],
+      "note": "On a status effect from this secondary: 24% chance to apply one additional random status effect (rank 5). The random proc is uniform over the 13 standard status types (Impact, Puncture, Slash, Heat, Cold, Electricity, Toxin, Blast, Corrosive, Magnetic, Viral, Gas, Radiation) and is limited to one per shot/instant. Chance per shot = 1 - (1 - 0.24 x min(status chance, 1))^pellets.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Encumber"
+    },
+    {
+      "name": "Conjunction Voltage",
+      "slot": "Secondary",
+      "kind": "conjVoltage",
+      "durationS": 12,
+      "maxStacks": 40,
+      "ranks": [
+        {
+          "reloadSpeedPerStack": 0.015,
+          "multishotPerStack": 0.03
+        }
+      ],
+      "note": "Each Electricity proc adds 1 stack for 12 s: +1.5% reload speed and +3% multishot per stack at rank 5, up to 40 stacks (+60% reload speed, +120% multishot). All stacks share one 12 s timer and are removed all at once. Expected stacks use a capped Poisson shared-timer model.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Conjunction_Voltage"
+    },
+    {
+      "name": "Secondary Shiver",
+      "slot": "Secondary",
+      "kind": "shiver",
+      "ranks": [
+        {
+          "damagePerStack": 0.45
+        }
+      ],
+      "note": "+45% damage per active Cold status stack on the target at rank 5 (up to +450% at 10 stacks). Additive with damage mods like Hornet Strike on most weapons; uses expected active Cold stacks from Cold procs. Special multiplicative cases and radial damage are not modeled.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Shiver"
+    },
+    {
+      "name": "Secondary Deadhead",
+      "slot": "Secondary",
+      "kind": "killStacks",
+      "durationS": 24,
+      "maxStacks": 3,
+      "weakPointOnly": true,
+      "headshotBonus": 0.3,
+      "recoil": -0.5,
+      "ranks": [
+        {
+          "damagePerStack": 1.2
+        }
+      ],
+      "note": "On Weak Point kill: +120% damage per stack, up to 3 stacks (+360%), 24 s and decay one at a time (rank 5). Rank 5 passive: +30% headshot multiplier (additive with other headshot multiplier bonuses) and -50% recoil (recoil not modeled). Damage is additive with damage mods like Hornet Strike. Weak Point kills use the Weak point hits setting.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Deadhead"
+    },
+    {
+      "name": "Secondary Dexterity",
+      "slot": "Secondary",
+      "kind": "utility",
+      "durationS": 20,
+      "maxStacks": 6,
+      "ranks": [
+        {
+          "damagePerStack": 0.6,
+          "comboDuration": 7.5
+        }
+      ],
+      "note": "On melee kill: +60% secondary damage per stack, up to 6 stacks (+360%), 20 s and decay one at a time; rank 5 passive +7.5 s melee combo duration. This calculator fires only the secondary weapon, so melee kills do not occur and the damage stacks stay at 0 here; combo duration has no single-target effect.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Dexterity"
+    },
+    {
+      "name": "Secondary Outburst",
+      "slot": "Secondary",
+      "kind": "outburst",
+      "durationS": 30,
+      "ranks": [
+        {
+          "critChancePerCombo": 0.2,
+          "critDamagePerCombo": 0.2,
+          "combo": 12
+        }
+      ],
+      "note": "On swapping to this secondary with melee combo: consume all combo to gain +20% critical chance and +20% critical damage per combo for 30 s at rank 5. Assumes a 12x combo was consumed (+240% each, additive with mods like Pistol Gambit and Target Cracker). Venka Prime's 13x and multi-swap buff stacking are not modeled.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Outburst"
+    },
+    {
+      "name": "Secondary Kinship",
+      "slot": "Secondary",
+      "kind": "buffCrit",
+      "ranks": [
+        {
+          "critChancePerBuff": 0.2004,
+          "assumedBuffs": 3
+        }
+      ],
+      "note": "+20.04% critical chance per unique Warframe buff applied to allies at rank 5, additive with critical chance mods. Counted at 3 active buffs (+60.12%), the example shown on the wiki; each additional buff adds another +20.04%. No maximum stack count.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Kinship"
+    },
+    {
+      "name": "Secondary Surge",
+      "slot": "Secondary",
+      "kind": "surge",
+      "ranks": [
+        {
+          "damagePerEnergy": 0.005,
+          "maxMultiplier": 8
+        }
+      ],
+      "note": "On ability cast: next shot gets +0.5% damage per current energy, up to +700% (x8 damage multiplier) at rank 5; accumulates across casts and is consumed on firing. Assumes the maximum x8 multiplier is available on every shot; ability cast/energy state is not simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Surge"
+    },
+    {
+      "name": "Secondary Fortifier",
+      "slot": "Secondary",
+      "kind": "overguardDamage",
+      "ranks": [
+        {
+          "multiplier": 8
+        }
+      ],
+      "note": "Deals x8 damage to enemy Overguard at rank 5 and steals 1 Overguard per 100 damage (cap 15,000). Only the x8 Overguard damage multiplier affects time to kill; the defensive Overguard steal is not simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Fortifier"
+    },
+    {
+      "name": "Secondary Irradiate",
+      "slot": "Secondary",
+      "kind": "utility",
+      "ranks": [
+        {
+          "damage": 1.8,
+          "radius": 7
+        }
+      ],
+      "note": "Hitting an enemy with 10 Radiation stacks deals 180% of the hit damage in an area (7 m at rank 5) to other enemies. It does not add damage to the original target, so it has no single-target time-to-kill effect in this calculator; status spread and area damage are not modeled.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Irradiate"
+    },
+    {
+      "name": "Secondary Cryogenic",
+      "slot": "Secondary",
+      "kind": "punctureCold",
+      "ranks": [
+        {
+          "coldStacks": 3,
+          "radius": 15
+        }
+      ],
+      "note": "On Puncture status effect: applies 3 Cold stacks to the main target and nearby enemies within 15 m at rank 5. Cold stacks use the normal 10-stack cap and 6 s duration (scaled by status duration mods) and do not combine with modded elements. Only the main target is simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Cryogenic"
+    },
+    {
+      "name": "Secondary Dauntless",
+      "slot": "Secondary",
+      "kind": "baseDamage",
+      "ranks": [
+        {
+          "overguard": 18,
+          "baseDamage": 36
+        }
+      ],
+      "note": "Consume 18 Overguard per hit to add +36 base damage before mods at rank 5 (200% of consumed Overguard). Assumes the player has enough Overguard available on each hit; the player Overguard pool is not simulated.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Dauntless"
+    },
+    {
+      "name": "Secondary Targe",
+      "slot": "Secondary",
+      "kind": "utility",
+      "ranks": [
+        {
+          "shieldRestore": 0.48,
+          "durationS": 3
+        }
+      ],
+      "note": "On Shield Break: for 3 s, Weak Point kills restore +48% of maximum Shields at rank 5. Cannot generate Overshields. Defensive effect only: it does not change the time to kill the target, so it has no effect on the autobuild's damage calculation.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Secondary_Targe"
+    },
+    {
+      "name": "Melee Scourge",
+      "slot": "Melee",
+      "kind": "randomStatus",
+      "ranks": [
+        {
+          "chance": 0.15,
+          "statuses": 7
+        }
+      ],
+      "note": "On Melee Hit: 15% chance to apply 7 random Status Effects while Combo Count is less than 5x (6x or more stops it). Random statuses are the 13 standard physical/elemental types, excluding Tau, Bind, Marrow and Rend (same pool as Secondary Encumber). Combo count is assumed below 6x. Estimated as extra status procs per hit.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Melee_Scourge"
+    },
+    {
+      "name": "Shotgun Chipflip",
+      "slot": "Shotgun",
+      "kind": "chipflip",
+      "ranks": [
+        {
+          "pellets": 3,
+          "critChance": 1.5,
+          "critDamage": 1.5,
+          "durationS": 5
+        }
+      ],
+      "note": "Hotfix 45.0.4 rework: Weak Point hits with 3 pellets: +150% Critical Chance for 5 s. Non-Weak Point hits with 3 pellets: +150% Critical Hit Damage for 5 s. Both are additive with crit mods, affect all outgoing damage and can be active together. Modeled as average uptime from pellets per shot, fire rate and the Weak point hits setting.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Shotgun_Chipflip"
+    },
+    {
+      "name": "Primary Darkshot",
+      "slot": "Primary",
+      "kind": "unmodeled",
+      "modeled": false,
+      "ranks": [
+        {
+          "critChance": 3,
+          "durationS": 24
+        }
+      ],
+      "note": "On Player Invisible upon damaging Overguard: +300% Critical Chance for 24 s. Not modeled: requires player invisibility and enemy Overguard.",
+      "verified": true,
+      "wiki": "https://wiki.warframe.com/w/Primary_Darkshot"
+    }
+  ]
+}

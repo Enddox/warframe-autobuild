@@ -7,9 +7,21 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260328';
+export const APP_VERSION = '2112260353';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260353',
+    date: '21 Dec 2026 · 03:53',
+    title: 'All secondary arcanes added and verified',
+    summary: 'Every Secondary weapon arcane is now in the app, with its wiki values checked and its effect modelled.',
+    changes: [
+      'Added the 12 missing Secondary arcanes: Secondary Encumber, Conjunction Voltage, Secondary Shiver, Secondary Deadhead, Secondary Dexterity, Secondary Outburst, Secondary Kinship, Secondary Surge, Secondary Fortifier, Secondary Irradiate, Secondary Cryogenic and Cascadia Accuracy.',
+      'Checked the existing ones against the wiki. Cascadia Overcharge is now additive with critical chance mods, Cascadia Flare uses a shared-timer formula capped at 40 stacks with one stack per shot, Cascadia Empowered applies its flat damage in the shot-by-shot simulation too, and Akimbo Slip Shot is limited to dual-wielded secondaries.',
+      'Secondary Dauntless and Secondary Targe are now described and modelled too. Conditional assumptions are shown under each arcane: 3 Warframe buffs for Kinship, 12x combo for Outburst, max x8 on every shot for Surge, and enough Overguard for Dauntless. Dexterity, Irradiate and Targe do not change single-target kill time and say so.',
+      'Model notes now lists all Secondary arcanes as present; 28 weapon arcanes (Primary and Melee) are still left to add.',
+    ],
+  },
   {
     version: '2112260328',
     date: '21 Dec 2026 · 03:28',

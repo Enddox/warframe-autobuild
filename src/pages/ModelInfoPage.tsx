@@ -21,7 +21,7 @@ const arcaneWiki = (name: string) => ARCANE_BY_NAME.get(name)?.wiki || WIKI_DATA
 const setWiki = (name: string) => MODS_DATA.sets[name]?.wiki;
 
 /* Weapon arcanes from the wiki's Arcane Enhancement page that are not in the app yet.
- * Update 45 weapon arcanes are already in arcanes.json, so they are not repeated here. */
+ * All Secondary weapon arcanes are already in arcanes.json, so only Primary and Melee remain here. */
 export const MISSING_ARCANES: Array<{ group: string; names: string[] }> = [
   {
     group: 'Primary, Longbow and Shotgun',
@@ -30,14 +30,6 @@ export const MISSING_ARCANES: Array<{ group: string; names: string[] }> = [
       'Primary Crux', 'Primary Bulwark', 'Primary Debilitate', 'Primary Overcharge', 'Primary Compression',
       'Primary Deadhead', 'Primary Dexterity', 'Primary Merciless', 'Fractalized Reset', 'Longbow Sharpshot',
       'Shotgun Vendetta',
-    ],
-  },
-  {
-    group: 'Secondary',
-    names: [
-      'Secondary Encumber', 'Secondary Kinship', 'Secondary Shiver', 'Secondary Outburst', 'Secondary Fortifier',
-      'Secondary Surge', 'Secondary Irradiate', 'Secondary Cryogenic', 'Secondary Deadhead', 'Secondary Dexterity',
-      'Cascadia Accuracy', 'Conjunction Voltage',
     ],
   },
   {
@@ -97,7 +89,7 @@ export function ModelInfoPage() {
             <li>Damage types, status effects, elemental combinations, and the <WLink href={WIKI_DATA.sources['Update 45: Tau']}>Update 45</WLink> additions: <WLink href={WIKI_DATA.sources['Tau Damage']}>Tau</WLink>, <WLink href={WIKI_DATA.sources['Bind Damage']}>Bind</WLink>, <WLink href={WIKI_DATA.sources['Marrow Damage']}>Marrow</WLink>, <WLink href={WIKI_DATA.sources['Rend Damage']}>Rend</WLink>, Tau Status vulnerability, and Tau combining with modded IPS.</li>
             <li>Mods with real max-rank values, set bonuses (<WLink href={setWiki('Vigilante')}>Vigilante</WLink> and <WLink href={setWiki('Kinbound')}>Kinbound</WLink>), Exilus utility mods, and the custom <WLink href={WIKI_DATA.sources['Riven Mods']}>Riven</WLink> box.</li>
             <li>
-              Weapon arcanes that change damage:{' '}
+              Weapon arcanes in the app (all Secondary arcanes plus the Melee and Primary ones implemented so far):{' '}
               {modeledArcanes.map((a, i) => (
                 <Fragment key={a.name}>
                   {i > 0 ? (i === modeledArcanes.length - 1 ? ' and ' : ', ') : null}
@@ -137,7 +129,7 @@ export function ModelInfoPage() {
         <section className="panel info-panel wide">
           <h3>Arcanes not in the app yet</h3>
           <p>These weapon arcanes appear on the wiki’s <WLink href={WIKI_DATA.sources['Arcane Enhancement']}>Arcane Enhancement</WLink> page, but they have not been added to this app yet. You will not find them in the arcane selector, and the autobuild does not use them. The list below is the weapon arcane portion of the wiki page, grouped by slot.</p>
-          <p>All five weapon arcanes from Update 45 (Tau) are already here: <WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink> and <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink> are modeled, while <WLink href={arcaneWiki('Secondary Dauntless')}>Secondary Dauntless</WLink>, <WLink href={arcaneWiki('Primary Darkshot')}>Primary Darkshot</WLink> and <WLink href={arcaneWiki('Secondary Targe')}>Secondary Targe</WLink> are in the list above as not modeled. The other Update 45 arcanes are for Warframes or Operators, which this tool does not cover.</p>
+          <p>All five weapon arcanes from Update 45 (Tau) are already here: <WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink>, <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink>, <WLink href={arcaneWiki('Secondary Dauntless')}>Secondary Dauntless</WLink> and <WLink href={arcaneWiki('Secondary Targe')}>Secondary Targe</WLink> are modeled, while <WLink href={arcaneWiki('Primary Darkshot')}>Primary Darkshot</WLink> is in the list above as not modeled. Every Secondary weapon arcane is now in the app.</p>
           {MISSING_ARCANES.map((g) => (
             <div key={g.group} className="info-group">
               <h4 className="info-subhead">{g.group} <span className="muted">({g.names.length})</span></h4>
