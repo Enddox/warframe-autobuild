@@ -7,9 +7,19 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260105';
+export const APP_VERSION = '2112260129';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260129',
+    date: '21 Dec 2026 · 01:29',
+    title: 'Missing arcanes list on Model notes',
+    summary: 'Model notes now shows which weapon arcanes are still missing from the app.',
+    changes: [
+      'Checked the wiki’s full Arcane Enhancement page. The Model notes page now lists the 40 weapon arcanes that are not in the app yet, grouped by slot.',
+      'All five weapon arcanes from Update 45 are already in the app. Shotgun Chipflip and Melee Scourge are modeled; Secondary Dauntless, Primary Darkshot and Secondary Targe are listed as not modeled.',
+    ],
+  },
   {
     version: '2112260105',
     date: '21 Dec 2026 · 01:05',

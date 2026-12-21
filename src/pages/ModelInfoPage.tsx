@@ -7,6 +7,36 @@ import type { Mod } from '../types/warframe';
 const FAMILY_ORDER = ['rifle', 'shotgun', 'pistol', 'melee'];
 const FAMILY_NAMES: Record<string, string> = { rifle: 'Rifle', shotgun: 'Shotgun', pistol: 'Pistol', melee: 'Melee' };
 
+/* Weapon arcanes from the wiki's Arcane Enhancement page that are not in the app yet.
+ * Update 45 weapon arcanes are already in arcanes.json, so they are not repeated here. */
+const MISSING_ARCANES: Array<{ group: string; names: string[] }> = [
+  {
+    group: 'Primary, Longbow and Shotgun',
+    names: [
+      'Primary Frostbite', 'Primary Plated Round', 'Primary Exhilarate', 'Primary Obstruct', 'Primary Blight',
+      'Primary Crux', 'Primary Bulwark', 'Primary Debilitate', 'Primary Overcharge', 'Primary Compression',
+      'Primary Deadhead', 'Primary Dexterity', 'Primary Merciless', 'Fractalized Reset', 'Longbow Sharpshot',
+      'Shotgun Vendetta',
+    ],
+  },
+  {
+    group: 'Secondary',
+    names: [
+      'Secondary Encumber', 'Secondary Kinship', 'Secondary Shiver', 'Secondary Outburst', 'Secondary Fortifier',
+      'Secondary Surge', 'Secondary Irradiate', 'Secondary Cryogenic', 'Secondary Deadhead', 'Secondary Dexterity',
+      'Cascadia Accuracy', 'Conjunction Voltage',
+    ],
+  },
+  {
+    group: 'Melee',
+    names: [
+      'Melee Afflictions', 'Melee Doughty', 'Melee Careen', 'Melee Assimilation', 'Melee Animosity',
+      'Melee Crescendo', 'Melee Duplicate', 'Melee Exposure', 'Melee Fortification', 'Melee Influence',
+      'Melee Retaliation', 'Melee Vortex',
+    ],
+  },
+];
+
 function reasonAfter(note: string) {
   const i = note.indexOf('Not modeled:');
   return i >= 0 ? note.slice(i + 'Not modeled:'.length).trim() : note;
@@ -69,6 +99,21 @@ export function ModelInfoPage() {
             </div>
           ))}
           <p className="info-foot">Exploitation, Death Sender and Final Mercy only work on enemies open to Mercy Kills. Point Attraction applies Void Bullet Attractor, which redirects shots into a weak point. The rest are utility, Exilus, weapon-specific or ammo mods.</p>
+        </section>
+
+        <section className="panel info-panel wide">
+          <h3>Arcanes not in the app yet</h3>
+          <p>These weapon arcanes appear on the wiki’s Arcane Enhancement page, but they have not been added to this app yet. You will not find them in the arcane selector, and the autobuild does not use them. The list below is the weapon arcane portion of the wiki page, grouped by slot.</p>
+          <p>All five weapon arcanes from Update 45 (Tau) are already here: Shotgun Chipflip and Melee Scourge are modeled, while Secondary Dauntless, Primary Darkshot and Secondary Targe are in the list above as not modeled. The other Update 45 arcanes are for Warframes or Operators, which this tool does not cover.</p>
+          {MISSING_ARCANES.map((g) => (
+            <div key={g.group} className="info-group">
+              <h4 className="info-subhead">{g.group} <span className="muted">({g.names.length})</span></h4>
+              <div className="info-tags">
+                {g.names.map((name) => <span key={name} className="info-tag">{name}</span>)}
+              </div>
+            </div>
+          ))}
+          <p className="info-foot">That is {MISSING_ARCANES.reduce((n, g) => n + g.names.length, 0)} weapon arcanes not in the app yet, plus the {missingArcanes.length} listed above that are in the app but not modeled. Source: WARFRAME Wiki, Arcane Enhancement.</p>
         </section>
 
         <section className="panel info-panel wide">

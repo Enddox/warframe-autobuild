@@ -128,8 +128,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Attack mode waits for Simular, plus a changelog');
-  await expect(page.locator('.changelog-list')).toContainText('2112260105');
+  await expect(page.locator('.changelog-list')).toContainText('Missing arcanes list on Model notes');
+  await expect(page.locator('.changelog-list')).toContainText('2112260129');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {
