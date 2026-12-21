@@ -84,6 +84,34 @@ test('build calculates Strun Wraith with Incarnon evolutions', async ({ page }) 
   await expect(page.locator('.simstats').filter({ hasText: 'Kills in 60 s' })).toBeVisible();
 });
 
+test('faction choice restricts enemy stats to the faction', async ({ page }) => {
+  await page.goto('/build?weapon=Skana&slot=Melee');
+  await expect(page.locator('#cShield')).toBeDisabled();
+  await expect(page.locator('#cShield')).toHaveValue('0');
+  await expect(page.locator('#enemyHint')).toContainText('Regular Grineer units use health and armor and have no shields');
+  await pickCombo(page, 'cFaction', 'Infested');
+  await expect(page.locator('#cShield')).toBeDisabled();
+  await expect(page.locator('#cArmor')).toBeEnabled();
+  await pickCombo(page, 'cFaction', 'Corpus');
+  await expect(page.locator('#cShield')).toBeEnabled();
+  await page.locator('#cShield').fill('120');
+  await expect(page).toHaveURL(/cs=120/);
+  await expect(page.locator('#enemyHint')).toContainText('armor is valid only on armored exceptions');
+  await pickCombo(page, 'cFaction', 'Grineer');
+  await expect(page.locator('#cShield')).toBeDisabled();
+  await expect(page.locator('#cShield')).toHaveValue('0');
+  await expect(page).not.toHaveURL(/cs=120/);
+  await expect(page).toHaveURL(/cs=0/);
+  await pickCombo(page, 'cFaction', 'Sentient');
+  await expect(page.locator('#cShield')).toBeEnabled();
+  await expect(page.locator('#cArmor')).toBeEnabled();
+  await expect(page.locator('#enemyHint')).toContainText('Eidolons');
+  await page.goto('/build?weapon=Skana&slot=Melee&cf=The%20Murmur&cs=300&ca=200');
+  await expect(page.locator('#cShield')).toBeDisabled();
+  await expect(page.locator('#cShield')).toHaveValue('0');
+  await expect(page.locator('#cArmor')).toHaveValue('200');
+});
+
 test('build can switch to Incarnon Form and applies its status', async ({ page }) => {
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
   await page.locator('#simBtn').click();
@@ -745,8 +773,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Melee mod tree added and verified against the wiki');
-  await expect(page.locator('.changelog-list')).toContainText('2112261519');
+  await expect(page.locator('.changelog-list')).toContainText('Enemy faction stats restricted to each faction');
+  await expect(page.locator('.changelog-list')).toContainText('2112261610');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

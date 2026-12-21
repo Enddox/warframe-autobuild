@@ -1,1 +1,344 @@
-{"factions":{"Grineer":{"bonus":"Grineer","scaling":"grineer","mods":{"Impact":0.5,"Corrosive":0.5},"wiki":"https://wiki.warframe.com/w/Grineer","wikiDamage":"https://wiki.warframe.com/w/Damage/Grineer"},"Kuva Grineer":{"bonus":"Grineer","scaling":"grineer","mods":{"Impact":0.5,"Corrosive":0.5,"Heat":-0.5},"wiki":"https://wiki.warframe.com/w/Damage/Kuva_Grineer","wikiDamage":"https://wiki.warframe.com/w/Damage/Kuva_Grineer"},"Scaldra":{"scaling":"scaldra","mods":{"Impact":0.5,"Corrosive":0.5},"wiki":"https://wiki.warframe.com/w/Scaldra","wikiDamage":"https://wiki.warframe.com/w/Damage/Scaldra"},"Corpus":{"bonus":"Corpus","scaling":"corpus","mods":{"Puncture":0.5,"Magnetic":0.5},"wiki":"https://wiki.warframe.com/w/Corpus","wikiDamage":"https://wiki.warframe.com/w/Damage/Corpus"},"Corpus Amalgam":{"bonus":"Corpus","scaling":"corpus","mods":{"Electricity":0.5,"Magnetic":0.5,"Blast":-0.5},"wiki":"https://wiki.warframe.com/w/Damage/Corpus_Amalgam","wikiDamage":"https://wiki.warframe.com/w/Damage/Corpus_Amalgam"},"Infested":{"bonus":"Infested","scaling":"infested","mods":{"Slash":0.5,"Heat":0.5},"wiki":"https://wiki.warframe.com/w/Infested","wikiDamage":"https://wiki.warframe.com/w/Damage/Infested"},"Infested Deimos":{"bonus":"Infested","scaling":"infested","mods":{"Blast":0.5,"Gas":0.5,"Viral":-0.5},"wiki":"https://wiki.warframe.com/w/Damage/Infested_Deimos","wikiDamage":"https://wiki.warframe.com/w/Damage/Infested_Deimos"},"Orokin (Corrupted)":{"bonus":"Orokin","scaling":"corrupted","mods":{"Puncture":0.5,"Viral":0.5,"Radiation":-0.5},"wiki":"https://wiki.warframe.com/w/Corrupted","wikiDamage":"https://wiki.warframe.com/w/Damage/Orokin"},"Sentient":{"scaling":"murmur","mods":{"Cold":0.5,"Radiation":0.5,"Corrosive":-0.5},"bonus":"Sentient","wiki":"https://wiki.warframe.com/w/Sentient","wikiDamage":"https://wiki.warframe.com/w/Damage/Sentient"},"Fornax Drowners":{"bonus":"Sentient","scaling":"murmur","mods":{"Cold":0.5,"Electricity":0.5,"Toxin":-0.5},"wiki":"https://wiki.warframe.com/w/Fornax_Drowners","wikiDamage":"https://wiki.warframe.com/w/Damage/Fornax_Drowners"},"The Murmur":{"bonus":"Murmur","scaling":"murmur","mods":{"Electricity":0.5,"Radiation":0.5,"Viral":-0.5},"wiki":"https://wiki.warframe.com/w/The_Murmur","wikiDamage":"https://wiki.warframe.com/w/Damage/The_Murmur"},"Techrot":{"scaling":"techrot","mods":{"Magnetic":0.5,"Cold":-0.5},"wiki":"https://wiki.warframe.com/w/Techrot","wikiDamage":"https://wiki.warframe.com/w/Damage/Techrot"},"Neutralyst":{"scaling":"corpus","mods":{},"wiki":"https://wiki.warframe.com/w/Factions","wikiDamage":"https://wiki.warframe.com/w/Damage"},"Sump Dazannah":{"scaling":"grineer","mods":{"Impact":0.5,"Tau":0.5,"Radiation":-0.5},"wiki":"https://wiki.warframe.com/w/Sump_Dazannah","wikiDamage":"https://wiki.warframe.com/w/Damage/Sump_Dazannah"}},"enemies":[{"name":"Lancer","faction":"Grineer","health":100,"shield":0,"armor":100,"baseLevel":1,"verified":false},{"name":"Butcher","faction":"Grineer","health":50,"shield":0,"armor":5,"armorCap":360,"baseLevel":1,"verified":false,"note":"Base stats from the wiki infobox; the 360 armor cap is the value the project owner reports for the game (not confirmed on the wiki text)."},{"name":"Heavy Gunner","faction":"Grineer","health":300,"shield":0,"armor":500,"baseLevel":8,"verified":true},{"name":"Scaldra Flayer","faction":"Scaldra","health":50,"shield":0,"armor":10,"baseLevel":1,"verified":true},{"name":"Scaldra Jaeger","faction":"Scaldra","health":125,"shield":0,"armor":100,"baseLevel":1,"verified":true},{"name":"Scaldra Dedicant","faction":"Scaldra","health":325,"shield":0,"armor":500,"baseLevel":1,"verified":true},{"name":"Crewman","faction":"Corpus","health":90,"shield":120,"armor":0,"baseLevel":1,"verified":true},{"name":"Detron Crewman","faction":"Corpus","health":90,"shield":120,"armor":0,"baseLevel":1,"verified":true},{"name":"Elite Crewman","faction":"Corpus","health":110,"shield":150,"armor":0,"baseLevel":1,"verified":true},{"name":"Nullifier Crewman","faction":"Corpus","health":90,"shield":40,"armor":0,"baseLevel":1,"verified":true},{"name":"MOA","faction":"Corpus","health":90,"shield":120,"armor":0,"baseLevel":1,"verified":true},{"name":"Fusion MOA","faction":"Corpus","health":150,"shield":150,"armor":0,"baseLevel":1,"verified":true},{"name":"Corpus Tech","faction":"Corpus","health":700,"shield":250,"armor":0,"baseLevel":15,"verified":true},{"name":"Denial Bursa","faction":"Corpus","health":1200,"shield":700,"armor":200,"baseLevel":1,"verified":true},{"name":"Amalgam Machinist","faction":"Corpus Amalgam","health":600,"shield":300,"armor":0,"baseLevel":1,"verified":true},{"name":"Amalgam Heqet","faction":"Corpus Amalgam","health":500,"shield":400,"armor":0,"baseLevel":1,"verified":true},{"name":"Ancient Healer","faction":"Infested","health":400,"shield":0,"armor":0,"baseLevel":1,"verified":true}]}
+{
+  "factions": {
+    "Grineer": {
+      "bonus": "Grineer",
+      "scaling": "grineer",
+      "mods": {
+        "Impact": 0.5,
+        "Corrosive": 0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Grineer",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Grineer",
+      "shield": false,
+      "armor": true,
+      "statNote": "Regular Grineer units use health and armor and have no shields."
+    },
+    "Kuva Grineer": {
+      "bonus": "Grineer",
+      "scaling": "grineer",
+      "mods": {
+        "Impact": 0.5,
+        "Corrosive": 0.5,
+        "Heat": -0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Damage/Kuva_Grineer",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Kuva_Grineer",
+      "shield": false,
+      "armor": true,
+      "statNote": "Kuva Grineer units use health and armor and have no shields."
+    },
+    "Scaldra": {
+      "scaling": "scaldra",
+      "mods": {
+        "Impact": 0.5,
+        "Corrosive": 0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Scaldra",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Scaldra",
+      "shield": false,
+      "armor": true,
+      "statNote": "Scaldra units use health and armor and have no shields."
+    },
+    "Corpus": {
+      "bonus": "Corpus",
+      "scaling": "corpus",
+      "mods": {
+        "Puncture": 0.5,
+        "Magnetic": 0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Corpus",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Corpus",
+      "shield": true,
+      "armor": true,
+      "statNote": "Corpus units use health and shields; armor is valid only on armored exceptions such as Bursas, Hyenas, the Jackal, dropships and Orb Vallis robots (most Crewmen and MOAs have 0)."
+    },
+    "Corpus Amalgam": {
+      "bonus": "Corpus",
+      "scaling": "corpus",
+      "mods": {
+        "Electricity": 0.5,
+        "Magnetic": 0.5,
+        "Blast": -0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Damage/Corpus_Amalgam",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Corpus_Amalgam",
+      "shield": true,
+      "armor": true,
+      "statNote": "Corpus Amalgam units use health and shields; armor is valid only on a few exceptions (Alad V, Vapos Oxium Osprey, Zanuka and Zanuka Hunter)."
+    },
+    "Infested": {
+      "bonus": "Infested",
+      "scaling": "infested",
+      "mods": {
+        "Slash": 0.5,
+        "Heat": 0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Infested",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Infested",
+      "shield": false,
+      "armor": true,
+      "statNote": "Infested units have no shields; basic units also have 0 armor, while Juggernauts, Hemocytes and some special units have armor."
+    },
+    "Infested Deimos": {
+      "bonus": "Infested",
+      "scaling": "infested",
+      "mods": {
+        "Blast": 0.5,
+        "Gas": 0.5,
+        "Viral": -0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Damage/Infested_Deimos",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Infested_Deimos",
+      "shield": false,
+      "armor": true,
+      "statNote": "Infested Deimos units have no shields; many units have armor and the rest have 0 armor."
+    },
+    "Orokin (Corrupted)": {
+      "bonus": "Orokin",
+      "scaling": "corrupted",
+      "mods": {
+        "Puncture": 0.5,
+        "Viral": 0.5,
+        "Radiation": -0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Corrupted",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Orokin",
+      "shield": true,
+      "armor": true,
+      "statNote": "Corrupted units mix shielded Corpus and armored Grineer/Orokin units, so both shields and armor are valid."
+    },
+    "Sentient": {
+      "scaling": "murmur",
+      "mods": {
+        "Cold": 0.5,
+        "Radiation": 0.5,
+        "Corrosive": -0.5
+      },
+      "bonus": "Sentient",
+      "wiki": "https://wiki.warframe.com/w/Sentient",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Sentient",
+      "shield": true,
+      "armor": true,
+      "statNote": "Sentients use armor widely; shields appear on Brachiolysts, Summulysts, Gyrix, Ionyx, Eidolons and the Ropalolyst."
+    },
+    "Fornax Drowners": {
+      "bonus": "Sentient",
+      "scaling": "murmur",
+      "mods": {
+        "Cold": 0.5,
+        "Electricity": 0.5,
+        "Toxin": -0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Fornax_Drowners",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Fornax_Drowners",
+      "shield": false,
+      "armor": true,
+      "statNote": "Fornax Drowners have no shields; most of their units have armor."
+    },
+    "The Murmur": {
+      "bonus": "Murmur",
+      "scaling": "murmur",
+      "mods": {
+        "Electricity": 0.5,
+        "Radiation": 0.5,
+        "Viral": -0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/The_Murmur",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/The_Murmur",
+      "shield": false,
+      "armor": true,
+      "statNote": "The Murmur have no shields; Rogue Necramechs and Elementa have armor, while most Whisper and Fragment units have 0 armor."
+    },
+    "Techrot": {
+      "scaling": "techrot",
+      "mods": {
+        "Magnetic": 0.5,
+        "Cold": -0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Techrot",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Techrot",
+      "shield": true,
+      "armor": true,
+      "statNote": "Most Techrot units have shields; armor appears on the Scaart, Ramsled and H-09 units."
+    },
+    "Neutralyst": {
+      "scaling": "corpus",
+      "mods": {},
+      "wiki": "https://wiki.warframe.com/w/Factions",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage",
+      "shield": true,
+      "armor": true,
+      "statNote": "No dedicated wiki faction page; shields and armor are left unrestricted."
+    },
+    "Sump Dazannah": {
+      "scaling": "grineer",
+      "mods": {
+        "Impact": 0.5,
+        "Tau": 0.5,
+        "Radiation": -0.5
+      },
+      "wiki": "https://wiki.warframe.com/w/Sump_Dazannah",
+      "wikiDamage": "https://wiki.warframe.com/w/Damage/Sump_Dazannah",
+      "shield": false,
+      "armor": true,
+      "statNote": "Sump Dazannah units have no shields; many of their units have armor."
+    }
+  },
+  "enemies": [
+    {
+      "name": "Lancer",
+      "faction": "Grineer",
+      "health": 100,
+      "shield": 0,
+      "armor": 100,
+      "baseLevel": 1,
+      "verified": false
+    },
+    {
+      "name": "Butcher",
+      "faction": "Grineer",
+      "health": 50,
+      "shield": 0,
+      "armor": 5,
+      "armorCap": 360,
+      "baseLevel": 1,
+      "verified": false,
+      "note": "Base stats from the wiki infobox; the 360 armor cap is the value the project owner reports for the game (not confirmed on the wiki text)."
+    },
+    {
+      "name": "Heavy Gunner",
+      "faction": "Grineer",
+      "health": 300,
+      "shield": 0,
+      "armor": 500,
+      "baseLevel": 8,
+      "verified": true
+    },
+    {
+      "name": "Scaldra Flayer",
+      "faction": "Scaldra",
+      "health": 50,
+      "shield": 0,
+      "armor": 10,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Scaldra Jaeger",
+      "faction": "Scaldra",
+      "health": 125,
+      "shield": 0,
+      "armor": 100,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Scaldra Dedicant",
+      "faction": "Scaldra",
+      "health": 325,
+      "shield": 0,
+      "armor": 500,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Crewman",
+      "faction": "Corpus",
+      "health": 90,
+      "shield": 120,
+      "armor": 0,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Detron Crewman",
+      "faction": "Corpus",
+      "health": 90,
+      "shield": 120,
+      "armor": 0,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Elite Crewman",
+      "faction": "Corpus",
+      "health": 110,
+      "shield": 150,
+      "armor": 0,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Nullifier Crewman",
+      "faction": "Corpus",
+      "health": 90,
+      "shield": 40,
+      "armor": 0,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "MOA",
+      "faction": "Corpus",
+      "health": 90,
+      "shield": 120,
+      "armor": 0,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Fusion MOA",
+      "faction": "Corpus",
+      "health": 150,
+      "shield": 150,
+      "armor": 0,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Corpus Tech",
+      "faction": "Corpus",
+      "health": 700,
+      "shield": 250,
+      "armor": 0,
+      "baseLevel": 15,
+      "verified": true
+    },
+    {
+      "name": "Denial Bursa",
+      "faction": "Corpus",
+      "health": 1200,
+      "shield": 700,
+      "armor": 200,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Amalgam Machinist",
+      "faction": "Corpus Amalgam",
+      "health": 600,
+      "shield": 300,
+      "armor": 0,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Amalgam Heqet",
+      "faction": "Corpus Amalgam",
+      "health": 500,
+      "shield": 400,
+      "armor": 0,
+      "baseLevel": 1,
+      "verified": true
+    },
+    {
+      "name": "Ancient Healer",
+      "faction": "Infested",
+      "health": 400,
+      "shield": 0,
+      "armor": 0,
+      "baseLevel": 1,
+      "verified": true
+    }
+  ]
+}

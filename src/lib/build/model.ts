@@ -7,7 +7,7 @@ import * as S from '../../engines/sim';
 import * as F from '../../engines/fight';
 import * as EN from '../../engines/enemy';
 import { calc, type Weapon } from '../catalog';
-import type { BudgetKey, BuildContext, BuildOpts, BuildResult, BuildState, ExhaustiveHandle, ExhaustiveInfo, ExhaustiveUi, Goal, RivenState } from './types';
+import type { BudgetKey, BuildContext, BuildOpts, BuildResult, BuildState, EnemyConfig, ExhaustiveHandle, ExhaustiveInfo, ExhaustiveUi, Goal, RivenState } from './types';
 
 export const SLOT_COUNT = 8;
 export const MAX_ELEMENTS = 4;
@@ -403,8 +403,25 @@ export function applyIncarnon(w: Weapon, entry: WeaponEntry, sel: [number, numbe
   return { e, evoRl };
 }
 
+export function factionSupportsShield(name: string) {
+  const f = ED.factions[name] || ED.factions.Grineer;
+  return f.shield !== false;
+}
+export function factionSupportsArmor(name: string) {
+  const f = ED.factions[name] || ED.factions.Grineer;
+  return f.armor !== false;
+}
+/* Remove stats that the chosen faction cannot have; e.g. Grineer never use shields and armor caps only apply when armor is allowed. */
+export function normalizeEnemyConfig(c: EnemyConfig): EnemyConfig {
+  const shieldOk = factionSupportsShield(c.faction), armorOk = factionSupportsArmor(c.faction);
+  if ((shieldOk || c.shield === 0) && (armorOk || (c.armor === 0 && c.cap === 0))) return c;
+  const next = { ...c };
+  if (!shieldOk) next.shield = 0;
+  if (!armorOk) { next.armor = 0; next.cap = 0; }
+  return next;
+}
 export function currentEnemy(state: BuildState) {
-  const c = state.custom, faction = ED.factions[c.faction];
+  const c = normalizeEnemyConfig(state.custom), faction = ED.factions[c.faction];
   const def = { name: c.faction + ' enemy', factionName: c.faction, health: c.health, shield: c.shield, armor: c.armor, armorCap: c.cap, baseLevel: c.base };
   return EN.build(def, faction, state.level, state.eximus, state.sp);
 }

@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112261519';
+export const APP_VERSION = '2112261610';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112261610',
+    date: '21 Dec 2026 · 16:10',
+    title: 'Enemy faction stats restricted to each faction',
+    summary: 'Every faction now only allows the base stats its units can have, checked against the wiki enemy database, and the build page disables impossible fields.',
+    changes: [
+      'Grineer, Kuva Grineer, Scaldra, Infested, Infested Deimos, Fornax Drowners, The Murmur and Sump Dazannah can no longer have shields. The shield field is disabled at 0 and URL/state values are clamped automatically.',
+      'Corpus, Corpus Amalgam, Orokin (Corrupted), Sentient, Techrot and Neutralyst keep shields. Armor stays available where some units carry it, with the exceptions listed in each faction hint (Corpus Bursas/Hyenas/Jackal/dropships/Orb Vallis robots, Infested Juggernauts/Hemocytes, Rogue Necramechs/Elementa, Techrot Scaart/Ramsled/H-09, etc.).',
+      'Added shield, armor and statNote fields to every faction in enemies.json, faction normalization when reading URLs, changing faction or evaluating the enemy, disabled input styling, and updated model notes. Added 4 unit tests and an E2E check for faction field restrictions.',
+    ],
+  },
   {
     version: '2112261519',
     date: '21 Dec 2026 · 15:19',

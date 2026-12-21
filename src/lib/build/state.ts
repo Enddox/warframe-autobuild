@@ -1,6 +1,6 @@
 import { ENEMIES_DATA } from '../../data';
 import { findFromParams, type Weapon } from '../catalog';
-import { ARC_KINSHIP_MAX_BUFFS, ARC_OVERCHARGE_ENERGY_MAX, ARC_WARFRAME_ARMOR_MAX, ARC_EXPOSURE_MAX_STACKS, ARC_RETALIATION_SHIELDS_MAX, ARC_RETALIATION_OVERSHIELDS_MAX, BUDGETS, DEFAULT_ARC_STATE, GOALS, RV_FIELDS, SLOT_COUNT, TIMES } from './model';
+import { ARC_KINSHIP_MAX_BUFFS, ARC_OVERCHARGE_ENERGY_MAX, ARC_WARFRAME_ARMOR_MAX, ARC_EXPOSURE_MAX_STACKS, ARC_RETALIATION_SHIELDS_MAX, ARC_RETALIATION_OVERSHIELDS_MAX, BUDGETS, DEFAULT_ARC_STATE, GOALS, RV_FIELDS, SLOT_COUNT, TIMES, normalizeEnemyConfig } from './model';
 import type { BudgetKey, BuildState, Goal, RivenState } from './types';
 
 const ED = ENEMIES_DATA;
@@ -46,6 +46,14 @@ export function parseBuildState(params: URLSearchParams): BuildState {
   const faction = params.get('cf');
   const forcedMods = forcedParam(params);
   if (rv.on && forcedMods.length > SLOT_COUNT - 1) forcedMods.length = SLOT_COUNT - 1;
+  const custom = normalizeEnemyConfig({
+    faction: faction && ED.factions[faction] ? faction : (legacy ? legacy.faction : 'Grineer'),
+    health: intParam(params, 'ch', legacy ? legacy.health : 300, 1, 1e9),
+    shield: intParam(params, 'cs', legacy ? legacy.shield : 0, 0, 1e9),
+    armor: intParam(params, 'ca', legacy ? legacy.armor : 500, 0, 1e9),
+    cap: intParam(params, 'cc', legacy ? (legacy.armorCap || 0) : 0, 0, 1e9),
+    base: intParam(params, 'cb', legacy ? legacy.baseLevel : 8, 1, 9999),
+  });
   return {
     w, idx,
     goal: (GOALS[params.get('goal') as Goal] ? params.get('goal') : 'dps') as Goal,
@@ -81,14 +89,7 @@ export function parseBuildState(params: URLSearchParams): BuildState {
     level: intParam(params, 'level', 60, 1, 9999),
     eximus: params.get('eximus') === '1',
     sp: params.get('sp') === '1',
-    custom: {
-      faction: faction && ED.factions[faction] ? faction : (legacy ? legacy.faction : 'Grineer'),
-      health: intParam(params, 'ch', legacy ? legacy.health : 300, 1, 1e9),
-      shield: intParam(params, 'cs', legacy ? legacy.shield : 0, 0, 1e9),
-      armor: intParam(params, 'ca', legacy ? legacy.armor : 500, 0, 1e9),
-      cap: intParam(params, 'cc', legacy ? (legacy.armorCap || 0) : 0, 0, 1e9),
-      base: intParam(params, 'cb', legacy ? legacy.baseLevel : 8, 1, 9999),
-    },
+    custom,
     rv,
     forcedMods,
   };

@@ -158,7 +158,7 @@ function HowItWorks() {
     <details className="how">
       <summary>How the simulation works</summary>
       <ul>
-        <li>The enemy is defined by you: its faction and its base stats at the base level. They scale with the wiki’s Enemy Level Scaling formulas (health, shield, armor, Eximus bonus, Overguard). Weaknesses and resistances are the faction’s damage type modifiers.</li>
+        <li>The enemy is defined by you: its faction and its base stats at the base level. They scale with the wiki's Enemy Level Scaling formulas (health, shield, armor, Eximus bonus, Overguard). Factions only accept stats their units can have: Grineer, Kuva Grineer, Scaldra, Infested, Infested Deimos, Fornax Drowners, The Murmur and Sump Dazannah cannot have shields, while armor stays editable where some units carry it (the hint under the faction lists the exceptions). Weaknesses and resistances are the faction's damage type modifiers.</li>
         <li>Damage hits Overguard first, then shields, then health. Armor only reduces health damage (90% × armor / 2700); Toxin skips shields; Slash status damage ignores armor and weaknesses; Magnetic boosts shield and Overguard damage; Viral boosts health damage.</li>
         <li>Every pellet rolls crit and status. The status type is chosen by each damage type’s share of the modded damage, so a mostly-Heat weapon mostly procs Heat.</li>
         <li>Bleed, Burn, Poison, Shock and Gas deal their per-tick damage for 6 ticks and stack. Corrosive and Heat strip armor, Cold adds crit multiplier and Puncture adds crit chance, each with its stack cap.</li>

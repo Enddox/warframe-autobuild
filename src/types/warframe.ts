@@ -192,6 +192,9 @@ export interface Faction {
   scaling: string;
   mods?: Partial<Record<DamageType, number>>;
   weakMult?: number;
+  shield?: boolean;
+  armor?: boolean;
+  statNote?: string;
   wiki?: string;
   wikiDamage?: string;
 }

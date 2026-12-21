@@ -7,7 +7,7 @@ import { ComboSelect, type ComboOption } from '../components/ComboSelect';
 import { ModSelect } from '../components/ModSelect';
 import { Switch } from '../components/Switch';
 import { WeaponSearch } from '../components/WeaponSearch';
-import { arcaneOptions, autoArcConditionState, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModChoices, forcedModOptions, GOALS, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
+import { arcaneOptions, autoArcConditionState, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModChoices, forcedModOptions, GOALS, normalizeEnemyConfig, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
 import { buildParams, parseBuildState, setWeapon } from '../lib/build/state';
 import type { BuildResult, BuildState, ExhaustiveHandle, ExhaustiveProgress, Goal, BudgetKey } from '../lib/build/types';
 import { fmt } from '../lib/format';
@@ -30,8 +30,8 @@ const RV_GROUPS: Array<Array<[string, string]>> = [
   [['rl', 'Reload speed %'], ['mag', 'Magazine %'], ['dur', 'Status duration %'], ['impact', 'Impact %'], ['puncture', 'Puncture %'], ['slash', 'Slash %']],
 ];
 
-function NumberField({ label, value, min = 0, max = 1e9, step = 1, onChange, placeholder, optional = false }: {
-  label: string; value: number; min?: number; max?: number; step?: number | 'any'; onChange: (v: number) => void; placeholder?: string; optional?: boolean;
+function NumberField({ label, value, min = 0, max = 1e9, step = 1, onChange, placeholder, optional = false, id, disabled = false, hint }: {
+  label: string; value: number; min?: number; max?: number; step?: number | 'any'; onChange: (v: number) => void; placeholder?: string; optional?: boolean; id?: string; disabled?: boolean; hint?: string;
 }) {
   const [text, setText] = useState(value === 0 && placeholder ? '' : String(value));
   useEffect(() => { setText(value === 0 && placeholder ? '' : String(value)); }, [value, placeholder]);
@@ -39,8 +39,8 @@ function NumberField({ label, value, min = 0, max = 1e9, step = 1, onChange, pla
     return step === 'any' ? parseFloat(raw) : parseInt(raw, 10);
   }
   function commit(raw: string) {
-    if (raw.trim() === '') {
-      if (optional) onChange(0);
+    if (disabled || raw.trim() === '') {
+      if (!disabled && optional) onChange(0);
       return;
     }
     const v = parse(raw);
@@ -48,18 +48,21 @@ function NumberField({ label, value, min = 0, max = 1e9, step = 1, onChange, pla
     onChange(Math.min(max, Math.max(min, v)));
   }
   return (
-    <label className="levelbox">
+    <label className={'levelbox' + (disabled ? ' field-disabled' : '')} title={disabled ? hint : undefined}>
       <span>{label}</span>
       <input
+        id={id}
         className="input"
         type="number"
         min={min}
         max={isFinite(max) ? max : undefined}
         step={step}
-        placeholder={placeholder}
-        value={text}
-        onChange={(ev) => { const raw = ev.target.value; setText(raw); commit(raw); }}
+        placeholder={disabled ? undefined : placeholder}
+        value={disabled ? '0' : text}
+        disabled={disabled}
+        onChange={(ev) => { if (disabled) return; const raw = ev.target.value; setText(raw); commit(raw); }}
         onBlur={() => {
+          if (disabled) return;
           const raw = text.trim();
           if (raw === '') { setText(optional ? '' : String(value)); return; }
           const v = parse(raw);
@@ -317,7 +320,12 @@ export function BuildPage() {
   }
 
   function updateCustom<K extends keyof BuildState['custom']>(key: K, value: BuildState['custom'][K]) {
-    setState((prev) => ({ ...prev, custom: { ...prev.custom, [key]: value } }));
+    setState((prev) => ({ ...prev, custom: normalizeEnemyConfig({ ...prev.custom, [key]: value }) }));
+    setPending(true);
+  }
+
+  function chooseFaction(faction: string) {
+    setState((prev) => ({ ...prev, custom: normalizeEnemyConfig({ ...prev.custom, faction }) }));
     setPending(true);
   }
 
@@ -402,6 +410,8 @@ export function BuildPage() {
 
   const custom = state.custom;
   const faction = ENEMIES_DATA.factions[custom.faction] || ENEMIES_DATA.factions.Grineer;
+  const canShield = faction.shield !== false;
+  const canArmor = faction.armor !== false;
   const weak: string[] = [], res: string[] = [];
   Object.keys(faction.mods || {}).forEach((k) => { ((faction.mods![k as keyof typeof faction.mods] || 0) > 0 ? weak : res).push(k); });
   const goalHint = GOALS[state.goal].hint;
@@ -465,14 +475,14 @@ export function BuildPage() {
                 itemNoun="factions"
                 clearable={false}
                 className="combo-faction"
-                onChange={(v) => updateCustom('faction', v)}
+                onChange={chooseFaction}
               />
             </div>
-            <NumberField label="Base health" value={custom.health} min={1} max={1e9} onChange={(v) => updateCustom('health', v)} />
-            <NumberField label="Base shield" value={custom.shield} min={0} max={1e9} onChange={(v) => updateCustom('shield', v)} />
-            <NumberField label="Base armor" value={custom.armor} min={0} max={1e9} onChange={(v) => updateCustom('armor', v)} />
-            <NumberField label="Armor cap (optional)" value={custom.cap} min={0} max={1e9} onChange={(v) => updateCustom('cap', v)} placeholder="none" optional />
-            <NumberField label="Base level" value={custom.base} min={1} max={9999} onChange={(v) => updateCustom('base', v)} />
+            <NumberField id="cHealth" label="Base health" value={custom.health} min={1} max={1e9} onChange={(v) => updateCustom('health', v)} />
+            <NumberField id="cShield" label="Base shield" value={canShield ? custom.shield : 0} min={0} max={1e9} disabled={!canShield} hint={`${custom.faction} units do not use shields.`} onChange={(v) => updateCustom('shield', v)} />
+            <NumberField id="cArmor" label="Base armor" value={canArmor ? custom.armor : 0} min={0} max={1e9} disabled={!canArmor} hint={`${custom.faction} units do not use armor.`} onChange={(v) => updateCustom('armor', v)} />
+            <NumberField id="cCap" label="Armor cap (optional)" value={canArmor ? custom.cap : 0} min={0} max={1e9} disabled={!canArmor} hint={`${custom.faction} units do not use armor.`} onChange={(v) => updateCustom('cap', v)} placeholder="none" optional />
+            <NumberField id="cBase" label="Base level" value={custom.base} min={1} max={9999} onChange={(v) => updateCustom('base', v)} />
           </div>
           <div className="scenario" style={{ marginTop: 12 }}>
             <NumberField label="Enemy level" value={state.level} min={1} max={9999} onChange={(v) => update({ level: v })} />
@@ -486,7 +496,7 @@ export function BuildPage() {
             {custom.faction}
             {faction.wiki ? <> · <a className="wiki-link" href={faction.wiki} target="_blank" rel="noopener noreferrer" title={`${custom.faction} on WARFRAME Wiki`}>Faction wiki ↗</a></> : null}
             {faction.wikiDamage ? <> · <a className="wiki-link" href={faction.wikiDamage} target="_blank" rel="noopener noreferrer" title={`${custom.faction} damage modifiers on WARFRAME Wiki`}>Damage table ↗</a></> : null}
-            {' '}· weak to {weak.join(', ') || 'nothing in particular'} · resists {res.join(', ') || 'nothing in particular'}. Enter the BASE stats from the enemy’s wiki page (for example the Butcher: health 50, armor 5, base level 1), not the values shown at a high level: they scale with the level you choose, and armor is capped at 2700. If the unit has its own lower armor cap (the Butcher: 360), enter it in “Armor cap”.
+            {' '}· weak to {weak.join(', ') || 'nothing in particular'} · resists {res.join(', ') || 'nothing in particular'}. {faction.statNote ? faction.statNote + ' ' : ''}Enter the BASE stats from the enemy’s wiki page (for example the Butcher: health 50, armor 5, base level 1), not the values shown at a high level: they scale with the level you choose, and armor is capped at 2700. If the unit has its own lower armor cap (the Butcher: 360), enter it in “Armor cap”.
           </p>
         </div>
 
