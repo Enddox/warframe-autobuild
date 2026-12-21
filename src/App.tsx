@@ -1,11 +1,16 @@
 import { lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
 const WeaponsPage = lazy(() => import('./pages/WeaponsPage').then((m) => ({ default: m.WeaponsPage })));
 const WeaponDetailPage = lazy(() => import('./pages/WeaponDetailPage').then((m) => ({ default: m.WeaponDetailPage })));
 const BuildPage = lazy(() => import('./pages/BuildPage').then((m) => ({ default: m.BuildPage })));
+
+function LegacyRedirect({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate replace to={{ pathname: to, search, hash }} />;
+}
 
 export function App() {
   return (
@@ -15,6 +20,10 @@ export function App() {
         <Route path="weapons" element={<WeaponsPage />} />
         <Route path="detail" element={<WeaponDetailPage />} />
         <Route path="build" element={<BuildPage />} />
+        <Route path="weapons.html" element={<LegacyRedirect to="/weapons" />} />
+        <Route path="detail.html" element={<LegacyRedirect to="/detail" />} />
+        <Route path="build.html" element={<LegacyRedirect to="/build" />} />
+        <Route path="index.html" element={<LegacyRedirect to="/" />} />
         <Route path="*" element={<HomePage />} />
       </Route>
     </Routes>

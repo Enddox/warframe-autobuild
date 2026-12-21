@@ -4,6 +4,8 @@ Herramienta web local para consultar armas de Warframe, ver sus estadísticas po
 
 Los datos vienen de la [WARFRAME Wiki](https://wiki.warframe.com/). Proyecto de fans, sin relación con Digital Extremes.
 
+**Sitio público:** <https://enddox.github.io/> · **Código:** <https://github.com/Enddox/warframe-autobuild>
+
 ## Stack
 
 La aplicación sigue el stack de `Diamond_Scorer` en lo que aplica a una herramienta estática sin backend:
@@ -41,11 +43,13 @@ La app necesita servirse por HTTP (`npm run dev` o `npm run preview`); ya no se 
 | `/detail?weapon=…&slot=…&attack=…` | Detalle de un arma y sus modos de ataque |
 | `/build?weapon=…&slot=…` | Mod autobuild, simulación y panel de evolución Incarnon |
 
-Los parámetros de filtros y de build se guardan en la query string, igual que en la versión vanilla. Los enlaces antiguos (`weapons.html?...`, `detail.html?...`, `build.html?...`) redirigen a la ruta nueva conservando la query:
+Los parámetros de filtros y de build se guardan en la query string, igual que en la versión vanilla. Los enlaces antiguos (`weapons.html?...`, `detail.html?...`, `build.html?...`) redirigen en el cliente con React Router a la ruta nueva conservando la query y el hash:
 
-- `public/weapons.html` → `/weapons`
-- `public/detail.html` → `/detail`
-- `public/build.html` → `/build`
+- `/weapons.html` → `/weapons`
+- `/detail.html` → `/detail`
+- `/build.html` → `/build`
+
+No son archivos HTML estáticos: así `/weapons` no choca con `weapons.html` en GitHub Pages ni en otros hostings que resuelven URLs limpias a `.html`.
 
 ## Estructura
 
@@ -64,7 +68,8 @@ src/
     build/                 Estado, optimizador, Incarnon, simulación y presentación
   data/                    Datos convertidos a JSON + capa de importación tipada
   types/                   Tipos del dominio
-public/                    Favicon, imágenes locales del tema (logo, texturas, hero) y redirects de enlaces antiguos
+public/                    Favicon e imágenes locales del tema (logo, texturas, hero)
+scripts/                   make-pages.mjs: copia 404.html y .nojekyll para GitHub Pages
 e2e/                       Smoke E2E y auditoría de accesibilidad
 docs/                      ADR y notas detalladas del modelo
 tasks/                     Plan y seguimiento de la migración

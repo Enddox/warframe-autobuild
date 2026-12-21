@@ -48,7 +48,8 @@ npm run verify       # typecheck + test + e2e + build
 - **PowerShell no tiene `grep`, `head`, `sed`, `wc`**. Usar `Select-String`, `Select-Object`, `Get-Content`.
 - **Edit falla por indentación/espacios**: el `oldString` debe coincidir exactamente, incluyendo espacios. Si falla, acortar el match a una línea única o usar menos contexto.
 - **Edit falla por caracteres especiales** (×, acentos): reemplazar por ASCII equivalente o buscar el substring exacto.
-- **Caché del navegador**: Vite sirve el código nuevo en desarrollo; si no aparece, usar `npm run dev:clean` o recargar forzado. Los datos ya no llevan `?v=N`; los redirects de `public/*.html` se copian a `dist/`.
+- **Caché del navegador**: Vite sirve el código nuevo en desarrollo; si no aparece, usar `npm run dev:clean` o recargar forzado. Los datos ya no llevan `?v=N`. Los redirects de `.html` son rutas de React Router en `src/App.tsx` (no archivos en `public/`), para que no choquen con `/weapons`, `/detail` y `/build` en GitHub Pages.
+- **Despliegue**: el build (`scripts/make-pages.mjs`) genera `dist/404.html` (fallback SPA) y `dist/.nojekyll`. El sitio público está en https://enddox.github.io/ (repo de despliegue `Enddox/Enddox.github.io`); el código fuente está en `Enddox/warframe-autobuild` (`origin`). No hay archivos `.html` legacy en `public/`.
 - **`file://` ya no sirve**: la app usa módulos ES de Vite; ejecutar con `npm run dev` o `npm run preview` (o servir `dist/` con fallback de SPA).
 - **`evaluateBuild` argumentos**: firma es `(base, mods, enemy, env, goal, opts)` — 6 args. No cambiar el orden.
 - **Manual Simular button**: `BuildPage` mantiene `pending`; los controles solo actualizan estado/URL y el botón flotante `#simBtn` ejecuta la build. El resultado mostrado usa el último snapshot calculado; no recalcular en cada cambio de control.
@@ -60,7 +61,7 @@ npm run verify       # typecheck + test + e2e + build
 - **Chunk grande**: los JSON de armas van en el chunk principal (~200 KB gzip); es aceptable para herramienta local, no añadir warnings de build sin medición.
 
 ## Estado actual (resumen)
-- Migración completa a React 19 + TypeScript + Vite + Tailwind 4 + React Router 7; archivos vanilla retirados. Redirects en `public/build.html`, `public/weapons.html` y `public/detail.html` conservan la query.
+- Migración completa a React 19 + TypeScript + Vite + Tailwind 4 + React Router 7; archivos vanilla retirados. Los redirects legacy (`/build.html`, `/weapons.html`, `/detail.html`) son rutas de React Router en `src/App.tsx` y conservan la query.
 - Rediseño visual completo al estilo `warframe.com/en` con tema único: header oscuro con logo y botones grunge, hero con imagen y logo, secciones con títulos Imbue, tarjetas rojas/doradas, paneles y tabla oscuros, footer `#18181c`. Eliminados el toggle de tema, `src/lib/theme.ts`, `data-theme` y el script de `index.html`. `e2e/smoke.e2e.ts` comprueba el tema único sin toggle.
 - Páginas: Home, Weapon table, Weapon detail, Build. Build conserva optimizador, búsqueda exhaustiva, Riven, mods forzados, arcanos, sets, Incarnon (Strun Wraith), gráfica y stats de simulación.
 - Motor portado a `src/engines/` con fixture de paridad con la versión vanilla (`src/engines/__fixtures__/engine-parity.json`) y pruebas Vitest.
