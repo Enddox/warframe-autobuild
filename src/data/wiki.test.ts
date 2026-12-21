@@ -42,6 +42,11 @@ describe('stored wiki links', () => {
     expect(Object.keys(WIKI_DATA.missingArcanes)).toHaveLength(0);
     expect(ARCANES_DATA.arcanes).toHaveLength(51);
     expect(ARCANES_DATA.arcanes.filter((a) => a.modeled === false).map((a) => a.name).sort()).toEqual(['Primary Compression', 'Primary Darkshot', 'Primary Debilitate', 'Secondary Outburst', 'Secondary Surge']);
+    for (const a of ARCANES_DATA.arcanes.filter((x) => x.modeled === false)) {
+      expect(a.effect, a.name).toBeTruthy();
+      expect(a.disabledReason, a.name).toBeTruthy();
+      expect(a.note, a.name).toContain('Not modeled');
+    }
     for (const name of ['Primary Frostbite', 'Primary Plated Round', 'Melee Duplicate', 'Melee Doughty', 'Longbow Sharpshot', 'Shotgun Vendetta']) {
       const a = ARCANES_DATA.arcanes.find((x) => x.name === name)!;
       expect(a.wiki, name).toBe('https://wiki.warframe.com/w/' + name.replace(/ /g, '_'));

@@ -191,7 +191,9 @@
       ],
       "note": "On swapping to this secondary with melee combo: consume all combo to gain +20% critical chance and +20% critical damage per combo for 30 s at rank 5. Not modeled: melee combo count and swap frequency are outside the simulator, and assuming a 12x combo on every swap would be unrealistic.",
       "verified": true,
-      "wiki": "https://wiki.warframe.com/w/Secondary_Outburst"
+      "wiki": "https://wiki.warframe.com/w/Secondary_Outburst",
+      "effect": "When you switch to this secondary, it consumes all Melee Combo and grants +20% Critical Chance and +20% Critical Damage for each combo multiplier consumed. The buff lasts 30 s.",
+      "disabledReason": "The calculator fires one weapon at a time, so it has no melee combo count and no record of how often you swap weapons. Applying the wiki's 12x combo example to every swap would inflate the numbers, so Outburst stays off."
     },
     {
       "name": "Secondary Kinship",
@@ -219,7 +221,9 @@
       ],
       "note": "On Ability Cast: next shot gets +0.5% damage per current Energy, up to x8 (rank 5); accumulates across casts and is consumed on firing. Not modeled: ability cast frequency and current Energy are outside the simulator, and assuming the maximum x8 multiplier on every shot would be unrealistic.",
       "verified": true,
-      "wiki": "https://wiki.warframe.com/w/Secondary_Surge"
+      "wiki": "https://wiki.warframe.com/w/Secondary_Surge",
+      "effect": "After casting an ability, the next shot deals +0.5% more damage for each point of current Energy. The bonus accumulates across casts, caps at x8, and is spent when you fire.",
+      "disabledReason": "The simulator does not follow your Warframe's Energy or how often you cast abilities. Assuming the full x8 multiplier on every shot would overstate the damage."
     },
     {
       "name": "Secondary Fortifier",
@@ -333,7 +337,9 @@
       ],
       "note": "On Player Invisible upon damaging Overguard: +300% Critical Chance for 24 s. Not modeled: requires player invisibility and enemy Overguard.",
       "verified": true,
-      "wiki": "https://wiki.warframe.com/w/Primary_Darkshot"
+      "wiki": "https://wiki.warframe.com/w/Primary_Darkshot",
+      "effect": "While the player is invisible, dealing damage to enemy Overguard grants +300% Critical Chance for 24 s.",
+      "disabledReason": "Player invisibility is not part of the fight model, and the simulator does not track buffs triggered by hitting Overguard. Without a way to tell when the buff is active, its uptime would be a guess."
     },
     {
       "name": "Primary Frostbite",
@@ -454,7 +460,9 @@
       ],
       "note": "Not modeled: on hitting an enemy with a combined elemental status at 10+ stacks, 100% chance at rank 5 to apply an extra status effect as a separate damage instance. Requires tracking combined-element stack caps/consumption (Blast) and caps on bosses, which the simulator does not model.",
       "verified": true,
-      "wiki": "https://wiki.warframe.com/w/Primary_Debilitate"
+      "wiki": "https://wiki.warframe.com/w/Primary_Debilitate",
+      "effect": "When a hit lands on an enemy with 10 or more stacks of a combined elemental status, it has a 100% chance to apply an extra status effect as a separate damage instance.",
+      "disabledReason": "Combined statuses have their own stack caps and consumption rules, and bosses use lower caps. The simulator does not track those limits, so it cannot reliably tell when an enemy reaches 10 stacks."
     },
     {
       "name": "Primary Overcharge",
@@ -485,7 +493,9 @@
       ],
       "note": "Not modeled: while aiming, reduces explosion radius by 80% and grants +100% Damage and +5.5% Ammo Efficiency per meter of radius lost at rank 5 (damage multiplicative with Serration on projectiles). Blast radius is not stored in the weapon dataset and many weapons have weapon-specific exceptions.",
       "verified": true,
-      "wiki": "https://wiki.warframe.com/w/Primary_Compression"
+      "wiki": "https://wiki.warframe.com/w/Primary_Compression",
+      "effect": "While aiming, explosion radius is reduced by 80%. Each meter of radius lost grants +100% Damage and +5.5% Ammo Efficiency.",
+      "disabledReason": "Weapon data in the app does not store explosion radius, and the wiki lists weapon-by-weapon exceptions for how Compression calculates it. Without that radius there is no way to derive the damage or ammo bonus."
     },
     {
       "name": "Primary Deadhead",

@@ -23,11 +23,6 @@ const setWiki = (name: string) => MODS_DATA.sets[name]?.wiki;
 /* All weapon arcanes from the wiki's Arcane Enhancement page are now stored in arcanes.json. */
 export const MISSING_ARCANES: Array<{ group: string; names: string[] }> = [];
 
-function reasonAfter(note: string) {
-  const i = note.indexOf('Not modeled:');
-  return i >= 0 ? note.slice(i + 'Not modeled:'.length).trim() : note;
-}
-
 function WLink({ href, children }: { href?: string; children: ReactNode }) {
   if (!href) return <>{children}</>;
   return <a className="wiki-link" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -41,8 +36,8 @@ function TagLink({ name, href, title, disabled }: { name: string; href?: string;
 
 export function ModelInfoPage() {
   useTitle('Model coverage and limitations · Warframe Autobuild');
-  const missingArcanes = (ARCANES_DATA.arcanes || []).filter((a) => a.modeled === false);
-  const modeledArcanes = (ARCANES_DATA.arcanes || []).filter((a) => a.modeled !== false);
+  const disabledArcanes = (ARCANES_DATA.arcanes || []).filter((a) => a.modeled === false);
+  const activeArcanes = (ARCANES_DATA.arcanes || []).filter((a) => a.modeled !== false);
   const incarnonCount = all.filter((w) => w.incarnon).length;
   const missingMods = FAMILY_ORDER.map((fam) => ({
     fam,
@@ -71,10 +66,10 @@ export function ModelInfoPage() {
             <li>Damage types, status effects, elemental combinations, and the <WLink href={WIKI_DATA.sources['Update 45: Tau']}>Update 45</WLink> additions: <WLink href={WIKI_DATA.sources['Tau Damage']}>Tau</WLink>, <WLink href={WIKI_DATA.sources['Bind Damage']}>Bind</WLink>, <WLink href={WIKI_DATA.sources['Marrow Damage']}>Marrow</WLink>, <WLink href={WIKI_DATA.sources['Rend Damage']}>Rend</WLink>, Tau Status vulnerability, and Tau combining with modded IPS.</li>
             <li>Mods with real max-rank values, set bonuses (<WLink href={setWiki('Vigilante')}>Vigilante</WLink> and <WLink href={setWiki('Kinbound')}>Kinbound</WLink>), Exilus utility mods, and the custom <WLink href={WIKI_DATA.sources['Riven Mods']}>Riven</WLink> box.</li>
             <li>
-              Weapon arcanes modeled in the app (all weapon arcanes except those listed under Arcanes left out):{' '}
-              {modeledArcanes.map((a, i) => (
+              Active weapon arcanes in the selector (46 in total, including 13 utility arcanes that do not change single-target time to kill; the 5 disabled arcanes are documented further down):{' '}
+              {activeArcanes.map((a, i) => (
                 <Fragment key={a.name}>
-                  {i > 0 ? (i === modeledArcanes.length - 1 ? ' and ' : ', ') : null}
+                  {i > 0 ? (i === activeArcanes.length - 1 ? ' and ' : ', ') : null}
                   <WLink href={a.wiki}>{a.name}</WLink>
                 </Fragment>
               ))}.
@@ -84,17 +79,29 @@ export function ModelInfoPage() {
           </ul>
         </section>
 
-        <section className="panel info-panel">
-          <h3>Arcanes left out</h3>
-          <p>These show up in the arcane dropdown in red as disabled, with the reason on hover, and they do not change the numbers yet.</p>
-          <ul className="info-list">
-            {missingArcanes.map((a) => (
-              <li key={a.name} className="info-disabled-item" title={a.note || 'Not modeled'}><strong><WLink href={a.wiki}>{a.name}</WLink>:</strong> {reasonAfter(a.note || '')}</li>
+        <section className="panel info-panel wide" id="disabled-arcanes">
+          <h3>Disabled weapon arcanes</h3>
+          <p>Five weapon arcanes are stored in the app, and you will still find them in the arcane selector. The calculator does not use them. They show up in red in the dropdown, cannot be picked, and Auto arcanes skips them. None of them changes damage, critical hits or status chance.</p>
+          <div className="info-disabled-grid">
+            {disabledArcanes.map((a) => (
+              <article key={a.name} className="info-disabled-card" title={a.note || 'Not modeled'}>
+                <header className="info-disabled-head">
+                  <h4><WLink href={a.wiki}>{a.name}</WLink></h4>
+                  <span className="info-slot-tag">{a.slot}</span>
+                </header>
+                <dl className="info-disabled-facts">
+                  <dt>Rank 5 effect</dt>
+                  <dd>{a.effect || a.note || ''}</dd>
+                  <dt>Why it is disabled</dt>
+                  <dd>{a.disabledReason || 'The simulator does not track the state this arcane needs.'}</dd>
+                </dl>
+              </article>
             ))}
-          </ul>
+          </div>
+          <p className="info-foot">Effects come from each arcane’s WARFRAME Wiki page at max rank. The full list of what the calculator does use is under <a className="wiki-link" href="#weapon-arcane-coverage">Weapon arcane coverage</a> below.</p>
         </section>
 
-        <section className="panel info-panel">
+        <section className="panel info-panel wide">
           <h3>Mods left out</h3>
           <p>These mods are listed in the library with their real max-rank stats, but the autobuild skips them. Most are utility or Exilus mods, or need a game state the simulator does not track.</p>
           {missingMods.map((g) => (
@@ -105,14 +112,14 @@ export function ModelInfoPage() {
               </div>
             </div>
           ))}
-          <p className="info-foot"><WLink href={modWiki('Exploitation')}>Exploitation</WLink>, <WLink href={modWiki('Death Sender')}>Death Sender</WLink> and <WLink href={modWiki('Final Mercy')}>Final Mercy</WLink> only work on enemies open to Mercy Kills. <WLink href={modWiki('Point Attraction')}>Point Attraction</WLink> applies Void Bullet Attractor, which redirects shots into a weak point. The rest are utility, Exilus, weapon-specific or ammo mods.</p>
+          <p className="info-foot"><WLink href={modWiki('Exploitation')}>Exploitation</WLink>, <WLink href={modWiki('Death Sender')}>Death Sender</WLink>, <WLink href={modWiki('Final Mercy')}>Final Mercy</WLink> only work on enemies open to Mercy Kills. <WLink href={modWiki('Point Attraction')}>Point Attraction</WLink> applies Void Bullet Attractor, which redirects shots into a weak point. The rest are utility, Exilus, weapon-specific or ammo mods.</p>
         </section>
 
-        <section className="panel info-panel wide">
+        <section className="panel info-panel wide" id="weapon-arcane-coverage">
           <h3>Weapon arcane coverage</h3>
-          <p>Every weapon arcane on the wiki’s <WLink href={WIKI_DATA.sources['Arcane Enhancement']}>Arcane Enhancement</WLink> page is now in the app: all 51 Secondary, Primary, Longbow, Shotgun and Melee arcanes are stored in the arcane selector. The {missingArcanes.length} arcanes that are in the app but not modeled are listed under <strong>Arcanes left out</strong> above.</p>
-          <p>All five weapon arcanes from Update 45 (Tau) are here: <WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink>, <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink>, <WLink href={arcaneWiki('Secondary Dauntless')}>Secondary Dauntless</WLink> and <WLink href={arcaneWiki('Secondary Targe')}>Secondary Targe</WLink> are modeled, while <WLink href={arcaneWiki('Primary Darkshot')}>Primary Darkshot</WLink> is in the list above as not modeled. Newly added Primary and Melee arcanes with external conditions have their own controls in the arcane slot (Warframe armor, max energy, kill within 5 m, ability casts, shields/overshields).</p>
-          <p className="info-foot">That is 0 weapon arcanes not in the app yet, plus the {missingArcanes.length} listed above that are in the app but not modeled. Source: WARFRAME Wiki, <WLink href={WIKI_DATA.sources['Arcane Enhancement']}>Arcane Enhancement</WLink>.</p>
+          <p>Every weapon arcane on the wiki’s <WLink href={WIKI_DATA.sources['Arcane Enhancement']}>Arcane Enhancement</WLink> page is now in the app: all 51 Secondary, Primary, Longbow, Shotgun and Melee arcanes are stored in the arcane selector. The {disabledArcanes.length} arcanes that are in the app but not modeled are documented under <a className="wiki-link" href="#disabled-arcanes">Disabled weapon arcanes</a> above, with their rank 5 effect and the reason each one stays out of the math.</p>
+          <p>All five weapon arcanes from Update 45 (Tau) are here: <WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink>, <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink>, <WLink href={arcaneWiki('Secondary Dauntless')}>Secondary Dauntless</WLink> and <WLink href={arcaneWiki('Secondary Targe')}>Secondary Targe</WLink> are modeled, while <WLink href={arcaneWiki('Primary Darkshot')}>Primary Darkshot</WLink> is listed under Disabled weapon arcanes. Newly added Primary and Melee arcanes with external conditions have their own controls in the arcane slot (Warframe armor, max energy, kill within 5 m, ability casts, shields/overshields).</p>
+          <p className="info-foot">That is 0 weapon arcanes not in the app yet, plus the {disabledArcanes.length} listed above that are in the app but not modeled. Source: WARFRAME Wiki, <WLink href={WIKI_DATA.sources['Arcane Enhancement']}>Arcane Enhancement</WLink>.</p>
         </section>
 
         <section className="panel info-panel wide">

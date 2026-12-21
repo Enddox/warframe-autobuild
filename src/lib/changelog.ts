@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260638';
+export const APP_VERSION = '2112260650';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260650',
+    date: '21 Dec 2026 · 06:50',
+    title: 'Disabled arcanes documented on Model notes',
+    summary: 'Model notes now gives each of the five disabled weapon arcanes its own card with the rank 5 wiki effect, the slot and the reason it stays out of the calculation.',
+    changes: [
+      'The Model notes page has a new Disabled weapon arcanes section. Each card shows the arcane’s slot, its rank 5 effect from the WARFRAME Wiki, a link to its wiki page and why the calculator does not model it.',
+      'The five cards cover Primary Darkshot, Primary Debilitate, Primary Compression, Secondary Surge and Secondary Outburst. The page still explains that they appear in red in the arcane selector, cannot be picked and are skipped by Auto arcanes.',
+      'Each disabled arcane now stores its rank 5 effect and a short disabled reason in arcanes.json, so the notes page and the selector tooltip come from the same data.',
+    ],
+  },
   {
     version: '2112260638',
     date: '21 Dec 2026 · 06:38',

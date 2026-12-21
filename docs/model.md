@@ -258,7 +258,7 @@ El estado de los arcanos condicionales vive en `BuildState.arcState`: booleanos 
 
 - **Datos:** cada fila de `primary_weapons.json`, `secondary_weapons.json` y `melee_weapons.json` guarda `Wiki`; cada mod y set de `mods.json`, cada arcano de `arcanes.json` y cada facción de `enemies.json` guardan `wiki` (las facciones también `wikiDamage`). `src/data/wiki.json` (`WIKI_DATA`) guarda `home` y las páginas compartidas de mecánicas/actualizaciones.
 - **Script:** `node scripts/add-wiki-links.mjs` rellena o actualiza esos campos; contempla `Vinquibus (Primary|Melee)` → `Vinquibus`, `Dark Split-Sword (...)` → `Dark_Split-Sword` y `Hell’s Chamber` → `Hell's_Chamber`. `Neutralyst` enlaza a `Factions` porque no tiene página propia.
-- **UI:** botón/fila Wiki en el detalle del arma; enlaces en nombres de ranuras y biblioteca de mods, panel de arcanos, resumen de sets, facción enemiga en Build y `/info`, donde todos los arcanos (los 51 de `arcanes.json`; `WIKI_DATA.missingArcanes` queda vacío), mods, armas, sets y facciones mencionados enlazan a la wiki; las etiquetas de mods/arcanos llevan ↗ y clase `.info-tag-link`.
+- **UI:** botón/fila Wiki en el detalle del arma; enlaces en nombres de ranuras y biblioteca de mods, panel de arcanos, resumen de sets, facción enemiga en Build y `/info`, donde todos los arcanos (los 51 de `arcanes.json`; `WIKI_DATA.missingArcanes` queda vacío), mods, armas, sets y facciones mencionados enlazan a la wiki; las etiquetas de mods/arcanos llevan ↗ y clase `.info-tag-link`. La sección «Disabled weapon arcanes» de `/info` muestra una tarjeta por arcano con `modeled:false` (slot, efecto a rango 5 desde `effect`, motivo desde `disabledReason`, nota en `title` y enlace wiki).
 
 ### Suposiciones y límites
 

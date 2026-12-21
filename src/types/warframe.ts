@@ -171,6 +171,8 @@ export interface Arcane {
   critPerHit?: number;
   ranks: ArcaneRank[];
   note?: string;
+  effect?: string;
+  disabledReason?: string;
   verified?: boolean;
   modeled?: boolean;
   wiki?: string;

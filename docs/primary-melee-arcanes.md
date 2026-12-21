@@ -3,7 +3,7 @@
 Revisión de las páginas individuales de la WARFRAME Wiki de los **28 arcanos de arma** que faltaban: 16 de Primary/Longbow/Shotgun y 12 de Melee. Todos están en `src/data/arcanes.json` con `verified: true`, su URL `wiki` y valores de rango máximo (rango 5). Con esto `arcanes.json` tiene **51 arcanos**: 20 de Secondary (ver [`secondary-arcanes.md`](secondary-arcanes.md)), 15 del slot Primary (incluido Primary Darkshot), 1 de Longbow, 2 de Shotgun y 13 de Melee.
 
 - **46 arcanos** están activos en el selector: 33 con efecto numérico/de estado o nota informativa y 13 de utilidad sin daño a un objetivo único.
-- **5 arcanos** están desactivados (`modeled: false`, `kind: 'unmodeled'`): Primary Debilitate, Primary Compression, Primary Darkshot, Secondary Surge y Secondary Outburst. Aparecen en rojo, no se pueden seleccionar, muestran el motivo en hover y Auto arcanes los excluye.
+- **5 arcanos** están desactivados (`modeled: false`, `kind: 'unmodeled'`): Primary Debilitate, Primary Compression, Primary Darkshot, Secondary Surge y Secondary Outburst. Aparecen en rojo, no se pueden seleccionar, muestran el motivo en hover y Auto arcanes los excluye. `/info` les dedica una tarjeta a cada uno con su slot, el efecto a rango 5 de la wiki (`effect`), el motivo por el que quedan fuera (`disabledReason`) y el enlace a su página.
 - Todos los controles condicionales nuevos empiezan **activados** o en su valor máximo y la URL solo guarda desviaciones (`primaryovercharge=0`, `maxenergy=500`, `wfarmor=1200`, `vendetta=0`, `fractal=0`, `exposure=2`, `shields=700`, `overshields=300`). `cacheKey` incluye todo `arcState`.
 
 ## Primary, Longbow y Shotgun

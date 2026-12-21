@@ -31,7 +31,7 @@ Revisión de la página completa de la wiki **Arcane Enhancement** y de las pág
 
 - **Melee Scourge** (`randomStatus`): control **Combo below 6×** en el slot del arcano (activado por defecto). Activo añade la tasa esperada de 7 estados aleatorios de los 13 estándar con 15% por golpe melee.
 - **Shotgun Chipflip** (`chipflip`): los dos buffs de 5 s (+150% CC con ≥3 perdigones en weak point, +150% CD con ≥3 perdigones fuera) se simulan con temporizadores reales en `fightSim()` y, en analítico, con el uptime estacionario exacto por disparos (`1 − (1 − p)^m`, `m = ceil(5 s × cadencia) − 1`).
-- **Disposición de la UI**: todos los desplegables usan `ComboSelect`; las opciones desactivadas (`modeled:false` o mods marcados como no poseídos) aparecen en rojo, no se pueden seleccionar y muestran el motivo en `title` al hacer hover.
+- **Disposición de la UI**: todos los desplegables usan `ComboSelect`; las opciones desactivadas (`modeled:false` o mods marcados como no poseídos) aparecen en rojo, no se pueden seleccionar y muestran el motivo en `title` al hacer hover. `/info` documenta los 5 arcanos desactivados en tarjetas con slot, efecto a rango 5 (`effect`), motivo (`disabledReason`) y enlace a la wiki.
 
 ## Cambios en arcanos que ya estaban
 

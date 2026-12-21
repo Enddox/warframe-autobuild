@@ -168,11 +168,27 @@ test('wiki links are stored and shown for weapons, mods, arcanes, factions and s
   await expect(info.getByRole('link', { name: 'Primary Frostbite', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Primary_Frostbite');
   await expect(info.getByRole('link', { name: 'Melee Doughty', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Melee_Doughty');
   await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Embedded_Catalyzer"]')).toHaveText(/Embedded Catalyzer/);
-  await expect(info.getByRole('link', { name: 'Primary Darkshot', exact: true }).first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Primary_Darkshot');
-  await expect(info.getByText('Secondary Surge:')).toBeVisible();
-  await expect(info.getByText('Secondary Outburst:')).toBeVisible();
-  await expect(info.getByText('Primary Debilitate:')).toBeVisible();
-  await expect(info.getByText('Primary Compression:')).toBeVisible();
+  const disabled = info.locator('#disabled-arcanes');
+  await expect(disabled.getByRole('heading', { name: 'Disabled weapon arcanes' })).toBeVisible();
+  await expect(disabled.locator('.info-disabled-card')).toHaveCount(5);
+  await expect(disabled).toContainText('show up in red in the dropdown');
+  const expectedDisabled: Array<[string, string, RegExp]> = [
+    ['Secondary Outburst', 'Secondary', /no melee combo count/],
+    ['Secondary Surge', 'Secondary', /Energy/],
+    ['Primary Darkshot', 'Primary', /invisibility/],
+    ['Primary Debilitate', 'Primary', /stack caps/],
+    ['Primary Compression', 'Primary', /explosion radius/],
+  ];
+  for (const [name, slot, why] of expectedDisabled) {
+    const card = disabled.locator('.info-disabled-card').filter({ hasText: name });
+    await expect(card, name).toHaveCount(1);
+    await expect(card.getByRole('link', { name, exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/' + name.replace(/ /g, '_'));
+    await expect(card.locator('.info-slot-tag')).toHaveText(slot);
+    await expect(card).toContainText('Rank 5 effect');
+    await expect(card).toContainText('Why it is disabled');
+    await expect(card.locator('.info-disabled-facts')).toContainText(why);
+  }
+  await expect(info.getByRole('link', { name: 'Weapon arcane coverage' }).first()).toHaveAttribute('href', '#weapon-arcane-coverage');
   await expect(info.getByText('0 weapon arcanes not in the app yet')).toBeVisible();
   await expect(info.getByRole('link', { name: 'Secondary Shiver', exact: true }).first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Secondary_Shiver');
   await expect(info.getByRole('link', { name: 'Cascadia Flare', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Cascadia_Flare');
@@ -574,10 +590,14 @@ test('header info symbol opens the model notes page', async ({ page }) => {
   await info.click();
   await expect(page).toHaveURL(/\/info$/);
   await expect(page.getByRole('heading', { name: 'What’s modeled and what isn’t', level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Arcanes left out' })).toBeVisible();
-  await expect(page.getByText('Primary Darkshot:')).toBeVisible();
-  await expect(page.getByText('Secondary Surge:')).toBeVisible();
-  await expect(page.getByText('Secondary Outburst:')).toBeVisible();
+  const disabled = page.locator('#disabled-arcanes');
+  await expect(disabled.getByRole('heading', { name: 'Disabled weapon arcanes' })).toBeVisible();
+  for (const name of ['Primary Darkshot', 'Secondary Surge', 'Secondary Outburst', 'Primary Debilitate', 'Primary Compression']) {
+    const card = disabled.locator('.info-disabled-card').filter({ hasText: name });
+    await expect(card.getByRole('heading', { level: 4, name })).toBeVisible();
+    await expect(card).toContainText('Rank 5 effect');
+    await expect(card).toContainText('Why it is disabled');
+  }
   await expect(page.locator('.info-list').filter({ hasText: 'laser sight passive' })).toContainText('Leaded Gas');
 });
 
@@ -586,8 +606,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('All weapon arcanes added and verified against the wiki');
-  await expect(page.locator('.changelog-list')).toContainText('2112260638');
+  await expect(page.locator('.changelog-list')).toContainText('Disabled arcanes documented on Model notes');
+  await expect(page.locator('.changelog-list')).toContainText('2112260650');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {
