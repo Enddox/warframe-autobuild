@@ -229,28 +229,32 @@ test('all dropdowns use searchable comboboxes', async ({ page }) => {
   await expect(page.locator('#classSel')).toHaveValue(cls!);
 });
 
-test('conditional arcanes expose their controls inside the arcane slot', async ({ page }) => {
+test('conditional arcanes start on and numeric conditions start at max', async ({ page }) => {
   await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&arc=Cascadia%20Overcharge');
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('#arcOverchargeChk')).toBeChecked();
+  await expect(page.locator('.arcane-slot .fx')).toContainText('currently on');
+  await page.locator('.arcane-slot').getByText('Overshields active', { exact: true }).click();
   await expect(page.locator('#arcOverchargeChk')).not.toBeChecked();
+  await expect(page).toHaveURL(/overcharge=0/);
   await expect(page.locator('.arcane-slot .fx')).toContainText('currently off');
   await page.locator('.arcane-slot').getByText('Overshields active', { exact: true }).click();
   await expect(page.locator('#arcOverchargeChk')).toBeChecked();
-  await expect(page).toHaveURL(/overcharge=1/);
-  await expect(page.locator('.arcane-slot .fx')).toContainText('currently on');
+  await expect(page).not.toHaveURL(/overcharge=0/);
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
   await expect(page.locator('.arcane-slot')).toContainText('% DPS');
 
   await pickCombo(page, 'arcSel', 'Cascadia Accuracy');
-  await expect(page.locator('#arcAccuracyChk')).not.toBeChecked();
-  await page.locator('.arcane-slot').getByText('Roll buff active (4 s)', { exact: true }).click();
   await expect(page.locator('#arcAccuracyChk')).toBeChecked();
-  await expect(page).toHaveURL(/accuracy=1/);
+  await page.locator('.arcane-slot').getByText('Roll buff active (4 s)', { exact: true }).click();
+  await expect(page.locator('#arcAccuracyChk')).not.toBeChecked();
+  await expect(page).toHaveURL(/accuracy=0/);
 
   await pickCombo(page, 'arcSel', 'Secondary Kinship');
-  await expect(page.locator('#arcKinshipBuffs')).toHaveValue('0');
+  await expect(page.locator('#arcKinshipBuffs')).toHaveValue('99');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('99 active buffs');
   await page.locator('#arcKinshipBuffs').fill('5');
   await expect(page.locator('#arcKinshipBuffs')).toHaveValue('5');
   await expect(page).toHaveURL(/buffs=5/);
@@ -258,25 +262,37 @@ test('conditional arcanes expose their controls inside the arcane slot', async (
   await expect(page.locator('.arcane-slot .fx')).toContainText('100.20%');
 
   await pickCombo(page, 'arcSel', 'Secondary Dauntless');
-  await page.locator('.arcane-slot').getByText('Overguard available', { exact: true }).click();
   await expect(page.locator('#arcDauntlessChk')).toBeChecked();
-  await expect(page).toHaveURL(/dauntless=1/);
+  await page.locator('.arcane-slot').getByText('Overguard available', { exact: true }).click();
+  await expect(page.locator('#arcDauntlessChk')).not.toBeChecked();
+  await expect(page).toHaveURL(/dauntless=0/);
 
   await page.goto('/build?weapon=Afuris&slot=Secondary&arc=Akimbo%20Slip%20Shot');
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
-  await expect(page.locator('#arcAkimboChk')).not.toBeChecked();
-  await page.locator('.arcane-slot').getByText('Sliding / aim gliding', { exact: true }).click();
   await expect(page.locator('#arcAkimboChk')).toBeChecked();
-  await expect(page).toHaveURL(/akimbo=1/);
+  await page.locator('.arcane-slot').getByText('Sliding / aim gliding', { exact: true }).click();
+  await expect(page.locator('#arcAkimboChk')).not.toBeChecked();
+  await expect(page).toHaveURL(/akimbo=0/);
 
   await page.goto('/build?weapon=Skana&slot=Melee&arc=Melee%20Scourge');
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
-  await expect(page.locator('#arcScourgeChk')).not.toBeChecked();
-  await page.locator('.arcane-slot').getByText('Combo below 6×', { exact: true }).click();
   await expect(page.locator('#arcScourgeChk')).toBeChecked();
-  await expect(page).toHaveURL(/scourge=1/);
+  await page.locator('.arcane-slot').getByText('Combo below 6×', { exact: true }).click();
+  await expect(page.locator('#arcScourgeChk')).not.toBeChecked();
+  await expect(page).toHaveURL(/scourge=0/);
+});
+
+test('Auto arcanes searches conditional arcanes with their defaults on and at max', async ({ page }) => {
+  // Melee has two candidates: none and Melee Scourge. With its condition on by default, Auto arcanes can pick it;
+  // with the condition off it would tie with none and stay empty.
+  await page.goto('/build?weapon=Skana&slot=Melee&autoarc=1');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+  await expect(page.locator('#arcSel')).toHaveValue('Melee Scourge');
+  await expect(page.locator('#arcScourgeChk')).toBeChecked();
 });
 
 test('disabled arcanes and mods are red and show their reason on hover', async ({ page }) => {
@@ -430,8 +446,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('More accurate Secondary arcanes and searchable dropdowns');
-  await expect(page.locator('.changelog-list')).toContainText('2112260503');
+  await expect(page.locator('.changelog-list')).toContainText('Arcane conditions start on and at max');
+  await expect(page.locator('.changelog-list')).toContainText('2112260524');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

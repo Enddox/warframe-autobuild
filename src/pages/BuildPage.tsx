@@ -16,7 +16,7 @@ import type { Weapon } from '../lib/catalog';
 import { all } from '../lib/catalog';
 
 const GOAL_KEYS: Goal[] = ['dps', 'crit', 'status'];
-const MIN_LOADING_MS = 400;
+const MIN_LOADING_MS = 800;
 const LEVEL_CHIPS = [30, 60, 100, 150, 200, 300];
 const BUDGET_TEXT: Record<BudgetKey, string> = {
   fast: 'Fast · ~300 thousand combinations · seconds',

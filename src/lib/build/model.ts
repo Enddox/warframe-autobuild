@@ -40,8 +40,10 @@ const DUAL_SECONDARY = new Set([
   'Akbronco', 'Akbronco Prime', 'Twin Kohmak', 'Twin Rogga',
 ]);
 
+export const ARC_KINSHIP_MAX_BUFFS = 99;
+
 export const DEFAULT_ARC_STATE: ArcaneState = {
-  overcharge: false, accuracy: false, akimbo: false, dauntless: false, scourge: false, kinshipBuffs: 0,
+  overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: ARC_KINSHIP_MAX_BUFFS,
 };
 
 /* Secondary Shiver is additive with base damage mods on most weapons, but multiplicative on these wiki-listed weapons. */

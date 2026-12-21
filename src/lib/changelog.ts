@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260503';
+export const APP_VERSION = '2112260524';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260524',
+    date: '21 Dec 2026 · 05:24',
+    title: 'Arcane conditions start on and at max',
+    summary: 'Every conditional arcane now starts enabled and numeric conditions start at their maximum, so Auto arcanes searches them too.',
+    changes: [
+      'All conditional arcane switches start on: Overshields active (Cascadia Overcharge), Roll buff active (Cascadia Accuracy), Sliding / aim gliding (Akimbo Slip Shot), Overguard available (Secondary Dauntless) and Combo below 6× (Melee Scourge).',
+      'Secondary Kinship starts with Active Warframe buffs at the field maximum (99), so Auto arcanes evaluates every conditional arcane at its best case instead of with its condition turned off.',
+      'The URL only stores deviations from the new defaults (for example overcharge=0 or buffs=5); old URLs with explicit =1 still work and missing settings now mean on/max.',
+    ],
+  },
   {
     version: '2112260503',
     date: '21 Dec 2026 · 05:03',

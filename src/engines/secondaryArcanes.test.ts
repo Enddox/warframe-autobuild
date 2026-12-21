@@ -4,6 +4,7 @@ import * as F from './fight';
 import { ARCANES_DATA } from '../data';
 import { byKey } from '../lib/catalog';
 import { arcaneOptions, currentArcane, arcaneInfo, DEFAULT_ARC_STATE } from '../lib/build/model';
+import { buildParams, parseBuildState } from '../lib/build/state';
 import type { ArcaneState } from '../lib/build/types';
 import type { Mod } from '../types/warframe';
 
@@ -43,14 +44,18 @@ describe('all secondary weapon arcanes are stored and verified', () => {
     expect(arcaneOptions(byKey.get('Secondary|Afuris')!).some((a) => a.name === 'Akimbo Slip Shot')).toBe(true);
     expect(arcaneOptions(byKey.get('Secondary|Dex Pixia')!).some((a) => a.name === 'Akimbo Slip Shot')).toBe(false);
     expect(arcaneOptions(lex).filter((a) => a.slot === 'Secondary')).toHaveLength(SECONDARY_ARCANES.length - 1);
-    expect(currentArcane(lex, 'Cascadia Overcharge')).toMatchObject({ kind: 'conditionalCrit', bonus: 0, active: false });
-    expect(currentArcane(lex, 'Cascadia Overcharge', ast({ overcharge: true }))).toMatchObject({ kind: 'conditionalCrit', bonus: 3, active: true });
-    expect(currentArcane(lex, 'Cascadia Accuracy')).toMatchObject({ kind: 'weakCrit', bonus: 0, active: false });
-    expect(currentArcane(lex, 'Cascadia Accuracy', ast({ accuracy: true }))).toMatchObject({ kind: 'weakCrit', bonus: 3, active: true });
-    expect(currentArcane(lex, 'Secondary Kinship')).toMatchObject({ kind: 'buffCrit', buffs: 0, bonus: 0 });
+    expect(currentArcane(lex, 'Cascadia Overcharge')).toMatchObject({ kind: 'conditionalCrit', bonus: 3, active: true });
+    expect(currentArcane(lex, 'Cascadia Overcharge', ast({ overcharge: false }))).toMatchObject({ kind: 'conditionalCrit', bonus: 0, active: false });
+    expect(currentArcane(lex, 'Cascadia Accuracy')).toMatchObject({ kind: 'weakCrit', bonus: 3, active: true });
+    expect(currentArcane(lex, 'Cascadia Accuracy', ast({ accuracy: false }))).toMatchObject({ kind: 'weakCrit', bonus: 0, active: false });
+    expect(currentArcane(lex, 'Secondary Kinship')).toMatchObject({ kind: 'buffCrit', buffs: 99 });
     expect(currentArcane(lex, 'Secondary Kinship', ast({ kinshipBuffs: 5 }))).toMatchObject({ kind: 'buffCrit', buffs: 5 });
-    expect(currentArcane(lex, 'Secondary Dauntless')).toMatchObject({ kind: 'baseDamage', flatBase: 0, active: false });
-    expect(currentArcane(lex, 'Secondary Dauntless', ast({ dauntless: true }))).toMatchObject({ kind: 'baseDamage', flatBase: 36, active: true });
+    expect(currentArcane(lex, 'Secondary Dauntless')).toMatchObject({ kind: 'baseDamage', flatBase: 36, active: true });
+    expect(currentArcane(lex, 'Secondary Dauntless', ast({ dauntless: false }))).toMatchObject({ kind: 'baseDamage', flatBase: 0, active: false });
+    expect(currentArcane(byKey.get('Secondary|Afuris')!, 'Akimbo Slip Shot')).toMatchObject({ kind: 'ammoEfficiency', ammoEff: 0.65, active: true });
+    expect(currentArcane(byKey.get('Secondary|Afuris')!, 'Akimbo Slip Shot', ast({ akimbo: false }))).toMatchObject({ kind: 'ammoEfficiency', ammoEff: 0, active: false });
+    expect(currentArcane(byKey.get('Melee|Skana')!, 'Melee Scourge')).toMatchObject({ kind: 'randomStatus', chance: 0.15, active: true });
+    expect(currentArcane(byKey.get('Melee|Skana')!, 'Melee Scourge', ast({ scourge: false }))).toMatchObject({ kind: 'randomStatus', chance: 0, active: false });
     expect(currentArcane(lex, 'Secondary Encumber')).toMatchObject({ kind: 'encumber', chance: 0.24 });
     expect(currentArcane(lex, 'Secondary Surge')).toMatchObject({ kind: 'unmodeled', modeled: false });
     expect(arcaneInfo(lex, 'Secondary Surge')).toContain('Not modeled');
@@ -68,7 +73,29 @@ describe('all secondary weapon arcanes are stored and verified', () => {
     expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('20.04%');
     expect(arcaneInfo(lex, 'Secondary Kinship', ast({ kinshipBuffs: 5 }))).toContain('5 active buffs');
     expect(arcaneInfo(lex, 'Secondary Kinship', ast({ kinshipBuffs: 5 }))).toContain((0.2004 * 5 * 100).toFixed(2) + '%');
+    expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('99 active buffs');
+    expect(arcaneInfo(lex, 'Cascadia Overcharge')).toContain('currently on');
+    expect(arcaneInfo(lex, 'Cascadia Overcharge', ast({ overcharge: false }))).toContain('currently off');
     expect(arcaneInfo(lex, 'Secondary Targe')).toContain('Shield Break');
+  });
+});
+
+describe('arcane condition state defaults and URL persistence', () => {
+  it('starts every conditional arcane on and numeric fields at their maximum', () => {
+    expect(DEFAULT_ARC_STATE).toEqual({ overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: 99 });
+    const st = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary'));
+    expect(st.arcState).toEqual(DEFAULT_ARC_STATE);
+    // Old "=1" URLs remain active, while "=0" disables the condition.
+    const off = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary&overcharge=0&accuracy=0&akimbo=0&dauntless=0&scourge=0&buffs=5'));
+    expect(off.arcState).toEqual({ overcharge: false, accuracy: false, akimbo: false, dauntless: false, scourge: false, kinshipBuffs: 5 });
+    const on = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary&overcharge=1&buffs=99'));
+    expect(on.arcState).toEqual(DEFAULT_ARC_STATE);
+    // Defaults omit URL params; only explicit deviations are serialized.
+    expect(buildParams(st).has('overcharge')).toBe(false);
+    expect(buildParams(st).has('buffs')).toBe(false);
+    expect(buildParams(off).get('overcharge')).toBe('0');
+    expect(buildParams(off).get('buffs')).toBe('5');
+    expect(parseBuildState(buildParams(off)).arcState).toEqual(off.arcState);
   });
 });
 

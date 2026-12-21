@@ -4,7 +4,7 @@ import * as F from '../../engines/fight';
 import * as S from '../../engines/sim';
 import { ARCANES_DATA, ENEMIES_DATA, MODS_DATA } from '../../data';
 import { fmt, pct } from '../../lib/format';
-import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, setSummary } from '../../lib/build/model';
+import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, setSummary, ARC_KINSHIP_MAX_BUFFS } from '../../lib/build/model';
 import type { BuildResult, BuildState, ExhaustiveInfo } from '../../lib/build/types';
 import type { Mod } from '../../types/warframe';
 import { WeaponBadges } from '../WeaponBadges';
@@ -168,7 +168,7 @@ function HowItWorks() {
         <li>Weak point hits (set with “Weak point hits”) multiply damage by the enemy’s weak point multiplier (3× unless stated) and use weak point crit chance. Pistol Acuity adds 1.5× per +100% weak point damage and locks multishot.</li>
         <li>Vesper 77’s laser sight adds +40% Critical Damage while aiming (additive with crit damage mods like Target Cracker), and its Leaded Gas augment adds +300% Gas damage and +300% Status Chance after a weak point hit. Both follow “Count conditional mods”; Leaded Gas also needs Weak point hits above 0%. Its 6 s refresh is treated as full uptime, and its Gas bonus also raises the damage of Gas status effects.</li>
         <li>Faction mods (Expel…) multiply all damage against their faction only. Status damage multiplies the damage of status procs. Status duration lengthens debuff stacks and adds DoT ticks. Hemorrhage turns a share of Impact procs into extra Slash procs.</li>
-        <li>Weapon arcanes (Arcane Adapter slot): every Secondary arcane is listed (Akimbo Slip Shot only on Dual Pistols, Dual Shotguns and Dual Decurions), but Secondary Surge and Secondary Outburst are left out of the math and shown in red with their reason on hover. Conditional arcanes have their own controls in the arcane slot and start off/0: Overshields active (Cascadia Overcharge), Roll buff active (Cascadia Accuracy), Sliding / aim gliding (Akimbo Slip Shot), Active Warframe buffs (Secondary Kinship), Overguard available (Secondary Dauntless) and Combo below 6× (Melee Scourge). Secondary Shiver is additive on most weapons but multiplicative on the wiki-listed exceptions (Cyanex, Catchmoon, Epitaph/Prime, Seer/Kuva Seer, Sepulcrum, Tenet Spirex). Secondary Cryogenic uses a batch arrival of 3 Cold stacks (10 cap, 6 s) in the analytic engine. Secondary Encumber uses the exact per-shot formula with floor/frac status chance and multishot; forced procs count in the simulation. Secondary Enervate groups multishot pellets from one shot as one hit and caps activations at 30/s in the simulation. Shotgun Chipflip uses real 5 s buff timers in the simulation and exact stationary shot uptime in the analytic model. Secondary Dexterity, Secondary Irradiate and Secondary Targe are listed with their effects but have no single-target time-to-kill impact here; Secondary Surge, Secondary Outburst and Primary Darkshot are listed but not modelled.</li>
+        <li>Weapon arcanes (Arcane Adapter slot): every Secondary arcane is listed (Akimbo Slip Shot only on Dual Pistols, Dual Shotguns and Dual Decurions), but Secondary Surge and Secondary Outburst are left out of the math and shown in red with their reason on hover. Conditional arcanes have their own controls in the arcane slot, all on by default (Overshields active, Roll buff active, Sliding / aim gliding, Active Warframe buffs at the maximum 99, Overguard available and Combo below 6×), so Auto arcanes searches them with their conditions active and at max; they are saved in the URL only when you change them. Secondary Shiver is additive on most weapons but multiplicative on the wiki-listed exceptions (Cyanex, Catchmoon, Epitaph/Prime, Seer/Kuva Seer, Sepulcrum, Tenet Spirex). Secondary Cryogenic uses a batch arrival of 3 Cold stacks (10 cap, 6 s) in the analytic engine. Secondary Encumber uses the exact per-shot formula with floor/frac status chance and multishot; forced procs count in the simulation. Secondary Enervate groups multishot pellets from one shot as one hit and caps activations at 30/s in the simulation. Shotgun Chipflip uses real 5 s buff timers in the simulation and exact stationary shot uptime in the analytic model. Secondary Dexterity, Secondary Irradiate and Secondary Targe are listed with their effects but have no single-target time-to-kill impact here; Secondary Surge, Secondary Outburst and Primary Darkshot are listed but not modelled.</li>
         <li>Weapons have 8 general slots plus one Exilus slot (it needs an Exilus Weapon Adapter). Only Exilus mods fit in the Exilus slot, and the wiki lists only utility mods there, so the slot does not change the time to kill; pick the one you prefer.</li>
         <li>Cannonade mods only fit semi-auto triggers and lock fire rate; Acuity mods lock multishot. Locked stats ignore every bonus and penalty.</li>
         <li>Armor reduces health damage linearly (90% × armor / 2700, capped at 2700 armor for 90%). Steel Path adds 100 levels and multiplies health and shields by 2.5.</li>
@@ -339,12 +339,12 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
               className="input"
               type="number"
               min={0}
-              max={99}
+              max={ARC_KINSHIP_MAX_BUFFS}
               step={1}
               value={liveState.arcState.kinshipBuffs}
               onChange={(ev) => {
                 const v = parseInt(ev.target.value, 10);
-                onArcStateChange({ kinshipBuffs: isFinite(v) ? Math.min(99, Math.max(0, v)) : 0 });
+                onArcStateChange({ kinshipBuffs: isFinite(v) ? Math.min(ARC_KINSHIP_MAX_BUFFS, Math.max(0, v)) : 0 });
               }}
             />
           </label>

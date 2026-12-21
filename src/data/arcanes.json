@@ -67,7 +67,7 @@
           "bonus": 3
         }
       ],
-      "note": "+300% critical chance while Overshields are active (rank 5). Additive with critical chance mods like Pistol Gambit: base crit x (1 + crit mods + 3.0). Controlled in the arcane slot with the Overshields active switch (off by default: 0%).",
+      "note": "+300% critical chance while Overshields are active (rank 5). Additive with critical chance mods like Pistol Gambit: base crit x (1 + crit mods + 3.0). Controlled in the arcane slot with the Overshields active switch (on by default; turn it off for 0%).",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Cascadia_Overcharge"
     },
@@ -81,7 +81,7 @@
           "critChance": 3
         }
       ],
-      "note": "Roll: +300% critical chance on Weak Point hits for 4 s (rank 5). Additive with critical chance mods like Pistol Gambit and with Pistol Acuity; applies only to Weak Point hits. Controlled in the arcane slot with the Roll buff active (4 s) switch (off by default: 0%).",
+      "note": "Roll: +300% critical chance on Weak Point hits for 4 s (rank 5). Additive with critical chance mods like Pistol Gambit and with Pistol Acuity; applies only to Weak Point hits. Controlled in the arcane slot with the Roll buff active (4 s) switch (on by default; turn it off for 0%).",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Cascadia_Accuracy"
     },
@@ -95,7 +95,7 @@
           "ammoEfficiency": 0.65
         }
       ],
-      "note": "While sliding or aim gliding: +65% Ammo Efficiency at rank 5 (15% at rank 0, +10% per rank). Only Dual Pistols, Dual Shotguns and (Prisma) Dual Decurions; cannot be equipped on Exalted Weapons. Reduces ammo cost per shot to Base x (1 - 0.65) = 0.35; additive cap +75%. Controlled in the arcane slot with the Sliding / aim gliding switch (off by default).",
+      "note": "While sliding or aim gliding: +65% Ammo Efficiency at rank 5 (15% at rank 0, +10% per rank). Only Dual Pistols, Dual Shotguns and (Prisma) Dual Decurions; cannot be equipped on Exalted Weapons. Reduces ammo cost per shot to Base x (1 - 0.65) = 0.35; additive cap +75%. Controlled in the arcane slot with the Sliding / aim gliding switch (on by default).",
       "verified": true,
       "modeled": true,
       "wiki": "https://wiki.warframe.com/w/Akimbo_Slip_Shot"
@@ -202,7 +202,7 @@
           "critChancePerBuff": 0.2004
         }
       ],
-      "note": "+20.04% critical chance per unique Warframe buff applied to allies at rank 5, additive with critical chance mods. Set the number of Active Warframe buffs in the arcane slot (0 by default); each buff adds +20.04%. No maximum stack count.",
+      "note": "+20.04% critical chance per unique Warframe buff applied to allies at rank 5, additive with critical chance mods. Set the number of Active Warframe buffs in the arcane slot (starts at the maximum 99; lower it to your real count); each buff adds +20.04%. No maximum stack count in the wiki.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Kinship"
     },
@@ -272,7 +272,7 @@
           "baseDamage": 36
         }
       ],
-      "note": "Consume 18 Overguard per hit to add +36 base damage before mods at rank 5 (200% of consumed Overguard). Controlled in the arcane slot with the Overguard available switch (off by default); the player Overguard pool is not simulated.",
+      "note": "Consume 18 Overguard per hit to add +36 base damage before mods at rank 5 (200% of consumed Overguard). Controlled in the arcane slot with the Overguard available switch (on by default); the player Overguard pool is not simulated.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Dauntless"
     },
@@ -300,7 +300,7 @@
           "statuses": 7
         }
       ],
-      "note": "On Melee Hit: 15% chance to apply 7 random Status Effects while Combo Count is less than 5x (6x or more stops it). Random statuses are the 13 standard physical/elemental types, excluding Tau, Bind, Marrow and Rend (same pool as Secondary Encumber). Controlled in the arcane slot with the Combo below 6x switch (off by default). Estimated as extra status procs per hit.",
+      "note": "On Melee Hit: 15% chance to apply 7 random Status Effects while Combo Count is less than 5x (6x or more stops it). Random statuses are the 13 standard physical/elemental types, excluding Tau, Bind, Marrow and Rend (same pool as Secondary Encumber). Controlled in the arcane slot with the Combo below 6x switch (on by default). Estimated as extra status procs per hit.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Melee_Scourge"
     },
