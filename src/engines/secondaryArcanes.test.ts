@@ -3,8 +3,11 @@ import * as S from './sim';
 import * as F from './fight';
 import { ARCANES_DATA } from '../data';
 import { byKey } from '../lib/catalog';
-import { arcaneOptions, currentArcane, arcaneInfo } from '../lib/build/model';
+import { arcaneOptions, currentArcane, arcaneInfo, DEFAULT_ARC_STATE } from '../lib/build/model';
+import type { ArcaneState } from '../lib/build/types';
 import type { Mod } from '../types/warframe';
+
+const ast = (patch: Partial<ArcaneState> = {}): ArcaneState => ({ ...DEFAULT_ARC_STATE, ...patch });
 
 function base(o: Record<string, unknown> = {}) {
   return Object.assign({ B0: 10, share: { Impact: 1 }, ms0: 1, cc0: 0, cm0: 1, sc0: 0.2, rate0: 1, mag0: null, reload0: null, melee: false, primary: false, isBow: false }, o);
@@ -40,7 +43,14 @@ describe('all secondary weapon arcanes are stored and verified', () => {
     expect(arcaneOptions(byKey.get('Secondary|Afuris')!).some((a) => a.name === 'Akimbo Slip Shot')).toBe(true);
     expect(arcaneOptions(byKey.get('Secondary|Dex Pixia')!).some((a) => a.name === 'Akimbo Slip Shot')).toBe(false);
     expect(arcaneOptions(lex).filter((a) => a.slot === 'Secondary')).toHaveLength(SECONDARY_ARCANES.length - 1);
-    expect(currentArcane(lex, 'Cascadia Overcharge')).toMatchObject({ kind: 'conditionalCrit', bonus: 3 });
+    expect(currentArcane(lex, 'Cascadia Overcharge')).toMatchObject({ kind: 'conditionalCrit', bonus: 0, active: false });
+    expect(currentArcane(lex, 'Cascadia Overcharge', ast({ overcharge: true }))).toMatchObject({ kind: 'conditionalCrit', bonus: 3, active: true });
+    expect(currentArcane(lex, 'Cascadia Accuracy')).toMatchObject({ kind: 'weakCrit', bonus: 0, active: false });
+    expect(currentArcane(lex, 'Cascadia Accuracy', ast({ accuracy: true }))).toMatchObject({ kind: 'weakCrit', bonus: 3, active: true });
+    expect(currentArcane(lex, 'Secondary Kinship')).toMatchObject({ kind: 'buffCrit', buffs: 0, bonus: 0 });
+    expect(currentArcane(lex, 'Secondary Kinship', ast({ kinshipBuffs: 5 }))).toMatchObject({ kind: 'buffCrit', buffs: 5 });
+    expect(currentArcane(lex, 'Secondary Dauntless')).toMatchObject({ kind: 'baseDamage', flatBase: 0, active: false });
+    expect(currentArcane(lex, 'Secondary Dauntless', ast({ dauntless: true }))).toMatchObject({ kind: 'baseDamage', flatBase: 36, active: true });
     expect(currentArcane(lex, 'Secondary Encumber')).toMatchObject({ kind: 'encumber', chance: 0.24 });
     expect(currentArcane(lex, 'Secondary Surge')).toMatchObject({ kind: 'unmodeled', modeled: false });
     expect(arcaneInfo(lex, 'Secondary Surge')).toContain('Not modeled');
@@ -48,9 +58,16 @@ describe('all secondary weapon arcanes are stored and verified', () => {
     expect(currentArcane(lex, 'Secondary Outburst')).toMatchObject({ kind: 'unmodeled', modeled: false });
     expect(arcaneInfo(lex, 'Secondary Outburst')).toContain('Not modeled');
     expect(arcaneInfo(lex, 'Secondary Outburst')).toContain('unrealistic');
-    expect(currentArcane(lex, 'Secondary Targe')).toMatchObject({ kind: 'utility' });
+    expect(currentArcane(lex, 'Secondary Shiver')).toMatchObject({ kind: 'shiver', mult: false });
+    const epitaph = byKey.get('Secondary|Epitaph')!;
+    const epitaphPrime = byKey.get('Secondary|Epitaph Prime')!;
+    expect(currentArcane(epitaph, 'Secondary Shiver')).toMatchObject({ kind: 'shiver', mult: true });
+    expect(currentArcane(epitaphPrime, 'Secondary Shiver')).toMatchObject({ kind: 'shiver', mult: true });
+    expect(arcaneInfo(epitaph, 'Secondary Shiver')).toContain('multiplicatively');
     expect(currentArcane(lex, 'Secondary Targe')).not.toHaveProperty('modeled', false);
     expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('20.04%');
+    expect(arcaneInfo(lex, 'Secondary Kinship', ast({ kinshipBuffs: 5 }))).toContain('5 active buffs');
+    expect(arcaneInfo(lex, 'Secondary Kinship', ast({ kinshipBuffs: 5 }))).toContain((0.2004 * 5 * 100).toFixed(2) + '%');
     expect(arcaneInfo(lex, 'Secondary Targe')).toContain('Shield Break');
   });
 });
@@ -104,28 +121,56 @@ describe('verified secondary arcane mechanics', () => {
     expect(F.engage(dead0, e).ttk).toBeCloseTo(F.engage(plain, e).ttk, 9);
   });
 
-  it('Secondary Encumber uses the per-shot cap formula and the 13-type pool', () => {
+  it('Secondary Encumber uses the exact per-shot formula for >100% status and fractional multishot', () => {
     const b = base({ sc0: 0.5, ms0: 3, rate0: 1 });
     const c = S.configure(b, [], { arcane: arc('encumber', { chance: 0.24 }) });
     const pShot = 1 - Math.pow(1 - 0.24 * 0.5, 3);
+    expect(pShot).toBeCloseTo(S.encumberPerShot(0.5, 3, 0.24), 12);
     expect(c.arcEncumber.perShot).toBeCloseTo(pShot, 12);
     expect(c.lam).toBeCloseTo(3 * 0.5 + pShot, 12);
     expect(c.lamT.Heat).toBeCloseTo(pShot / S.RANDOM_STATUS.length, 12);
     expect(c.lamT.Tau || 0).toBe(0);
     expect(c.lamT.Radiation).toBeCloseTo(pShot / S.RANDOM_STATUS.length, 12);
+    // 250% status with 3 pellets: each pellet has 2 guaranteed procs + Bernoulli(0.5), not capped at 100%.
     const over = S.configure(base({ sc0: 2.5, ms0: 3, rate0: 1 }), [], { arcane: arc('encumber', { chance: 0.24 }) });
-    expect(over.arcEncumber.perShot).toBeCloseTo(1 - Math.pow(1 - 0.24, 3), 12);
+    const noPellet = Math.pow(1 - 0.24, 2) * (1 - 0.24 * 0.5);
+    const expectedOver = 1 - Math.pow(noPellet, 3);
+    expect(over.arcEncumber.perShot).toBeCloseTo(expectedOver, 12);
+    expect(over.arcEncumber.perShot).toBeGreaterThan(1 - Math.pow(1 - 0.24, 3));
+    // Fractional multishot 2.5 = 2 guaranteed pellets + one extra pellet with 50% chance.
+    expect(S.encumberPerShot(0.5, 2.5, 0.24)).toBeCloseTo(1 - Math.pow(1 - 0.12, 2) * (1 - 0.5 * 0.12), 12);
+    expect(S.encumberPerShot(2.5, 2.5, 0.24)).toBeCloseTo(1 - Math.pow(noPellet, 2) * (1 - 0.5 * (1 - noPellet)), 12);
+    expect(S.encumberPerShot(0, 3, 0.24)).toBe(0);
   });
 
-  it('Secondary Cryogenic adds 3 Cold stacks per Puncture proc', () => {
+  it('Secondary Cryogenic adds 3 Cold stacks per Puncture proc and models batch arrivals with cap and expiry', () => {
     const b = base({ share: { Puncture: 1 }, sc0: 1, rate0: 1 });
     const c = S.configure(b, [], { arcane: arc('punctureCold', { stacks: 3, radius: 15 }) });
     expect(c.lamT.Puncture).toBeCloseTo(1, 12);
     expect(c.lamT.Cold).toBeCloseTo(3, 12);
     expect(c.lam).toBeCloseTo(4, 12);
+    // Direct compound-Poisson check: 1 Puncture/s over a 6 s window, batches of 3, cap 10.
+    const mu = 6, batch = 3, cap = 10;
+    const pmf = (k: number, lam: number) => { let p = Math.exp(-lam); for (let i = 1; i <= k; i++) p *= lam / i; return p; };
+    let expectStacks = 0, less = 0;
+    for (let n = 0; n < cap; n++) {
+      // Only Puncture batches add Cold when the weapon has no Cold damage.
+      const prob = n % batch === 0 ? pmf(n / batch, mu) : 0;
+      expectStacks += prob * n; less += prob;
+    }
+    expectStacks += (1 - less) * cap;
+    const direct = S.batchStackExpectation(0, mu, batch, cap, (n) => n);
+    expect(direct).toBeCloseTo(expectStacks, 12);
+    expect(S.batchStackExpectation(0, 0, batch, cap, (n) => n)).toBe(0);
+    // A low Puncture rate shows the batch effect: batches are not spread out like independent 1-stack procs.
+    const baseC = base({ share: { Puncture: 1 }, sc0: 1, rate0: 0.2 });
+    const cryo = S.configure(baseC, [], { arcane: arc('punctureCold', { stacks: 3, radius: 15 }) });
+    const steady = S.evaluate(cryo, { detail: true }).steady;
+    expect(steady.state.coldStacks).toBeCloseTo(S.batchStackExpectation(0, 0.2 * 6, 3, 10, (n) => n), 10);
+    expect(steady.state.coldStacks).not.toBeCloseTo(S.expMin(3 * 0.2 * 6, 10, (n) => n), 3);
   });
 
-  it('Secondary Shiver scales with active Cold stacks', () => {
+  it('Secondary Shiver scales with active Cold stacks and applies the multiplicative wiki exceptions', () => {
     const b = base({ share: { Cold: 1 }, sc0: 1, rate0: 1, mag0: null });
     const e = enemy();
     const plain = S.configure(b, [], { weakRate: 0 });
@@ -134,6 +179,14 @@ describe('verified secondary arcane mechanics', () => {
     const r1 = F.layerRates(shiver, e, 10).hNon;
     const stacks = S.expMin(1 * Math.min(10, 6), 10, (n) => n);
     expect(r1 / r0).toBeCloseTo(1 + 0.45 * stacks, 10);
+    // With Hornet Strike the wiki exceptions (e.g. Epitaph) multiply instead of adding to damage mods.
+    const hs: Mod = { name: 'Hornet Strike', dmg: 2.2 };
+    const plainH = S.configure(b, [hs], { weakRate: 0 });
+    const addH = S.configure(b, [hs], { weakRate: 0, arcane: arc('shiver', { per: 0.45 }) });
+    const mulH = S.configure(b, [hs], { weakRate: 0, arcane: arc('shiver', { per: 0.45, mult: true }) });
+    const baseH = F.layerRates(plainH, e, 10).hNon;
+    expect(F.layerRates(addH, e, 10).hNon / baseH).toBeCloseTo(1 + (0.45 * stacks) / 3.2, 10);
+    expect(F.layerRates(mulH, e, 10).hNon / baseH).toBeCloseTo(1 + 0.45 * stacks, 10);
   });
 
   it('Conjunction Voltage solves its Electricity-stack multishot/reload feedback and uses shared stacks', () => {
@@ -196,6 +249,47 @@ describe('verified secondary arcane mechanics', () => {
     expect(F.layerRates(em, e, 1).hNon - F.layerRates(plain, e, 1).hNon).toBeCloseTo(750, 9);
     const sim = F.fightSim(em, { ...e, health: 1000 }, { T: 3 }, 2, 7);
     expect(sim.kills).toBeGreaterThan(0);
+  });
+
+  it('Shotgun Chipflip uses exact stationary shot uptime analytically and real 5 s timers in the simulation', () => {
+    const arcane = { kind: 'chipflip', pellets: 3, critChance: 1.5, critDamage: 1.5, dur: 5 };
+    const b = base({ B0: 10, share: { Impact: 1 }, ms0: 3, cc0: 0.2, cm0: 2, sc0: 0, rate0: 2, mag0: null });
+    const c = S.configure(b, [], { arcane, weakRate: 0.5 });
+    const p = 0.125; // 3 pellets, 50% weak: P(3 weak) = P(3 body) = 0.5^3
+    const shots = 9; // 2 shots/s over 5 s: 9 later shots fit in the window
+    expect(c.arcChip.pHead).toBeCloseTo(p, 12);
+    expect(c.arcChip.pTail).toBeCloseTo(p, 12);
+    expect(c.arcChip.shots).toBe(shots);
+    expect(c.arcChip.upHead).toBeCloseTo(1 - Math.pow(1 - p, shots), 12);
+    expect(c.arcChip.upTail).toBeCloseTo(1 - Math.pow(1 - p, shots), 12);
+    expect(c.cc).toBeCloseTo(0.2 + 0.2 * 1.5 * (1 - Math.pow(1 - p, shots)), 12);
+    expect(c.cm).toBeCloseTo(2 + 2 * 1.5 * (1 - Math.pow(1 - p, shots)), 12);
+    // If the fire interval is longer than the 5 s buff, a trigger never reaches the next shot:
+    // the simulation matches the unbuffed build exactly (no average-uptime shortcut).
+    const slow = base({ B0: 10, share: { Impact: 1 }, ms0: 3, cc0: 0.2, cm0: 2, sc0: 0, rate0: 0.1, mag0: null });
+    const plainC = S.configure(slow, [], { weakRate: 0.5 });
+    const chipC = S.configure(slow, [], { weakRate: 0.5, arcane });
+    expect(chipC.arcChip.shots).toBe(0);
+    expect(chipC.arcChip.upHead).toBe(0);
+    const health = { ...enemy(), health: 1e9 };
+    const plainSim = F.fightSim(plainC, health, { T: 35 }, 2, 11);
+    const chipSim = F.fightSim(chipC, health, { T: 35 }, 2, 11);
+    expect(chipSim.kills).toBeCloseTo(plainSim.kills, 12);
+    expect(chipSim.dmgPerSec.reduce((a, b2) => a + b2, 0)).toBeCloseTo(plainSim.dmgPerSec.reduce((a, b2) => a + b2, 0), 9);
+  });
+
+  it('Secondary Enervate groups pellets from one shot as one hit and caps activations at 30/s in simulation', () => {
+    const b = base({ B0: 10, share: { Impact: 1 }, ms0: 3, cc0: 0.2, cm0: 2, sc0: 0, rate0: 1, mag0: null });
+    const arcane = currentArcane(byKey.get('Secondary|Lex Prime')!, 'Secondary Enervate');
+    expect(arcane).toMatchObject({ kind: 'critStacks', bonus: 0.1, reset: 6 });
+    const cfg = S.configure(b, [], { arcane });
+    const e = { ...enemy(), health: 1e9 };
+    const slow = F.fightSim(cfg, e, { T: 4 }, 1, 3);
+    expect(slow.changedStats?.enS?.max).toBe(4); // 4 shots, 12 pellets: still only 4 stacks
+    const fastBase = base({ B0: 10, share: { Impact: 1 }, ms0: 3, cc0: 0.2, cm0: 2, sc0: 0, rate0: 60, mag0: null });
+    const fastCfg = S.configure(fastBase, [], { arcane });
+    const fast = F.fightSim(fastCfg, e, { T: 1 }, 1, 5);
+    expect(fast.changedStats?.enS?.max).toBeLessThanOrEqual(30); // 60 shots/s capped at 30 activations/s
   });
 
   it('runs analytic and simulated fights for every secondary arcane without errors', () => {

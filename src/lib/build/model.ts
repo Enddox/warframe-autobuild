@@ -2,6 +2,7 @@
  * State is passed in explicitly; UI concerns live in React components. */
 import { ARCANES_DATA, ENEMIES_DATA, INCARNON_DATA, MODS_DATA } from '../../data';
 import type { EvolutionPerk, IncarnonWeapon, Mod, ModSet, WeaponEntry } from '../../types/warframe';
+import type { ArcaneState } from './types';
 import * as S from '../../engines/sim';
 import * as F from '../../engines/fight';
 import * as EN from '../../engines/enemy';
@@ -39,6 +40,13 @@ const DUAL_SECONDARY = new Set([
   'Akbronco', 'Akbronco Prime', 'Twin Kohmak', 'Twin Rogga',
 ]);
 
+export const DEFAULT_ARC_STATE: ArcaneState = {
+  overcharge: false, accuracy: false, akimbo: false, dauntless: false, scourge: false, kinshipBuffs: 0,
+};
+
+/* Secondary Shiver is additive with base damage mods on most weapons, but multiplicative on these wiki-listed weapons. */
+const SHIVER_MULTIPLICATIVE = new Set(['Cyanex', 'Catchmoon', 'Epitaph', 'Epitaph Prime', 'Seer', 'Kuva Seer', 'Sepulcrum', 'Tenet Spirex']);
+
 const STORE_KEY = 'wf-disabled-mods';
 export const disabled = new Set<string>();
 try {
@@ -68,7 +76,19 @@ export function familyFor(w: Weapon) {
 }
 export function forcedModOptions(w: Weapon) {
   const fam = familyFor(w), modelled = (LIB[fam] && LIB[fam].mods) || [];
-  return modelled.filter((x) => x.modeled !== false && (!x.requiresWeapon || x.requiresWeapon === w.name)).map((x) => x.name).filter(Boolean);
+  return modelled.filter((x) => x.modeled !== false && !disabled.has(x.name) && (!x.requiresWeapon || x.requiresWeapon === w.name)).map((x) => x.name).filter(Boolean);
+}
+/* Force-mod dropdown choices, including disabled entries so their reason can be shown on hover. */
+export function forcedModChoices(w: Weapon) {
+  const fam = familyFor(w), list = (LIB[fam] && LIB[fam].mods) || [];
+  return list
+    .filter((x) => !x.requiresWeapon || x.requiresWeapon === w.name)
+    .map((x) => ({
+      name: x.name,
+      disabled: x.modeled === false || disabled.has(x.name),
+      reason: x.modeled === false ? ('Not modeled' + (x.note ? ': ' + x.note : '')) : (disabled.has(x.name) ? 'Disabled: marked as not owned in Mods you don\u2019t own.' : undefined),
+    }))
+    .filter((x) => x.name);
 }
 /* set bonuses: how many pieces of each set the build uses (weapon pieces only; Warframe pieces add to the count) */
 export function setSummary(mods: Mod[]) {
@@ -90,28 +110,29 @@ function arcaneFits(a: any, w: Weapon) {
   return a.slot === 'Shotgun' && w.slot === 'Primary' && w.cls === 'Shotgun';
 }
 export function arcaneOptions(w: Weapon) { return ARC.filter((a) => arcaneFits(a, w)); }
-export function currentArcane(w: Weapon, arcName: string): any {
+export function currentArcane(w: Weapon, arcName: string, arcState: ArcaneState = DEFAULT_ARC_STATE): any {
   const a = arcaneOptions(w).filter((x) => x.name === arcName)[0];
   if (!a) return null;
   const r = a.ranks[0];   // max rank only
+  const st = Object.assign({}, DEFAULT_ARC_STATE, arcState);
   if (a.kind === 'unmodeled' || a.modeled === false) return { name: a.name, kind: 'unmodeled', modeled: false, note: a.note || '' };
   if (a.kind === 'utility') return { name: a.name, kind: 'utility', note: a.note || '' };
   if (a.kind === 'critStacks') return { name: a.name, kind: 'critStacks', bonus: a.critPerHit, reset: r.resetBigCrits };
   if (a.kind === 'flatOnProc') return { name: a.name, kind: 'flatOnProc', flat: r.flatDamage || 0 };
   if (a.kind === 'flareStacks') { const maxStacks = Math.round((r.maxDamage || 0) / Math.max(r.damagePerStack || 0.01, 0.01)); return { name: a.name, kind: 'flareStacks', per: r.damagePerStack || 0, max: maxStacks, dur: a.durationS || 10 }; }
-  if (a.kind === 'conditionalCrit') return { name: a.name, kind: 'conditionalCrit', bonus: r.bonus || 0 };
-  if (a.kind === 'weakCrit') return { name: a.name, kind: 'weakCrit', bonus: r.critChance || 0, dur: a.durationS || 4 };
-  if (a.kind === 'buffCrit') { const perBuff = r.critChancePerBuff || 0.2004, buffs = r.assumedBuffs || 3; return { name: a.name, kind: 'buffCrit', perBuff, buffs, bonus: perBuff * buffs }; }
+  if (a.kind === 'conditionalCrit') return { name: a.name, kind: 'conditionalCrit', bonus: st.overcharge ? (r.bonus || 0) : 0, baseBonus: r.bonus || 0, active: st.overcharge };
+  if (a.kind === 'weakCrit') return { name: a.name, kind: 'weakCrit', bonus: st.accuracy ? (r.critChance || 0) : 0, baseBonus: r.critChance || 0, dur: a.durationS || 4, active: st.accuracy };
+  if (a.kind === 'buffCrit') { const perBuff = r.critChancePerBuff || 0.2004, buffs = Math.max(0, Math.floor(st.kinshipBuffs)); return { name: a.name, kind: 'buffCrit', perBuff, buffs, bonus: perBuff * buffs }; }
   if (a.kind === 'outburst') { const per = r.critChancePerCombo || 0.2, perCd = r.critDamagePerCombo || per, combo = r.combo || 12; return { name: a.name, kind: 'outburst', bonus: per * combo, bonusCd: perCd * combo, combo, dur: a.durationS || 30 }; }
-  if (a.kind === 'ammoEfficiency') return { name: a.name, kind: 'ammoEfficiency', ammoEff: r.ammoEfficiency || 0, modeled: a.modeled || false };
+  if (a.kind === 'ammoEfficiency') return { name: a.name, kind: 'ammoEfficiency', ammoEff: st.akimbo ? (r.ammoEfficiency || 0) : 0, baseAmmoEff: r.ammoEfficiency || 0, active: st.akimbo, modeled: a.modeled || false };
   if (a.kind === 'chipflip') return { name: a.name, kind: 'chipflip', pellets: r.pellets || 3, critChance: r.critChance || 1.5, critDamage: r.critDamage || 1.5, dur: r.durationS || 5 };
-  if (a.kind === 'randomStatus') return { name: a.name, kind: 'randomStatus', chance: r.chance || 0.15, statuses: r.statuses || 7 };
+  if (a.kind === 'randomStatus') return { name: a.name, kind: 'randomStatus', chance: st.scourge ? (r.chance || 0.15) : 0, baseChance: r.chance || 0.15, statuses: r.statuses || 7, active: st.scourge };
   if (a.kind === 'encumber') return { name: a.name, kind: 'encumber', chance: r.chance || 0.24 };
   if (a.kind === 'punctureCold') return { name: a.name, kind: 'punctureCold', stacks: r.coldStacks || 3, radius: r.radius || 15 };
-  if (a.kind === 'shiver') return { name: a.name, kind: 'shiver', per: r.damagePerStack || 0.45, maxStacks: 10 };
+  if (a.kind === 'shiver') return { name: a.name, kind: 'shiver', per: r.damagePerStack || 0.45, maxStacks: 10, mult: SHIVER_MULTIPLICATIVE.has(w.name) };
   if (a.kind === 'surge') return { name: a.name, kind: 'surge', mult: r.maxMultiplier || 8, perEnergy: r.damagePerEnergy || 0.005 };
   if (a.kind === 'overguardDamage') return { name: a.name, kind: 'overguardDamage', mult: r.multiplier || 8 };
-  if (a.kind === 'baseDamage') return { name: a.name, kind: 'baseDamage', flatBase: r.baseDamage || 0, overguard: r.overguard || 0 };
+  if (a.kind === 'baseDamage') return { name: a.name, kind: 'baseDamage', flatBase: st.dauntless ? (r.baseDamage || 0) : 0, baseFlat: r.baseDamage || 0, overguard: r.overguard || 0, active: st.dauntless };
   if (a.kind === 'conjVoltage') return { name: a.name, kind: 'conjVoltage', rlPer: r.reloadSpeedPerStack || 0, msPer: r.multishotPerStack || 0, max: a.maxStacks || 40, dur: a.durationS || 12 };
   if (a.kind === 'killStacks') {
     return {
@@ -121,27 +142,27 @@ export function currentArcane(w: Weapon, arcName: string): any {
   }
   return { name: a.name, kind: 'utility', note: a.note || '' };
 }
-export function arcaneInfo(w: Weapon, arcName: string) {
-  const c = currentArcane(w, arcName);
+export function arcaneInfo(w: Weapon, arcName: string, arcState: ArcaneState = DEFAULT_ARC_STATE) {
+  const c = currentArcane(w, arcName, arcState);
   if (!c) return '';
   if (c.kind === 'unmodeled') return 'Not modeled: ' + c.note;
   if (c.kind === 'utility') return c.note || 'No single-target damage effect.';
-  if (c.kind === 'chipflip') return 'Weak Point hits with 3 pellets: +' + Math.round(c.critChance * 100) + '% Critical Chance for ' + c.dur + ' s; non-Weak Point hits with 3 pellets: +' + Math.round(c.critDamage * 100) + '% Critical Hit Damage for ' + c.dur + ' s. Additive with crit mods; both buffs affect all outgoing damage and are modelled as average uptime from pellets per shot and Weak point hits.';
-  if (c.kind === 'randomStatus') return Math.round(c.chance * 100) + '% chance on each melee hit to apply ' + c.statuses + ' random Status Effects while Combo Count is below 5x (6x+ stops it). Random statuses exclude Tau, Bind, Marrow and Rend; combo is assumed below 6x.';
-  if (c.kind === 'encumber') return Math.round(c.chance * 100) + '% chance per status effect from this secondary to apply one extra random status effect (13 standard types, excluding Tau/Bind/Marrow/Rend), at most one per shot. Chance per shot = 1 - (1 - ' + (c.chance * 100).toFixed(0) + '% x min(status chance, 1))^pellets. Forced procs are not included.';
-  if (c.kind === 'critStacks') return '+' + Math.round(c.bonus * 100) + '% absolute crit chance per hit; the stacks reset after ' + c.reset + ' big critical hit' + (c.reset > 1 ? 's' : '') + ' (orange or red crits)';
+  if (c.kind === 'chipflip') return 'Weak Point hits with 3 pellets: +' + Math.round(c.critChance * 100) + '% Critical Chance for ' + c.dur + ' s; non-Weak Point hits with 3 pellets: +' + Math.round(c.critDamage * 100) + '% Critical Hit Damage for ' + c.dur + ' s. Additive with crit mods; both buffs affect all outgoing damage, are tracked with real ' + c.dur + ' s timers in the shot-by-shot simulation and use their exact stationary shot uptime in the analytic model.';
+  if (c.kind === 'randomStatus') return Math.round(c.baseChance * 100) + '% chance on each melee hit to apply ' + c.statuses + ' random Status Effects while Combo Count is below 6x (6x or more stops it); random statuses exclude Tau, Bind, Marrow and Rend (13 standard types). Counted only when Combo below 6x is on in the arcane slot (currently ' + (c.active ? 'on' : 'off') + ').';
+  if (c.kind === 'encumber') return Math.round(c.chance * 100) + '% chance per status effect from this secondary to apply one extra random status effect (13 standard types, excluding Tau/Bind/Marrow/Rend), at most one per shot/instant. Exact chance per shot with floor(status chance) guaranteed procs plus the fractional proc per pellet, and fractional multishot handled as its own pellet roll. In the simulation, forced procs also count toward the trigger chance.';
+  if (c.kind === 'critStacks') return '+' + Math.round(c.bonus * 100) + '% absolute crit chance per hit; the stacks reset after ' + c.reset + ' big critical hit' + (c.reset > 1 ? 's' : '') + ' (orange or red crits). Simulated multishot hits from the same shot count as one hit; at most 30 activations per second.';
   if (c.kind === 'flatOnProc') return 'Deals ' + c.flat + ' flat damage on every status proc (matches the proc type). Not affected by damage mods or crit; scales with proc rate and faction damage once.';
   if (c.kind === 'flareStacks') return 'Each Heat proc adds 1 stack of secondary damage for ' + c.dur + ' s, up to ' + c.max + ' stacks (' + Math.round(c.per * 100) + '% per stack, max ' + Math.round(c.per * c.max * 100) + '% base damage), at most one stack per shot. All stacks share one timer; if ' + c.dur + ' s pass without a Heat proc they are lost at once. Expected stacks use the capped Poisson shared-timer formula with the per-shot Heat trigger chance.';
-  if (c.kind === 'conditionalCrit') return '+' + Math.round(c.bonus * 100) + '% critical chance while Overshields are active. Counted as always active (Overshields assumed present). Additive with critical chance mods: base crit x (1 + crit mods + ' + c.bonus.toFixed(1) + ').';
-  if (c.kind === 'weakCrit') return '+' + Math.round(c.bonus * 100) + '% critical chance on Weak Point hits for ' + c.dur + ' s after rolling. Counted as active; additive with mods like Pistol Gambit and Pistol Acuity. Only Weak Point hits are affected.';
-  if (c.kind === 'buffCrit') return '+' + (c.perBuff * 100).toFixed(2) + '% critical chance per active Warframe buff applied to allies (rank 5), additive with critical chance mods. Counted with ' + c.buffs + ' buffs (+' + (c.bonus * 100).toFixed(2) + '%); each extra buff adds another +' + (c.perBuff * 100).toFixed(2) + '%.';
+  if (c.kind === 'conditionalCrit') return '+' + Math.round(c.baseBonus * 100) + '% critical chance while Overshields are active (rank 5). Additive with critical chance mods: base crit x (1 + crit mods + ' + c.baseBonus.toFixed(1) + '). Counted only when Overshields active is on in the arcane slot (currently ' + (c.active ? 'on' : 'off') + ').';
+  if (c.kind === 'weakCrit') return '+' + Math.round(c.baseBonus * 100) + '% critical chance on Weak Point hits for ' + c.dur + ' s after rolling (rank 5). Additive with mods like Pistol Gambit and Pistol Acuity; only Weak Point hits are affected. Counted only when Roll buff active is on in the arcane slot (currently ' + (c.active ? 'on' : 'off') + ').';
+  if (c.kind === 'buffCrit') return '+' + (c.perBuff * 100).toFixed(2) + '% critical chance per active Warframe buff applied to allies (rank 5), additive with critical chance mods. Counted with ' + c.buffs + ' active buff' + (c.buffs === 1 ? '' : 's') + ' (+' + (c.bonus * 100).toFixed(2) + '%); set the number of Active Warframe buffs in the arcane slot.';
   if (c.kind === 'outburst') return '+' + Math.round((c.bonusCd / c.combo) * 100) + '% Critical Chance and +' + Math.round((c.bonusCd / c.combo) * 100) + '% Critical Damage per combo consumed when swapping to this secondary, for ' + c.dur + ' s at rank 5. Assumes ' + c.combo + 'x combo consumed (+' + Math.round(c.bonus * 100) + '% each); additive with mods like Pistol Gambit and Target Cracker.';
-  if (c.kind === 'ammoEfficiency') return '+' + Math.round(c.ammoEff * 100) + '% Ammo Efficiency while sliding or aim gliding with Dual Pistols, Dual Shotguns or (Prisma) Dual Decurions. Reduces ammo cost per shot: Base * (1 - ' + c.ammoEff + '). Hard capped at +75%. Not available on Exalted Weapons.';
-  if (c.kind === 'punctureCold') return 'Each Puncture status applies ' + c.stacks + ' Cold stacks to the target and nearby enemies within ' + c.radius + ' m (rank 5). Cold stacks use the normal 10-stack cap and 6 s duration (scaled by status duration mods) and do not combine with modded elements. Only the main target is simulated.';
-  if (c.kind === 'shiver') return '+' + Math.round(c.per * 100) + '% damage per active Cold stack on the target at rank 5 (max +' + Math.round(c.per * 100 * c.maxStacks) + '% at ' + c.maxStacks + ' stacks). Additive with damage mods like Hornet Strike on most weapons; expected Cold stacks come from the weapon\'s Cold proc rate. Special multiplicative cases are not modelled.';
+  if (c.kind === 'ammoEfficiency') return '+' + Math.round(c.baseAmmoEff * 100) + '% Ammo Efficiency while sliding or aim gliding with Dual Pistols, Dual Shotguns or (Prisma) Dual Decurions. Reduces ammo cost per shot: Base x (1 - ' + c.baseAmmoEff + '). Hard capped at +75%. Not available on Exalted Weapons. Counted only when Sliding / aim gliding is on in the arcane slot (currently ' + (c.active ? 'on' : 'off') + ').';
+  if (c.kind === 'punctureCold') return 'Each Puncture status applies ' + c.stacks + ' Cold stacks to the target and nearby enemies within ' + c.radius + ' m (rank 5). Cold stacks use the normal 10-stack cap and 6 s duration (scaled by status duration mods) and do not combine with modded elements. Only the main target is simulated. The analytic model uses a compound-Poisson batch arrival (1 Cold per Cold proc, 3 Cold per Puncture proc) with the 10-stack cap and individual expiry; the simulation applies the 3 stacks directly.';
+  if (c.kind === 'shiver') return '+' + Math.round(c.per * 100) + '% damage per active Cold stack on the target at rank 5 (max +' + Math.round(c.per * 100 * c.maxStacks) + '% at ' + c.maxStacks + ' stacks). ' + (c.mult ? 'On this weapon the wiki lists it acting multiplicatively with damage mods like Hornet Strike, so it is applied as a separate multiplier.' : 'Additive with damage mods like Hornet Strike on most weapons; expected/real Cold stacks come from the weapon or Secondary Cryogenic.') + ' Reduced-effectiveness cases (Ballistica series charge attacks and Incarnon-modified secondaries) and radial damage are not modelled.';
   if (c.kind === 'surge') return 'On ability cast: next shot gets +' + (c.perEnergy * 100).toFixed(1) + '% damage per current energy, up to x' + c.mult + ' (rank 5); accumulates across casts and is consumed on firing. Assumes the maximum x' + c.mult + ' multiplier is ready for every shot.';
   if (c.kind === 'overguardDamage') return 'Deals x' + c.mult + ' damage to enemy Overguard at rank 5; steals 1 Overguard per 100 damage (cap 15,000). The defensive Overguard steal is not simulated.';
-  if (c.kind === 'baseDamage') return 'Consumes ' + c.overguard + ' Overguard per hit to add +' + c.flatBase + ' base damage before mods at rank 5. Assumes enough player Overguard is available on every hit; the Overguard pool is not simulated.';
+  if (c.kind === 'baseDamage') return 'Consumes ' + c.overguard + ' Overguard per hit to add +' + c.baseFlat + ' base damage before mods at rank 5. Counted only when Overguard available is on in the arcane slot (currently ' + (c.active ? 'on' : 'off') + ').';
   if (c.kind === 'conjVoltage') return 'Each Electricity proc adds 1 stack for ' + c.dur + ' s: +' + (c.rlPer * 100).toFixed(1) + '% reload speed and +' + (c.msPer * 100).toFixed(1) + '% multishot per stack (rank 5), up to ' + c.max + ' stacks. All stacks share one timer and are lost together. Expected stacks use the exact capped Poisson shared-timer formula and solve the multishot/reload feedback loop.';
   if (c.kind === 'killStacks' && c.weakOnly) return '+' + Math.round(c.per * 100) + '% damage per Weak Point kill stack (up to ' + c.max + ' stacks = +' + Math.round(c.per * c.max * 100) + '%), ' + c.dur + ' s and decay one at a time. Rank 5 passive: +' + Math.round(c.headshotBonus * 100) + '% headshot multiplier (additive with other headshot bonuses) and -50% recoil (recoil not modelled). Weak Point kills follow the Weak point hits setting.';
   return '+' + Math.round(c.per * 100) + '% damage per kill stack (up to ' + c.max + ' stacks = +' + Math.round(c.per * c.max * 100) + '%), ' + c.dur + ' s timer and decay one at a time' + (c.rl ? '; passive +' + Math.round(c.rl * 100) + '% reload speed' : '; the passive reload bonus needs max rank');
@@ -344,7 +365,7 @@ export function context(w: Weapon, idx: number, state: BuildState): BuildContext
   const fixedNames = new Set(fixed.map((x) => x.name));
   const lib = eligible.filter((x) => !fixedNames.has(x.name));
   const passive = state.cond ? WEAPON_PASSIVES[w.name] || null : null;
-  const opts: BuildOpts = { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w, state.arc), passive };
+  const opts: BuildOpts = { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w, state.arc, state.arcState), passive };
   return { w, e, m, base, fam, modelled, lib, fixed, opts, enemy: currentEnemy(state), goal: state.goal, T: state.T || 60 };
 }
 
@@ -485,7 +506,7 @@ export function startExhaustive(ctx: BuildContext, heurAll: Mod[], budget: Budge
 export function rivenKey(state: BuildState) { return state.rv.on ? JSON.stringify([state.rv.el, state.rv.fac, state.rv.stats]) : ''; }
 export function cacheKey(state: BuildState) {
   const c = state.custom;
-  return [rivenKey(state), state.w ? state.w.key : '', state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','), state.exilus,
+  return [rivenKey(state), state.w ? state.w.key : '', state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, state.arcState.overcharge ? 1 : 0, state.arcState.accuracy ? 1 : 0, state.arcState.akimbo ? 1 : 0, state.arcState.dauntless ? 1 : 0, state.arcState.scourge ? 1 : 0, state.arcState.kinshipBuffs, state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','), state.exilus,
     state.forcedMods.join(','), [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
 }
 

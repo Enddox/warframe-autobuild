@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { all, calc, findFromParams, missingData, rank, type AttackCalc, type Weapon } from '../lib/catalog';
 import { clean, fmt, num, pct } from '../lib/format';
 import { useTitle } from '../lib/useTitle';
+import { ComboSelect } from '../components/ComboSelect';
 import { WeaponBadges } from '../components/WeaponBadges';
 import { WeaponSearch } from '../components/WeaponSearch';
 import type { WeaponEntry } from '../types/warframe';
@@ -147,10 +148,17 @@ export function WeaponDetailPage() {
 
       {w.entries.length > 1 ? (
         <div className="attack-picker">
-          <label className="label" htmlFor="attackSel">Attack mode</label>
-          <select id="attackSel" className="select" value={attackIdx} onChange={(ev) => pick(w, parseInt(ev.target.value, 10))}>
-            {w.entries.map((x, i) => <option key={i} value={i}>{x.AttackName || 'Normal Attack'}</option>)}
-          </select>
+          <span className="label" id="attackLabel">Attack mode</span>
+          <ComboSelect
+            id="attackSel"
+            label="Attack mode"
+            value={String(attackIdx)}
+            options={w.entries.map((x, i) => ({ value: String(i), label: x.AttackName || 'Normal Attack' }))}
+            itemNoun="attacks"
+            clearable={false}
+            className="combo-attack"
+            onChange={(v) => pick(w, parseInt(v, 10))}
+          />
           <span className="muted" style={{ fontSize: '.88rem' }}>{w.entries.length} modes</span>
         </div>
       ) : null}

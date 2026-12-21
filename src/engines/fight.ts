@@ -16,9 +16,18 @@ function mod(enemy: any, type: string) { const m = enemy.mods[type]; return m ==
 function stateAt(cfg: any, enemy: any, t: number) {
   const L = S.ratesAt(cfg, t), pMax = cfg.pMax || 5;
   const ePun = expMin(L.Puncture * Math.min(t, S.durOf(cfg, 'Puncture')), pMax, (n) => C.punctureCC(n, pMax));
-  const coldMu = L.Cold * Math.min(t, S.durOf(cfg, 'Cold'));
-  const eCold = expMin(coldMu, 10, C.coldBonus);
-  const coldStacks = expMin(coldMu, 10, (n) => n);
+  const coldWin = Math.min(t, S.durOf(cfg, 'Cold'));
+  let eCold: number, coldStacks: number;
+  if (cfg.arcCryo) {
+    const coldBaseRate = Math.max(0, L.Cold - (cfg.arcCryo.extraCold || 0));
+    const muCold = coldBaseRate * coldWin, muPuncture = L.Puncture * coldWin;
+    eCold = S.batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, C.coldBonus);
+    coldStacks = S.batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, (n) => n);
+  } else {
+    const coldMu = L.Cold * coldWin;
+    eCold = expMin(coldMu, 10, C.coldBonus);
+    coldStacks = expMin(coldMu, 10, (n) => n);
+  }
   const vig = cfg.vigP || 0;
   const ccBody = cfg.cc + ePun, ccWp = cfg.ccWp + ePun;
   const critBody = 1 + (S.ccEff(cfg, ccBody) + vig * S.hitCritProb(ccBody, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
@@ -41,9 +50,15 @@ export function layerRates(cfg: any, enemy: any, t: number, n?: number, flarePct
   const st = stateAt(cfg, enemy, t), L = S.ratesAt(cfg, t), r = { o: 0, s: 0, hTox: 0, hNon: 0 };
   const shiverBonus = cfg.arcShiver ? cfg.arcShiver.per * st.coldStacks : 0;
   const arcBonus = cfg.arc ? cfg.arc.per * n : shiverBonus;
-  const f = cfg.sumA > 0 ? (cfg.sumA + cfg.B0 * (cfg.gs * st.U + arcBonus)) / cfg.sumA : 1;
-  // additive damage buffs also raise the base damage of status procs
-  const arcDot = (cfg.arc || cfg.arcShiver) ? Math.max(0, 1 + cfg.dmgB + arcBonus) / Math.max(1e-9, 1 + cfg.dmgB) : 1;
+  let f = 1;
+  if (cfg.sumA > 0) {
+    if (cfg.arcShiver && cfg.arcShiver.mult) f = ((cfg.sumA + cfg.B0 * cfg.gs * st.U) / cfg.sumA) * (1 + shiverBonus);
+    else f = (cfg.sumA + cfg.B0 * (cfg.gs * st.U + arcBonus)) / cfg.sumA;
+  }
+  // additive damage buffs also raise the base damage of status procs; Shiver's multiplicative exceptions multiply it too
+  const arcDot = cfg.arcShiver
+    ? (cfg.arcShiver.mult ? (1 + shiverBonus) : Math.max(0, 1 + cfg.dmgB + shiverBonus) / Math.max(1e-9, 1 + cfg.dmgB))
+    : (cfg.arc ? Math.max(0, 1 + cfg.dmgB + arcBonus) / Math.max(1e-9, 1 + cfg.dmgB) : 1);
   const surgeMult = cfg.arcSurgeMult || 1, fortifierMult = cfg.arcFortifier ? cfg.arcFortifier.mult : 1;
   function add(raw: number, type: string, tru: boolean, armor: boolean) {
     if (!(raw > 0)) return;
@@ -204,7 +219,8 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
   const statMax = { flareStacks: -Infinity, gsN: -Infinity, gcN: -Infinity, gdN: -Infinity, arcN: -Infinity, enS: -Infinity };
 
   for (let run = 0; run < runs; run++) {
-    let enS = 0, enB = 0;
+    let enS = 0, enB = 0, enLastInc = -Infinity;
+    let headsUntil = -Infinity, tailsUntil = -Infinity;
     let arcN = 0, arcT = 0;
     let flareStacks = 0, flareT = 0, flareThisShot = false;
     let gsN = 0, gsT = 0;
@@ -311,7 +327,9 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
       const gsMult = cfg.gsStacks ? 1 + cfg.gsPer * gsNow(t) : 1;
       const arcMult = cfg.arc
         ? Math.max(0, 1 + cfg.dmgB + cfg.arc.per * arcNow(t)) / Math.max(1e-9, 1 + cfg.dmgB)
-        : (cfg.arcShiver ? Math.max(0, 1 + cfg.dmgB + cfg.arcShiver.per * cnt('Cold', t)) / Math.max(1e-9, 1 + cfg.dmgB) : 1);
+        : (cfg.arcShiver ? (cfg.arcShiver.mult
+          ? 1 + cfg.arcShiver.per * cnt('Cold', t)
+          : Math.max(0, 1 + cfg.dmgB + cfg.arcShiver.per * cnt('Cold', t)) / Math.max(1e-9, 1 + cfg.dmgB)) : 1);
       const dmgMult = critMult * cfg.fm * (1 + (cfg.sdmg || 0)) * arcMult * flareMult * gsMult;
       if (DOT[ty]) {
         const gasFull = ty === 'Gas' && dots.filter((x) => x.type === 'Gas').length >= 10;
@@ -351,22 +369,41 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
         if (cfg.gdStacks) np = Math.floor(np * (1 + cfg.gdPer * gdNow(ts)));
         let shotCritMult = 1, shotKilled = false;
         flareThisShot = false;
+        const enShotS = enS;
+        let enHitThisShot = false, enBigThisShot = false;
+        let shotProcs = 0, chipHeadsHits = 0, chipTailsHits = 0;
+        const chipHeads = !!cfg.arcChip && headsUntil > ts;
+        const chipTails = !!cfg.arcChip && tailsUntil > ts;
         for (let q = 0; q < np; q++) {
           const isWp = cfg.weakRate > 0 && rand() < cfg.weakRate;
+          if (isWp) chipHeadsHits++; else chipTailsHits++;
           const pMax = cfg.pMax || 5;
-          const ccTot = (isWp ? cfg.ccWp : cfg.cc) + C.punctureCC(cnt('Puncture', ts), pMax) + (cfg.arcCrit ? cfg.arcCrit.bonus * enS : 0), cmTot = cfg.cm + C.coldBonus(cnt('Cold', ts));
+          // Shotgun Chipflip replaces the average crit bonuses with real active-buff bonuses in the simulation.
+          const ccBase = cfg.arcChip ? (isWp ? cfg.arcChip.baseCcWp : cfg.arcChip.baseCc) : (isWp ? cfg.ccWp : cfg.cc);
+          const cmBase = cfg.arcChip ? cfg.arcChip.baseCm : cfg.cm;
+          const ccTot = ccBase + (cfg.arcChip && chipHeads ? cfg.arcChip.ccPer : 0)
+            + C.punctureCC(cnt('Puncture', ts), pMax) + (cfg.arcCrit ? cfg.arcCrit.bonus * enShotS : 0);
+          const cmTot = cmBase + (cfg.arcChip && chipTails ? cfg.arcChip.cmPer : 0) + C.coldBonus(cnt('Cold', ts));
           let tier = Math.floor(ccTot) + (rand() < ccTot - Math.floor(ccTot) ? 1 : 0);
           // Vigilante set: a critical hit has a chance to be upgraded one tier.
           if (tier > 0 && cfg.vigP && rand() < cfg.vigP) tier += 1;
           const critMult = tier > 0 ? 1 + tier * (cmTot - 1) : 1;
           if (q === 0) shotCritMult = critMult;
-          if (cfg.arcCrit) { enS++; if (tier >= 2 && ++enB >= cfg.arcCrit.reset) { enS = 0; enB = 0; } }
+          // Secondary Enervate: all pellets from one shot/tick count as one hit and share the same pre-shot stacks.
+          if (cfg.arcCrit) { enHitThisShot = true; if (tier >= 2) enBigThisShot = true; }
           let f = 1;
           if (cfg.gs || cfg.arc || cfg.arcShiver) {
             let U = 0;
             if (cfg.gs) TYPES.forEach((k) => { if (cfg.w[k] > 0 && cnt(k, ts) > 0) U++; });
-            const arcBonus = cfg.arc ? cfg.arc.per * arcNow(ts) : (cfg.arcShiver ? cfg.arcShiver.per * cnt('Cold', ts) : 0);
-            f = (cfg.sumA + cfg.B0 * (cfg.gs * U + arcBonus)) / cfg.sumA;
+            if (cfg.arcShiver) {
+              const sh = cfg.arcShiver.per * cnt('Cold', ts);
+              f = cfg.arcShiver.mult
+                ? ((cfg.sumA + cfg.B0 * cfg.gs * U) / cfg.sumA) * (1 + sh)
+                : (cfg.sumA + cfg.B0 * (cfg.gs * U + sh)) / cfg.sumA;
+            } else {
+              const arcBonus = cfg.arc ? cfg.arc.per * arcNow(ts) : 0;
+              f = (cfg.sumA + cfg.B0 * (cfg.gs * U + arcBonus)) / cfg.sumA;
+            }
           }
           let killed = false;
           const gsMult = cfg.gsStacks ? 1 + cfg.gsPer * gsNow(ts) : 1;
@@ -384,25 +421,42 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
           for (let pi = 0; pi < nProc && types.length && !procDead; pi++) {
             const u = rand(); let k2 = 0; while (k2 < cum.length - 1 && u > cum[k2]) k2++;
             const ty = types[k2];
+            shotProcs++;
             if (addProc(ty, ts, critMult)) procDead = true;
             if (cfg.conv && ty === cfg.conv.from && rand() < cfg.conv.chance) forcedTypes[cfg.conv.to] = true;
           }
           if (!procDead) {
-            for (const ft of Object.keys(forcedTypes)) { if (addProc(ft, ts, critMult)) { procDead = true; break; } }
+            for (const ft of Object.keys(forcedTypes)) { shotProcs++; if (addProc(ft, ts, critMult)) { procDead = true; break; } }
           }
           if (!procDead && cfg.arcRandom) {
             if (rand() < cfg.arcRandom.chance) {
               for (let ri = 0; ri < cfg.arcRandom.statuses; ri++) {
                 const rty = S.RANDOM_STATUS[Math.floor(rand() * S.RANDOM_STATUS.length)];
+                shotProcs++;
                 if (addProc(rty, ts, critMult)) { procDead = true; break; }
               }
             }
           }
           if (procDead) shotKilled = true;
         }
-        if (cfg.arcEncumber && !shotKilled && cfg.arcEncumber.perShot > 0 && rand() < cfg.arcEncumber.perShot) {
-          const rty = S.RANDOM_STATUS[Math.floor(rand() * S.RANDOM_STATUS.length)];
-          addProc(rty, ts, shotCritMult);
+        // Secondary Enervate: one activation per shot/tick, reset counter grouped the same way, cap 30/s.
+        if (cfg.arcCrit && enHitThisShot && ts - enLastInc >= 1 / 30 - 1e-9) {
+          enS++;
+          enLastInc = ts;
+          if (enBigThisShot && ++enB >= cfg.arcCrit.reset) { enS = 0; enB = 0; }
+        }
+        // Shotgun Chipflip: buffs activate after the shot and last 5 s; both can be active together.
+        if (cfg.arcChip) {
+          if (chipHeadsHits >= cfg.arcChip.pellets) headsUntil = ts + cfg.arcChip.dur;
+          if (chipTailsHits >= cfg.arcChip.pellets) tailsUntil = ts + cfg.arcChip.dur;
+        }
+        // Secondary Encumber: each status proc in the shot (including forced procs) rolls 24%, max one per shot/instant.
+        if (cfg.arcEncumber && !shotKilled && shotProcs > 0) {
+          const encChance = 1 - Math.pow(1 - cfg.arcEncumber.chance, shotProcs);
+          if (rand() < encChance) {
+            const rty = S.RANDOM_STATUS[Math.floor(rand() * S.RANDOM_STATUS.length)];
+            addProc(rty, ts, shotCritMult);
+          }
         }
         ts += interval;
         if (cfg.mag) {

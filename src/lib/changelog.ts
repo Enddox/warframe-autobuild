@@ -7,9 +7,22 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260431';
+export const APP_VERSION = '2112260503';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260503',
+    date: '21 Dec 2026 · 05:03',
+    title: 'More accurate Secondary arcanes and searchable dropdowns',
+    summary: 'Conditional arcanes now have switches in the arcane slot, several Secondary mechanics were tightened, and every dropdown is a searchable combobox with red disabled entries.',
+    changes: [
+      'Conditional weapon arcanes have controls inside the arcane slot and start off/0: Overshields active (Cascadia Overcharge), Roll buff active (Cascadia Accuracy), Sliding / aim gliding (Akimbo Slip Shot), Active Warframe buffs (Secondary Kinship), Overguard available (Secondary Dauntless) and Combo below 6× (Melee Scourge). Each setting is saved in the URL.',
+      'Secondary Encumber now uses the exact per-shot chance for status chance above 100% (floor guaranteed procs plus the fractional proc per pellet) and fractional multishot; the simulation rolls from the status procs actually applied, including forced procs.',
+      'Secondary Cryogenic uses a compound-Poisson batch arrival of 3 Cold stacks (10-stack cap and 6 s expiry) in the analytic engine; Secondary Shiver now applies the wiki-listed multiplicative exceptions (Cyanex, Catchmoon, Epitaph/Prime, Seer/Kuva Seer, Sepulcrum, Tenet Spirex).',
+      'Shotgun Chipflip tracks both 5 s buffs with real timers in the shot-by-shot simulation and uses the exact stationary shot uptime analytically. Secondary Enervate groups multishot pellets from one shot as one hit, shares pre-shot stacks across them and caps activations at 30/s in simulation.',
+      'Every dropdown in the app now uses the searchable combobox style of the forced-mod pickers. Disabled arcanes and mods stay visible in red in dropdowns and lists, with the reason shown on hover, and cannot be selected.',
+    ],
+  },
   {
     version: '2112260431',
     date: '21 Dec 2026 · 04:31',

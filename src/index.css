@@ -258,6 +258,9 @@ button { cursor: pointer; }
 .info-tag { border: 1px solid #34343d; background: #111114; color: #c9c9d1; padding: 4px 8px; font-size: .76rem; line-height: 1.3; }
 .info-tag-link { text-decoration: none; cursor: pointer; }
 .info-tag-link:hover { color: #fff; border-color: var(--cyan); }
+.info-tag-disabled { color: var(--red); border-color: rgba(255, 81, 81, .55); background: rgba(255, 81, 81, .06); }
+.info-tag-disabled:hover { color: var(--red); border-color: var(--red); }
+.info-disabled-item, .info-disabled-item strong, .info-disabled-item strong a { color: var(--red); }
 .info-foot { margin-top: 14px !important; font-size: .86rem !important; color: var(--muted) !important; }
 .info-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 30px 0 8px; }
 
@@ -589,6 +592,35 @@ details.how code { font-family: var(--mono); font-size: .85em; color: #fff; back
 .footer-legal { color: #9898a1; font-size: .72rem; max-width: 76ch; }
 .footer-grid { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 
+/* ---------- General comboboxes (all former selects) ---------- */
+.select-combo { width: 100%; max-width: none; }
+.select-combo .input { width: 100%; }
+.select-combo .listbox { min-width: 100%; width: max-content; max-width: min(560px, 90vw); }
+.select-combo .listbox li { white-space: normal; }
+.select-combo.combo-disabled .input { color: var(--red); border-color: rgba(255, 81, 81, .6); }
+.listbox li.opt-disabled { color: var(--red); cursor: not-allowed; }
+.listbox li.opt-disabled:hover { background: rgba(255, 81, 81, .08); box-shadow: inset 3px 0 0 var(--red); }
+.listbox .opt-meta-disabled { color: var(--red); }
+.toolbar .select-combo { flex: 0 1 auto; width: auto; min-width: 170px; max-width: 260px; }
+.toolbar .select-combo .input { padding-right: 14px; }
+.attack-picker .select-combo { width: 280px; max-width: 100%; }
+.levelbox .select-combo { width: 190px; max-width: 100%; }
+.levelbox .select-combo .input { width: 100%; min-height: 44px; font-size: .86rem; letter-spacing: normal; text-transform: none; font-weight: 400; }
+.build-controls .levelbox .select-combo { width: auto; min-width: 190px; max-width: 100%; }
+.build-controls .levelbox .select-combo .input { width: 100%; min-height: 44px; font-size: .86rem; letter-spacing: normal; text-transform: none; font-weight: 400; }
+.build-controls .combo-faction { width: 170px; min-width: 170px; }
+.scenario .select-combo { width: auto; min-width: 200px; max-width: 100%; }
+.slot.exilus-slot .select-combo { width: auto; min-width: 220px; max-width: 100%; }
+.slot.exilus-slot .select-combo .input { width: 100%; }
+.arc-controls { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.arc-controls .switch { min-height: 38px; font-size: .84rem; }
+.arc-number { display: inline-flex; align-items: center; gap: 10px; font-size: .84rem; color: #e2e2e6; }
+.arc-number .input { width: 76px; min-height: 38px; padding: 0 10px; }
+.lib tr.row-disabled td, .lib tr.row-disabled td a { color: var(--red); }
+.lib tr.row-disabled:hover td { background: rgba(255, 81, 81, .08); }
+.chip.chip-disabled { color: var(--red); border-color: rgba(255, 81, 81, .55); }
+.chip.chip-disabled:hover { color: #fff; border-color: var(--red); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) {
   .wf-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -630,6 +662,7 @@ details.how code { font-family: var(--mono); font-size: .85em; color: #fff; back
   .levelbox .input, .levelbox .select { width: 100%; }
   #cFaction { width: 100%; }
   .scenario .select, .attack-picker .select { width: 100%; min-width: 0; }
+  .toolbar .select-combo, .build-controls .levelbox .select-combo, .build-controls .combo-faction, .scenario .select-combo, .attack-picker .select-combo, .levelbox .select-combo, .slot.exilus-slot .select-combo { width: 100%; min-width: 0; max-width: 100%; }
   .sim-float { bottom: 16px; right: 16px; padding: 0 18px; }
 }
 @media (prefers-reduced-motion: reduce) {

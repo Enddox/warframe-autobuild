@@ -3,8 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { SLOTS, bySlot, missingData, weaponUrl, type Weapon } from '../lib/catalog';
 import { fmt, pct } from '../lib/format';
 import { useTitle } from '../lib/useTitle';
-import { SearchIcon } from '../components/ui/Icons';
+import { ComboSelect } from '../components/ComboSelect';
 import { Switch } from '../components/Switch';
+import { SearchIcon } from '../components/ui/Icons';
 
 type Slot = Weapon['slot'];
 type ColType = 'text' | 'num';
@@ -163,11 +164,16 @@ export function WeaponsPage() {
               <button type="button" className="clear-btn" aria-label="Clear search" onClick={() => { update({ q: null }); document.getElementById('q')?.focus(); }}>×</button>
             ) : null}
           </div>
-          <label className="sr-only" htmlFor="classSel">Weapon class</label>
-          <select className="select" id="classSel" value={cls} onChange={(ev) => update({ class: ev.target.value || null })}>
-            <option value="">All classes</option>
-            {classes.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          <ComboSelect
+            id="classSel"
+            label="Weapon class"
+            value={cls}
+            options={[{ value: '', label: 'All classes' }, ...classes.map((c) => ({ value: c, label: c }))]}
+            itemNoun="classes"
+            clearable={false}
+            className="combo-class"
+            onChange={(v) => update({ class: v || null })}
+          />
           <Switch id="incSwitch" checked={inc} onChange={(checked) => update({ incarnon: checked ? '1' : null })}>Incarnon only</Switch>
           <Switch id="advSwitch" checked={adv} onChange={(checked) => update({ advanced: checked ? '1' : null })}>Advanced stats</Switch>
         </div>

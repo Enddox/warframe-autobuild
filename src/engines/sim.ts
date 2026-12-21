@@ -102,6 +102,54 @@ export function armorExpect(A: number, muCorr: number, pHeat: number) {
   });
 }
 
+/* Secondary Encumber: exact chance per shot that at least one status proc triggers the extra status.
+ * Each pellet has floor(p) guaranteed status procs plus one with probability frac(p); each proc triggers
+ * with probability c, and at most one Encumber proc can happen per shot. Multishot pellets are
+ * floor(P) guaranteed plus one with probability frac(P). */
+export function encumberPerShot(statusChance: number, pellets: number, chance: number) {
+  if (!(statusChance > 0) || !(pellets > 0) || !(chance > 0)) return 0;
+  const c = clamp(chance, 0, 1);
+  const m = Math.floor(statusChance), f = statusChance - m;
+  // No trigger for one pellet: E[(1-c)^K], K = m + Bernoulli(f).
+  const noPellet = Math.pow(1 - c, m) * (1 - c * f);
+  const n = Math.floor(pellets), q = pellets - n;
+  const noShot = Math.pow(noPellet, n) * (1 - q * (1 - noPellet));
+  return 1 - noShot;
+}
+
+/* Expected f(min(cap, X1 + batch*X2)) with independent X1 ~ Poisson(mu1), X2 ~ Poisson(mu2).
+ * Used by Secondary Cryogenic: regular Cold procs add 1 stack, Puncture procs add 3 stacks at once,
+ * with the normal 10-stack cap and per-stack expiry window. */
+export function batchStackExpectation(mu1: number, mu2: number, batch: number, cap: number, fn: (n: number) => number) {
+  const mu1a = Math.max(0, mu1), mu2a = Math.max(0, mu2);
+  if (!(mu1a > 1e-12) && !(mu2a > 1e-12)) return fn(0);
+  const pmf1 = (k: number) => {
+    let p = Math.exp(-mu1a);
+    for (let i = 1; i <= k; i++) p *= mu1a / i;
+    return p;
+  };
+  const pmf2 = (k: number) => {
+    let p = Math.exp(-mu2a);
+    for (let i = 1; i <= k; i++) p *= mu2a / i;
+    return p;
+  };
+  let sum = 0, less = 0;
+  for (let n = 0; n < cap; n++) {
+    let prob = 0;
+    const p2 = batch > 0 ? pmf2(0) : 0;
+    let pk2 = p2; // P(X2 = k)
+    const maxK = batch > 0 ? Math.floor(n / batch) : 0;
+    for (let k = 0; k <= maxK; k++) {
+      prob += pk2 * pmf1(n - batch * k);
+      if (k < maxK) pk2 *= mu2a / (k + 1);
+    }
+    if (!(batch > 0)) prob = pmf1(n) * Math.exp(-mu2a);
+    sum += prob * fn(n);
+    less += prob;
+  }
+  return sum + Math.max(0, 1 - less) * fn(cap);
+}
+
 /* Expected capped stacks for a shared-timer stacking effect driven by a Poisson proc rate.
  * Each proc adds one stack (cap N) and refreshes one shared timer of `dur` seconds; if the timer
  * expires, all stacks are lost together. Exact stationary expectation of min(N, stacks). */
@@ -229,7 +277,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   else if (ak === 'punctureCold') arcCryo = { stacks: opts.arcane.stacks || 3, radius: opts.arcane.radius || 15 };
   else if (ak === 'encumber') arcEncumber = { chance: opts.arcane.chance || 0.24, perShot: 0 };
   else if (ak === 'overguardDamage') arcFortifier = { mult: opts.arcane.mult || 8 };
-  else if (ak === 'shiver') arcShiver = { per: opts.arcane.per || 0.45 };
+  else if (ak === 'shiver') arcShiver = { per: opts.arcane.per || 0.45, mult: !!opts.arcane.mult };
   else if (ak === 'baseDamage') flatBase = opts.arcane.flatBase || 0;
   else if (ak === 'conjVoltage') arcVoltage = { perRl: opts.arcane.rlPer || 0, perMs: opts.arcane.msPer || 0, dur: opts.arcane.dur || 12, cap: opts.arcane.max || 40, stacks: 0 };
   else if (ak === 'ammoEfficiency') arcAmmoEff = Math.min(0.75, opts.arcane.ammoEff || 0);
@@ -327,19 +375,24 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     }
   }
   let r = cyc.r, mag: number | null = cyc.mag, reload: number | null = cyc.reload;
-  // Shotgun Chipflip: probability per shot of >=3 weak-point or >=3 non-weak-point pellets, then 5 s buff uptime.
+  // Shotgun Chipflip: probability per shot of >=3 weak-point or >=3 non-weak-point pellets, 5 s buffs.
+  // Buffs are tracked with real timers in fightSim; the analytic engine uses the exact stationary shot uptime.
   if (arcChip) {
     const nBase = Math.floor(P), nFrac = P - nBase;
     const binom = (n: number, k: number) => { let v = 1; for (let i = 1; i <= k; i++) v = v * (n - k + i) / i; return v; };
     const ge3 = (n: number, p0: number) => { let s = 0; for (let x = 3; x <= n; x++) s += binom(n, x) * Math.pow(p0, x) * Math.pow(1 - p0, n - x); return s; };
     const trig = (p0: number) => (1 - nFrac) * ge3(nBase, p0) + nFrac * ge3(nBase + 1, p0);
     const weakR = opts.weakRate || 0, pH = trig(weakR), pT = trig(1 - weakR);
-    const up = (p0: number) => p0 > 0 && rate > 0 ? 1 - Math.pow(1 - Math.min(1, p0), arcChip.dur * rate) : 0;
+    // Number of later shots inside a 5 s buff window after the triggering shot.
+    const shots = rate > 0 ? Math.max(0, Math.ceil(arcChip.dur * rate - 1e-9) - 1) : 0;
+    const up = (p0: number) => p0 > 0 && shots > 0 ? 1 - Math.pow(1 - Math.min(1, p0), shots) : 0;
     const upH = up(pH), upT = up(pT);
-    cc += base.cc0 * arcChip.critChance * upH;
-    ccWp += base.cc0 * arcChip.critChance * upH;
-    cm += base.cm0 * arcChip.critDamage * upT;
-    arcChip = Object.assign({}, arcChip, { pHead: pH, pTail: pT, upHead: upH, upTail: upT });
+    const baseCc = cc, baseCcWp = ccWp, baseCm = cm;
+    const ccPer = base.cc0 * arcChip.critChance, cmPer = base.cm0 * arcChip.critDamage;
+    cc += ccPer * upH;
+    ccWp += ccPer * upH;
+    cm += cmPer * upT;
+    arcChip = Object.assign({}, arcChip, { pHead: pH, pTail: pT, upHead: upH, upTail: upT, shots, baseCc, baseCcWp, baseCm, ccPer, cmPer });
   }
   const pMax = 5 + Math.max(0, Math.floor(b.puncMax || 0)), h = r * P, lamT: Record<string, number> = {};
   let lam = h * p;
@@ -370,9 +423,10 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     const per = h * arcRandom.chance * arcRandom.statuses / RANDOM_STATUS.length;
     RANDOM_STATUS.forEach((t) => { lamT[t] += per; lam += per; });
   }
-  // Secondary Encumber: at most one extra random status per shot; chance per shot from status chance and pellet count.
+  // Secondary Encumber: exact per-shot trigger chance from status procs per pellet and fractional multishot,
+  // at most one extra random status per shot.
   if (arcEncumber) {
-    const perShot = 1 - Math.pow(1 - arcEncumber.chance * Math.min(1, p), P);
+    const perShot = encumberPerShot(p, P, arcEncumber.chance);
     if (perShot > 0 && r > 0) {
       const extra = r * perShot, per = extra / RANDOM_STATUS.length;
       RANDOM_STATUS.forEach((t) => { lamT[t] += per; });
@@ -380,9 +434,13 @@ export function configure(base: any, mods: any[], opts: any = {}) {
       arcEncumber.perShot = perShot;
     }
   }
-  // Secondary Cryogenic: each Puncture proc applies Cold stacks (modelled as extra Cold proc rate for expected stacks).
+  // Secondary Cryogenic: each Puncture proc applies a batch of 3 Cold stacks. lamT.Cold keeps the equivalent
+  // extra-proc rate for display/other effects; the analytic Cold stack state uses the batch model instead.
   if (arcCryo && lamT.Puncture > 0) {
     const extra = arcCryo.stacks * lamT.Puncture;
+    arcCryo.extraCold = extra;
+    arcCryo.baseCold = lamT.Cold;
+    arcCryo.punctureRate = lamT.Puncture;
     lamT.Cold += extra; lam += extra;
   }
   const lamExtra: Record<string, number> = {}; TYPES.forEach((k) => { lamExtra[k] = lamT[k] - lamNat[k]; });
@@ -408,11 +466,22 @@ export function configure(base: any, mods: any[], opts: any = {}) {
 /* ---------- analytic engine ---------- */
 function stateAt(cfg: any, env: any, t: number) {
   const A = env.armor, L = ratesAt(cfg, t), pMax = cfg.pMax || 5;
-  const muPun = L.Puncture * Math.min(t, durOf(cfg, 'Puncture')), muCold = L.Cold * Math.min(t, durOf(cfg, 'Cold'));
+  const muPun = L.Puncture * Math.min(t, durOf(cfg, 'Puncture'));
   const muViral = L.Viral * Math.min(t, durOf(cfg, 'Viral')), muCorr = L.Corrosive * Math.min(t, durOf(cfg, 'Corrosive'));
   const pHeat = 1 - Math.exp(-L.Heat * Math.min(t, durOf(cfg, 'Heat')));
-  const ePun = expMin(muPun, pMax, (n) => punctureCC(n, pMax)), eCold = expMin(muCold, 10, coldBonus);
-  const coldStacks = expMin(muCold, 10, (n) => n);
+  const ePun = expMin(muPun, pMax, (n) => punctureCC(n, pMax));
+  const coldWin = Math.min(t, durOf(cfg, 'Cold'));
+  let eCold: number, coldStacks: number;
+  if (cfg.arcCryo) {
+    const coldBaseRate = Math.max(0, L.Cold - (cfg.arcCryo.extraCold || 0));
+    const muCold = coldBaseRate * coldWin, muPuncture = L.Puncture * coldWin;
+    eCold = batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, coldBonus);
+    coldStacks = batchStackExpectation(muCold, muPuncture, cfg.arcCryo.stacks, 10, (n) => n);
+  } else {
+    const muCold = L.Cold * coldWin;
+    eCold = expMin(muCold, 10, coldBonus);
+    coldStacks = expMin(muCold, 10, (n) => n);
+  }
   const ccNow = cfg.cc + ePun;
   const critE = 1 + (ccEff(cfg, ccNow) + (cfg.vigP || 0) * hitCritProb(ccNow, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
   const viralE = expMin(muViral, 10, viralMult);
@@ -424,9 +493,11 @@ function stateAt(cfg: any, env: any, t: number) {
 function dpsAt(cfg: any, env: any, t: number, out?: any) {
   const s = stateAt(cfg, env, t), L = ratesAt(cfg, t);
   const shiverBonus = cfg.arcShiver ? cfg.arcShiver.per * s.coldStacks : 0;
-  const sumAt = cfg.sumA + cfg.B0 * (cfg.gs * s.U + shiverBonus);
+  const sumAt = cfg.arcShiver && cfg.arcShiver.mult
+    ? (cfg.sumA + cfg.B0 * cfg.gs * s.U) * (1 + shiverBonus)
+    : cfg.sumA + cfg.B0 * (cfg.gs * s.U + shiverBonus);
   const flareMult = 1 + (cfg.arcFlarePct || 0), surgeMult = cfg.arcSurgeMult || 1;
-  const arcDot = cfg.arcShiver ? Math.max(0, 1 + cfg.dmgB + shiverBonus) / Math.max(1e-9, 1 + cfg.dmgB) : 1;
+  const arcDot = cfg.arcShiver ? (cfg.arcShiver.mult ? (1 + shiverBonus) : Math.max(0, 1 + cfg.dmgB + shiverBonus) / Math.max(1e-9, 1 + cfg.dmgB)) : 1;
   let direct = cfg.h * sumAt * s.critE * s.armE * s.viralE * flareMult * surgeMult, dot = 0;
   const perType: any = out ? {} : null;
   Object.keys(DOT).forEach((k) => {

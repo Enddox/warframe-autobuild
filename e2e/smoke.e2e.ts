@@ -1,4 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function pickCombo(page: Page, id: string, value: string) {
+  await page.locator('#' + id).click();
+  const list = page.locator('.listbox:not([hidden])');
+  await expect(list).toBeVisible();
+  await list.locator(`[data-opt-value="${value.replace(/"/g, '\\"')}"]`).click();
+  await expect(list).toBeHidden();
+}
 
 function cleanSlotNames(texts: string[]) {
   return texts.map((t) => t.replace(/≈/g, '').replace(/\s*\([+-][^)]*% DPS\)\s*$/, '').trim());
@@ -40,8 +48,9 @@ test('weapon table filters, sorts, and opens a detail page', async ({ page }) =>
 test('detail switches attack modes and shows Incarnon stats', async ({ page }) => {
   await page.goto('/detail?weapon=Strun%20Wraith&slot=Primary');
   await expect(page.getByRole('heading', { name: 'Strun Wraith', level: 2 })).toBeVisible();
-  await expect(page.locator('#attackSel option')).toHaveCount(3);
-  await page.locator('#attackSel').selectOption({ label: 'Incarnon Form' });
+  await page.locator('#attackSel').click();
+  await expect(page.locator('.listbox:not([hidden]) [data-opt-value]')).toHaveCount(3);
+  await page.locator('.listbox:not([hidden]) [data-opt-value="1"]').click();
   await expect(page).toHaveURL(/attack=1/);
   await expect(page.locator('.row').filter({ hasText: 'Status chance' })).toContainText('44%');
   await expect(page.locator('.row').filter({ hasText: 'Critical chance' })).toContainText('56%');
@@ -50,9 +59,9 @@ test('detail switches attack modes and shows Incarnon stats', async ({ page }) =
 test('build calculates Strun Wraith with Incarnon evolutions', async ({ page }) => {
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
   await expect(page.getByRole('heading', { name: 'Mod autobuild', level: 1 })).toBeVisible();
-  await expect(page.locator('#incEvo2')).toHaveValue('1');
-  await expect(page.locator('#incEvo3')).toHaveValue('0');
-  await expect(page.locator('#incEvo4')).toHaveValue('0');
+  await expect(page.locator('#incEvo2')).toHaveValue(/Blazing Barrel/);
+  await expect(page.locator('#incEvo3')).toHaveValue(/Rapid Reinforcement/);
+  await expect(page.locator('#incEvo4')).toHaveValue(/Elemental Balance/);
   await page.locator('#simBtn').click();
   const cmp = page.locator('.cmp');
   await expect(cmp).toBeVisible();
@@ -69,7 +78,7 @@ test('build can switch to Incarnon Form and applies its status', async ({ page }
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
   await page.locator('#simBtn').click();
   await expect(page.locator('.cmp')).toBeVisible();
-  await page.locator('#attackSel').selectOption('1');
+  await pickCombo(page, 'attackSel', '1');
   await expect(page).toHaveURL(/attack=1/);
   await page.locator('#simBtn').click();
   await expect(page.locator('.cmp')).toBeVisible();
@@ -153,7 +162,7 @@ test('wiki links are stored and shown for weapons, mods, arcanes, factions and s
   await expect(info.getByRole('link', { name: 'Primary Darkshot', exact: true }).first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Primary_Darkshot');
   await expect(info.getByText('Secondary Surge:')).toBeVisible();
   await expect(info.getByText('Secondary Outburst:')).toBeVisible();
-  await expect(info.getByRole('link', { name: 'Secondary Shiver', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Secondary_Shiver');
+  await expect(info.getByRole('link', { name: 'Secondary Shiver', exact: true }).first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Secondary_Shiver');
   await expect(info.getByRole('link', { name: 'Cascadia Flare', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Cascadia_Flare');
   await expect(info.getByRole('link', { name: 'Dabormu', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Dabormu');
   await expect(info.getByRole('link', { name: 'Fornax Drowners', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Fornax_Drowners');
@@ -179,23 +188,125 @@ test('all secondary arcanes are available and show modelled info', async ({ page
   await page.goto('/build?weapon=Afuris&slot=Secondary&arc=Secondary%20Encumber');
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
-  await expect(page.locator('#arcSel option')).toHaveCount(21);
+  await page.locator('#arcSel').click();
+  await expect(page.locator('.listbox:not([hidden]) [data-opt-value]')).toHaveCount(21);
+  await page.keyboard.press('Escape');
   await expect(page.locator('.arcane-slot .fx')).toContainText('24% chance per status effect');
   await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&arc=Cascadia%20Overcharge');
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
-  await expect(page.locator('#arcSel option')).toHaveCount(20);
+  await page.locator('#arcSel').click();
+  const list = page.locator('.listbox:not([hidden])');
+  await expect(list.locator('[data-opt-value]')).toHaveCount(20);
+  const surge = list.locator('[data-opt-value="Secondary Surge"]');
+  const outburst = list.locator('[data-opt-value="Secondary Outburst"]');
+  await expect(surge).toHaveClass(/opt-disabled/);
+  await expect(surge).toHaveAttribute('aria-disabled', 'true');
+  await expect(surge).toHaveAttribute('title', /unrealistic/);
+  await expect(outburst).toHaveClass(/opt-disabled/);
+  await expect(outburst).toHaveAttribute('title', /unrealistic/);
+  await surge.click({ force: true }); // disabled: does not select or close the list
+  await expect(page.locator('#arcSel')).not.toHaveValue('Secondary Surge');
   await expect(page.locator('.arcane-slot .fx')).toContainText('Additive with critical chance mods');
-  await page.locator('#arcSel').selectOption('Secondary Targe');
+  await list.locator('[data-opt-value="Secondary Targe"]').click();
   await expect(page.locator('.arcane-slot .fx')).toContainText('Defensive effect only');
-  await page.locator('#arcSel').selectOption('Cascadia Overcharge');
+  await pickCombo(page, 'arcSel', 'Cascadia Overcharge');
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
   await expect(page.locator('.cmp')).toBeVisible();
-  await page.locator('#arcSel').selectOption('Secondary Surge');
-  await expect(page.locator('.arcane-slot .fx')).toContainText('Not modeled');
-  await page.locator('#arcSel').selectOption('Secondary Outburst');
-  await expect(page.locator('.arcane-slot .fx')).toContainText('Not modeled');
+});
+
+test('all dropdowns use searchable comboboxes', async ({ page }) => {
+  await page.goto('/weapons?slot=Secondary');
+  await page.locator('#classSel').click();
+  const list = page.locator('.listbox:not([hidden])');
+  await expect(list).toBeVisible();
+  const firstClass = list.locator('[data-opt-value]:not([data-opt-value=""])').first();
+  const cls = await firstClass.getAttribute('data-opt-value');
+  expect(cls).toBeTruthy();
+  await firstClass.click();
+  await expect(page).toHaveURL(/class=/);
+  await expect(page.locator('#classSel')).toHaveValue(cls!);
+});
+
+test('conditional arcanes expose their controls inside the arcane slot', async ({ page }) => {
+  await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&arc=Cascadia%20Overcharge');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('#arcOverchargeChk')).not.toBeChecked();
+  await expect(page.locator('.arcane-slot .fx')).toContainText('currently off');
+  await page.locator('.arcane-slot').getByText('Overshields active', { exact: true }).click();
+  await expect(page.locator('#arcOverchargeChk')).toBeChecked();
+  await expect(page).toHaveURL(/overcharge=1/);
+  await expect(page.locator('.arcane-slot .fx')).toContainText('currently on');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.arcane-slot')).toContainText('% DPS');
+
+  await pickCombo(page, 'arcSel', 'Cascadia Accuracy');
+  await expect(page.locator('#arcAccuracyChk')).not.toBeChecked();
+  await page.locator('.arcane-slot').getByText('Roll buff active (4 s)', { exact: true }).click();
+  await expect(page.locator('#arcAccuracyChk')).toBeChecked();
+  await expect(page).toHaveURL(/accuracy=1/);
+
+  await pickCombo(page, 'arcSel', 'Secondary Kinship');
+  await expect(page.locator('#arcKinshipBuffs')).toHaveValue('0');
+  await page.locator('#arcKinshipBuffs').fill('5');
+  await expect(page.locator('#arcKinshipBuffs')).toHaveValue('5');
+  await expect(page).toHaveURL(/buffs=5/);
+  await expect(page.locator('.arcane-slot .fx')).toContainText('5 active buffs');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('100.20%');
+
+  await pickCombo(page, 'arcSel', 'Secondary Dauntless');
+  await page.locator('.arcane-slot').getByText('Overguard available', { exact: true }).click();
+  await expect(page.locator('#arcDauntlessChk')).toBeChecked();
+  await expect(page).toHaveURL(/dauntless=1/);
+
+  await page.goto('/build?weapon=Afuris&slot=Secondary&arc=Akimbo%20Slip%20Shot');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('#arcAkimboChk')).not.toBeChecked();
+  await page.locator('.arcane-slot').getByText('Sliding / aim gliding', { exact: true }).click();
+  await expect(page.locator('#arcAkimboChk')).toBeChecked();
+  await expect(page).toHaveURL(/akimbo=1/);
+
+  await page.goto('/build?weapon=Skana&slot=Melee&arc=Melee%20Scourge');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('#arcScourgeChk')).not.toBeChecked();
+  await page.locator('.arcane-slot').getByText('Combo below 6×', { exact: true }).click();
+  await expect(page.locator('#arcScourgeChk')).toBeChecked();
+  await expect(page).toHaveURL(/scourge=1/);
+});
+
+test('disabled arcanes and mods are red and show their reason on hover', async ({ page }) => {
+  await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&arc=Cascadia%20Overcharge');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('.cmp')).toBeVisible();
+  await page.locator('#arcSel').click();
+  const arcList = page.locator('.listbox:not([hidden])');
+  const surge = arcList.locator('[data-opt-value="Secondary Surge"]');
+  await expect(surge).toHaveClass(/opt-disabled/);
+  await expect(surge).toHaveAttribute('title', /unrealistic/);
+  await expect(surge).toHaveCSS('color', 'rgb(255, 81, 81)');
+  await page.keyboard.press('Escape');
+
+  await page.getByText('Force mods', { exact: true }).click();
+  const pick = page.getByRole('combobox', { name: 'Forced mod #1' });
+  await pick.click();
+  const modList = page.getByRole('listbox', { name: 'Forced mod #1' });
+  const disabledMod = modList.locator('[data-opt-value="Embedded Catalyzer"]');
+  await expect(disabledMod).toHaveClass(/opt-disabled/);
+  await expect(disabledMod).toHaveAttribute('title', /Not modeled/);
+  await expect(disabledMod).toHaveCSS('color', 'rgb(255, 81, 81)');
+  await disabledMod.click({ force: true });
+  await expect(pick).not.toHaveValue('Embedded Catalyzer');
+  await page.keyboard.press('Escape');
+
+  await page.locator('details.how').last().locator('summary').click();
+  const row = page.locator('details.how .lib tr').filter({ hasText: 'Embedded Catalyzer' }).first();
+  await expect(row).toHaveClass(/row-disabled/);
+  await expect(row).toHaveAttribute('title', /Disabled/);
 });
 
 test('forced mods search by name and all 8 stay in the build', async ({ page }) => {
@@ -278,7 +389,7 @@ test('Update 45: Tau weapons, mods, arcanes and factions are available', async (
   await page.goto('/detail?weapon=Haalvu&slot=Primary');
   await expect(page.locator('.panel').filter({ hasText: 'Damage types' })).toContainText('Tau');
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&fm=Hell%E2%80%99s%20Chamber,Sensate%20Shell&weak=50&arc=Shotgun%20Chipflip');
-  await page.locator('#cFaction').selectOption('Fornax Drowners');
+  await pickCombo(page, 'cFaction', 'Fornax Drowners');
   await page.locator('#simBtn').click();
   await expect(page.locator('.cmp')).toBeVisible();
   await expect(page.locator('.slots')).toContainText('Sensate Shell');
@@ -319,15 +430,15 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Secondary Outburst disabled');
-  await expect(page.locator('.changelog-list')).toContainText('2112260431');
+  await expect(page.locator('.changelog-list')).toContainText('More accurate Secondary arcanes and searchable dropdowns');
+  await expect(page.locator('.changelog-list')).toContainText('2112260503');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
   await page.locator('#simBtn').click();
   await expect(page.locator('.cmp')).toBeVisible();
-  await page.locator('#attackSel').selectOption('1');
+  await pickCombo(page, 'attackSel', '1');
   await expect(page).toHaveURL(/attack=1/);
   await expect(page.locator('.cmp')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Ready to build' })).toBeVisible();

@@ -8,6 +8,8 @@ import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled
 import type { BuildResult, BuildState, ExhaustiveInfo } from '../../lib/build/types';
 import type { Mod } from '../../types/warframe';
 import { WeaponBadges } from '../WeaponBadges';
+import { ComboSelect } from '../ComboSelect';
+import { Switch } from '../Switch';
 import { FightChart } from './FightChart';
 
 export interface BuildSnapshot {
@@ -20,6 +22,7 @@ interface Props {
   snapshot: BuildSnapshot;
   liveState: BuildState;
   onArcChange: (value: string) => void;
+  onArcStateChange: (patch: Partial<BuildState['arcState']>) => void;
   onAutoArcChange: (checked: boolean) => void;
   onElemChange: (value: string) => void;
   onAutoElemChange: (checked: boolean) => void;
@@ -134,7 +137,8 @@ function ModLibrary({ list, result, cond, weak, onToggleOwned }: { list: Mod[]; 
               ? <button type="button" className="own-btn on" onClick={() => onToggleOwned(x.name, true)}>I have it now</button>
               : <button type="button" className="own-btn" onClick={() => onToggleOwned(x.name, false)}>I don’t have this</button>;
           return (
-            <tr key={x.name}>
+            <tr key={x.name} className={x.modeled === false || disabled.has(x.name) ? 'row-disabled' : undefined}
+              title={x.modeled === false ? `Disabled: not modeled. ${x.note || ''}`.trim() : disabled.has(x.name) ? 'Disabled: marked as not owned. The autobuild skips it.' : undefined}>
               <td>{x.wiki ? <a className="wiki-link" href={x.wiki} target="_blank" rel="noopener noreferrer" title={`${x.name} on WARFRAME Wiki`}>{x.name} ↗</a> : x.name}</td>
               <td>{x.category || ''}</td>
               <td>{fx}{fx && x.note ? <br /> : null}{x.note ? <span className="muted">{x.note}</span> : null}</td>
@@ -164,7 +168,7 @@ function HowItWorks() {
         <li>Weak point hits (set with “Weak point hits”) multiply damage by the enemy’s weak point multiplier (3× unless stated) and use weak point crit chance. Pistol Acuity adds 1.5× per +100% weak point damage and locks multishot.</li>
         <li>Vesper 77’s laser sight adds +40% Critical Damage while aiming (additive with crit damage mods like Target Cracker), and its Leaded Gas augment adds +300% Gas damage and +300% Status Chance after a weak point hit. Both follow “Count conditional mods”; Leaded Gas also needs Weak point hits above 0%. Its 6 s refresh is treated as full uptime, and its Gas bonus also raises the damage of Gas status effects.</li>
         <li>Faction mods (Expel…) multiply all damage against their faction only. Status damage multiplies the damage of status procs. Status duration lengthens debuff stacks and adds DoT ticks. Hemorrhage turns a share of Impact procs into extra Slash procs.</li>
-        <li>Weapon arcanes (Arcane Adapter slot): every Secondary arcane is listed (Akimbo Slip Shot only on Dual Pistols, Dual Shotguns and Dual Decurions), but Secondary Surge and Secondary Outburst are left out of the math because the simulator cannot know ability cast frequency, current Energy, melee combo or swap timing. Stacking, conditional and on-proc arcanes use the values and assumptions shown under the arcane selector; Secondary Enervate's average crit chance uses a cycle model (within 0.8 points of the wiki formula), Shotgun Chipflip uses average uptime and Melee Scourge assumes combo below 6x. Secondary Dexterity, Secondary Irradiate and Secondary Targe are listed with their effects but have no single-target time-to-kill impact here; Secondary Surge, Secondary Outburst and Primary Darkshot are listed but not modelled.</li>
+        <li>Weapon arcanes (Arcane Adapter slot): every Secondary arcane is listed (Akimbo Slip Shot only on Dual Pistols, Dual Shotguns and Dual Decurions), but Secondary Surge and Secondary Outburst are left out of the math and shown in red with their reason on hover. Conditional arcanes have their own controls in the arcane slot and start off/0: Overshields active (Cascadia Overcharge), Roll buff active (Cascadia Accuracy), Sliding / aim gliding (Akimbo Slip Shot), Active Warframe buffs (Secondary Kinship), Overguard available (Secondary Dauntless) and Combo below 6× (Melee Scourge). Secondary Shiver is additive on most weapons but multiplicative on the wiki-listed exceptions (Cyanex, Catchmoon, Epitaph/Prime, Seer/Kuva Seer, Sepulcrum, Tenet Spirex). Secondary Cryogenic uses a batch arrival of 3 Cold stacks (10 cap, 6 s) in the analytic engine. Secondary Encumber uses the exact per-shot formula with floor/frac status chance and multishot; forced procs count in the simulation. Secondary Enervate groups multishot pellets from one shot as one hit and caps activations at 30/s in the simulation. Shotgun Chipflip uses real 5 s buff timers in the simulation and exact stationary shot uptime in the analytic model. Secondary Dexterity, Secondary Irradiate and Secondary Targe are listed with their effects but have no single-target time-to-kill impact here; Secondary Surge, Secondary Outburst and Primary Darkshot are listed but not modelled.</li>
         <li>Weapons have 8 general slots plus one Exilus slot (it needs an Exilus Weapon Adapter). Only Exilus mods fit in the Exilus slot, and the wiki lists only utility mods there, so the slot does not change the time to kill; pick the one you prefer.</li>
         <li>Cannonade mods only fit semi-auto triggers and lock fire rate; Acuity mods lock multishot. Locked stats ignore every bonus and penalty.</li>
         <li>Armor reduces health damage linearly (90% × armor / 2700, capped at 2700 armor for 90%). Steel Path adds 100 levels and multiplies health and shields by 2.5.</li>
@@ -176,7 +180,7 @@ function HowItWorks() {
   );
 }
 
-export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcChange, onElemChange, onAutoElemChange, onExilusChange, onToggleOwned, onEnableAll }: Props) {
+export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateChange, onAutoArcChange, onElemChange, onAutoElemChange, onExilusChange, onToggleOwned, onEnableAll }: Props) {
   const { state: snapState, result: R, loadMs } = snapshot;
   const w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, e = R.enemy;
   const melee = w.slot === 'Melee';
@@ -246,11 +250,18 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
       <span className="n">EXILUS SLOT</span>
       {exOpts.length ? (
         <>
-          <label className="sr-only" htmlFor="exilusSel">Exilus mod</label>
-          <select id="exilusSel" className="select" value={curEx ? curEx.name : ''} onChange={(ev2) => onExilusChange(ev2.target.value)}>
-            <option value="">— Empty —</option>
-            {exOpts.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
-          </select>
+          <ComboSelect
+            id="exilusSel"
+            label="Exilus mod"
+            value={curEx ? curEx.name : ''}
+            options={[
+              { value: '', label: '— Empty —' },
+              ...exOpts.map((m) => ({ value: m.name, label: m.name, disabled: m.modeled === false, reason: m.modeled === false ? (m.note || 'Not modeled') : undefined })),
+            ]}
+            itemNoun="mods"
+            clearable={false}
+            onChange={onExilusChange}
+          />
           <span className="fx">{exilusInfo(curEx)}</span>
         </>
       ) : <span className="muted" style={{ fontSize: '.88rem' }}>No Exilus mods in the library for this weapon type yet.</span>}
@@ -259,10 +270,19 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
   );
 
   const arcOpts = arcaneOptions(w);
-  const arcCurrent = currentArcane(w, liveState.arc);
+  const arcCurrent = currentArcane(w, liveState.arc, liveState.arcState);
   const arcValue = arcCurrent ? arcCurrent.name : '';
+  const arcChoices = [
+    { value: '', label: '— None —' },
+    ...arcOpts.map((a) => ({
+      value: a.name,
+      label: a.name,
+      disabled: a.modeled === false || a.kind === 'unmodeled',
+      reason: a.modeled === false || a.kind === 'unmodeled' ? (a.note || 'Not modeled') : undefined,
+    })),
+  ];
   let arcPctStr = '';
-  if (arcCurrent && arcCurrent.modeled !== false) {
+  if (arcCurrent && arcCurrent.modeled !== false && R.opts.arcane && R.opts.arcane.name === arcCurrent.name) {
     const noArcBuild = F.evaluateBuild(R.base, R.chosen, R.enemy, { T: snapState.T || 60 }, snapState.goal, Object.assign({}, R.opts, { arcane: null }));
     const noArcRate = (noArcBuild && noArcBuild.ev) ? noArcBuild.ev.rate : 0;
     const baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
@@ -274,16 +294,64 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
     <div className="slot exilus-slot arcane-slot">
       <span className="n">ARCANE SLOT</span>
       {arcOpts.length ? (
-        <>
-          <label className="sr-only" htmlFor="arcSel">Arcane</label>
-          <select id="arcSel" className="select" value={arcValue} onChange={(ev2) => onArcChange(ev2.target.value)}>
-            <option value="">— None —</option>
-            {arcOpts.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
-          </select>
-        </>
+        <ComboSelect
+          id="arcSel"
+          label="Arcane"
+          value={arcValue}
+          options={arcChoices}
+          itemNoun="arcanes"
+          clearable={false}
+          className="arc-select"
+          onChange={onArcChange}
+        />
       ) : <span className="muted" style={{ fontSize: '.88rem' }}>No arcanes in the library for this weapon type yet. Add them to data/arcanes.</span>}
+      {arcCurrent?.kind === 'conditionalCrit' ? (
+        <div className="arc-controls">
+          <Switch id="arcOverchargeChk" checked={liveState.arcState.overcharge} onChange={(v) => onArcStateChange({ overcharge: v })}>Overshields active</Switch>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'weakCrit' ? (
+        <div className="arc-controls">
+          <Switch id="arcAccuracyChk" checked={liveState.arcState.accuracy} onChange={(v) => onArcStateChange({ accuracy: v })}>Roll buff active (4 s)</Switch>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'ammoEfficiency' ? (
+        <div className="arc-controls">
+          <Switch id="arcAkimboChk" checked={liveState.arcState.akimbo} onChange={(v) => onArcStateChange({ akimbo: v })}>Sliding / aim gliding</Switch>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'baseDamage' ? (
+        <div className="arc-controls">
+          <Switch id="arcDauntlessChk" checked={liveState.arcState.dauntless} onChange={(v) => onArcStateChange({ dauntless: v })}>Overguard available</Switch>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'randomStatus' ? (
+        <div className="arc-controls">
+          <Switch id="arcScourgeChk" checked={liveState.arcState.scourge} onChange={(v) => onArcStateChange({ scourge: v })}>Combo below 6×</Switch>
+        </div>
+      ) : null}
+      {arcCurrent?.kind === 'buffCrit' ? (
+        <div className="arc-controls">
+          <label className="arc-number" htmlFor="arcKinshipBuffs">
+            <span>Active Warframe buffs</span>
+            <input
+              id="arcKinshipBuffs"
+              className="input"
+              type="number"
+              min={0}
+              max={99}
+              step={1}
+              value={liveState.arcState.kinshipBuffs}
+              onChange={(ev) => {
+                const v = parseInt(ev.target.value, 10);
+                onArcStateChange({ kinshipBuffs: isFinite(v) ? Math.min(99, Math.max(0, v)) : 0 });
+              }}
+            />
+          </label>
+        </div>
+      ) : null}
       <span className="fx">
-        {arcaneInfo(w, arcValue)}
+        {arcaneInfo(w, arcValue, liveState.arcState)}
         {arcValue && ARCANES_DATA.arcanes.find((a) => a.name === arcValue)?.wiki ? (
           <> <a className="wiki-link" href={ARCANES_DATA.arcanes.find((a) => a.name === arcValue)!.wiki} target="_blank" rel="noopener noreferrer" title={`${arcValue} on WARFRAME Wiki`}>Wiki ↗</a></>
         ) : null}
@@ -369,13 +437,21 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
         <section className="panel">
           <h3>Elemental Bonus (Kuva/Coda/Tenet)</h3>
           <div className="scenario">
-            <label className="levelbox">
+            <div className="levelbox">
               <span>Element</span>
-              <select className="select" id="elemBonusSel" value={liveState.elemBonus} onChange={(ev2) => onElemChange(ev2.target.value)}>
-                <option value="">— None —</option>
-                {['Impact', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Magnetic', 'Radiation'].map((el) => <option key={el} value={el}>{el}</option>)}
-              </select>
-            </label>
+              <ComboSelect
+                id="elemBonusSel"
+                label="Elemental bonus"
+                value={liveState.elemBonus}
+                options={[
+                  { value: '', label: '— None —' },
+                  ...['Impact', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Magnetic', 'Radiation'].map((el) => ({ value: el, label: el })),
+                ]}
+                itemNoun="elements"
+                clearable={false}
+                onChange={onElemChange}
+              />
+            </div>
             <label className="switch">
               <input type="checkbox" id="autoElemChk" checked={liveState.autoElem} onChange={(ev2) => onAutoElemChange(ev2.target.checked)} />
               <span className="track" /> Auto elemental bonus
@@ -451,7 +527,7 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
           <>
             <p className="muted" style={{ margin: '12px 0 0', fontSize: '.92rem' }}>The autobuild skips these. Select one when you get it to bring it back.</p>
             <div className="chips">
-              {off.map((x) => <button key={x.name} type="button" className="chip" onClick={() => onToggleOwned(x.name, true)}>{x.name} · I have it now</button>)}
+              {off.map((x) => <button key={x.name} type="button" className="chip chip-disabled" title="Disabled: you marked this mod as not owned. The autobuild skips it until you enable it again." onClick={() => onToggleOwned(x.name, true)}>{x.name} · I have it now</button>)}
             </div>
             <p style={{ marginTop: 14 }}><button type="button" className="btn btn-ghost btn-sm" onClick={onEnableAll}>I have all of them</button></p>
           </>

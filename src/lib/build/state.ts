@@ -1,6 +1,6 @@
 import { ENEMIES_DATA } from '../../data';
 import { findFromParams, type Weapon } from '../catalog';
-import { BUDGETS, GOALS, RV_FIELDS, SLOT_COUNT, TIMES } from './model';
+import { BUDGETS, DEFAULT_ARC_STATE, GOALS, RV_FIELDS, SLOT_COUNT, TIMES } from './model';
 import type { BudgetKey, BuildState, Goal, RivenState } from './types';
 
 const ED = ENEMIES_DATA;
@@ -58,6 +58,14 @@ export function parseBuildState(params: URLSearchParams): BuildState {
     seed: 1,
     exilus: params.get('exilus') || '',
     arc: params.get('arc') || '',
+    arcState: {
+      overcharge: params.get('overcharge') === '1',
+      accuracy: params.get('accuracy') === '1',
+      akimbo: params.get('akimbo') === '1',
+      dauntless: params.get('dauntless') === '1',
+      scourge: params.get('scourge') === '1',
+      kinshipBuffs: intParam(params, 'buffs', DEFAULT_ARC_STATE.kinshipBuffs, 0, 99),
+    },
     weak: [0, 25, 50, 100].includes(weakRaw) ? weakRaw : 0,
     cond: params.get('cond') !== '0',
     exh: params.get('exh') === '1',
@@ -97,6 +105,12 @@ export function buildParams(state: BuildState) {
     RV_FIELDS.forEach(([key, param]) => { if (state.rv.stats[key] !== '') p.set(param, state.rv.stats[key]); });
   }
   if (state.arc) p.set('arc', state.arc);
+  if (state.arcState.overcharge) p.set('overcharge', '1');
+  if (state.arcState.accuracy) p.set('accuracy', '1');
+  if (state.arcState.akimbo) p.set('akimbo', '1');
+  if (state.arcState.dauntless) p.set('dauntless', '1');
+  if (state.arcState.scourge) p.set('scourge', '1');
+  if (state.arcState.kinshipBuffs) p.set('buffs', String(state.arcState.kinshipBuffs));
   if (state.autoArc) p.set('autoarc', '1');
   if (state.inc.some((v) => v >= 0)) p.set('inc', state.inc.join(','));
   if (state.forcedMods.length) p.set('fm', state.forcedMods.join(','));

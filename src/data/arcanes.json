@@ -26,7 +26,7 @@
           "resetBigCrits": 6
         }
       ],
-      "note": "Each hit adds +10% flat critical chance; stacks reset after 6 Big Critical Hits (orange or red crits) at rank 5.",
+      "note": "Each hit adds +10% flat critical chance; stacks reset after 6 Big Critical Hits (orange or red crits) at rank 5. One hit per shot/tick: multishot pellets from the same shot count as one hit and share the pre-shot stacks; at most 30 activations per second in the simulation.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Enervate"
     },
@@ -67,7 +67,7 @@
           "bonus": 3
         }
       ],
-      "note": "+300% critical chance while Overshields are active (rank 5). Counted as always active (Overshields assumed present). Additive with critical chance mods like Pistol Gambit: base crit x (1 + crit mods + 3.0).",
+      "note": "+300% critical chance while Overshields are active (rank 5). Additive with critical chance mods like Pistol Gambit: base crit x (1 + crit mods + 3.0). Controlled in the arcane slot with the Overshields active switch (off by default: 0%).",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Cascadia_Overcharge"
     },
@@ -81,7 +81,7 @@
           "critChance": 3
         }
       ],
-      "note": "Roll: +300% critical chance on Weak Point hits for 4 s (rank 5). Counted as active. Additive with critical chance mods like Pistol Gambit and with Pistol Acuity; applies only to Weak Point hits.",
+      "note": "Roll: +300% critical chance on Weak Point hits for 4 s (rank 5). Additive with critical chance mods like Pistol Gambit and with Pistol Acuity; applies only to Weak Point hits. Controlled in the arcane slot with the Roll buff active (4 s) switch (off by default: 0%).",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Cascadia_Accuracy"
     },
@@ -95,7 +95,7 @@
           "ammoEfficiency": 0.65
         }
       ],
-      "note": "While sliding or aim gliding: +65% Ammo Efficiency at rank 5 (15% at rank 0, +10% per rank). Only Dual Pistols, Dual Shotguns and (Prisma) Dual Decurions; cannot be equipped on Exalted Weapons. Reduces ammo cost per shot to Base x (1 - 0.65) = 0.35; additive cap +75%.",
+      "note": "While sliding or aim gliding: +65% Ammo Efficiency at rank 5 (15% at rank 0, +10% per rank). Only Dual Pistols, Dual Shotguns and (Prisma) Dual Decurions; cannot be equipped on Exalted Weapons. Reduces ammo cost per shot to Base x (1 - 0.65) = 0.35; additive cap +75%. Controlled in the arcane slot with the Sliding / aim gliding switch (off by default).",
       "verified": true,
       "modeled": true,
       "wiki": "https://wiki.warframe.com/w/Akimbo_Slip_Shot"
@@ -109,7 +109,7 @@
           "chance": 0.24
         }
       ],
-      "note": "On a status effect from this secondary: 24% chance to apply one additional random status effect (rank 5). The random proc is uniform over the 13 standard status types (Impact, Puncture, Slash, Heat, Cold, Electricity, Toxin, Blast, Corrosive, Magnetic, Viral, Gas, Radiation) and is limited to one per shot/instant. Chance per shot = 1 - (1 - 0.24 x min(status chance, 1))^pellets.",
+      "note": "On a status effect from this secondary: 24% chance to apply one additional random status effect (rank 5). The random proc is uniform over the 13 standard status types (Impact, Puncture, Slash, Heat, Cold, Electricity, Toxin, Blast, Corrosive, Magnetic, Viral, Gas, Radiation) and is limited to one per shot/instant. Exact per-shot chance accounts for floor(status chance) guaranteed procs plus the fractional proc per pellet, and fractional multishot as its own pellet roll; the simulation counts forced procs too.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Encumber"
     },
@@ -138,7 +138,7 @@
           "damagePerStack": 0.45
         }
       ],
-      "note": "+45% damage per active Cold status stack on the target at rank 5 (up to +450% at 10 stacks). Additive with damage mods like Hornet Strike on most weapons; uses expected active Cold stacks from Cold procs. Special multiplicative cases and radial damage are not modeled.",
+      "note": "+45% damage per active Cold status stack on the target at rank 5 (up to +450% at 10 stacks). Additive with damage mods like Hornet Strike on most weapons, but multiplicative on the wiki-listed weapons (Cyanex, Catchmoon, Epitaph/Epitaph Prime, Seer/Kuva Seer, Sepulcrum, Tenet Spirex). Uses expected/real Cold stacks from Cold procs and Secondary Cryogenic. Reduced effectiveness on Ballistica series charge attacks and Incarnon-modified secondaries is not modeled because the wiki gives no exact value; radial damage is not modeled.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Shiver"
     },
@@ -199,11 +199,10 @@
       "kind": "buffCrit",
       "ranks": [
         {
-          "critChancePerBuff": 0.2004,
-          "assumedBuffs": 3
+          "critChancePerBuff": 0.2004
         }
       ],
-      "note": "+20.04% critical chance per unique Warframe buff applied to allies at rank 5, additive with critical chance mods. Counted at 3 active buffs (+60.12%), the example shown on the wiki; each additional buff adds another +20.04%. No maximum stack count.",
+      "note": "+20.04% critical chance per unique Warframe buff applied to allies at rank 5, additive with critical chance mods. Set the number of Active Warframe buffs in the arcane slot (0 by default); each buff adds +20.04%. No maximum stack count.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Kinship"
     },
@@ -259,7 +258,7 @@
           "radius": 15
         }
       ],
-      "note": "On Puncture status effect: applies 3 Cold stacks to the main target and nearby enemies within 15 m at rank 5. Cold stacks use the normal 10-stack cap and 6 s duration (scaled by status duration mods) and do not combine with modded elements. Only the main target is simulated.",
+      "note": "On Puncture status effect: applies 3 Cold stacks to the main target and nearby enemies within 15 m at rank 5. Cold stacks use the normal 10-stack cap and 6 s duration (scaled by status duration mods) and do not combine with modded elements. Only the main target is simulated. The analytic engine models Puncture procs as batch arrivals of 3 Cold stacks with cap and expiry; the simulation applies the 3 stacks directly.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Cryogenic"
     },
@@ -273,7 +272,7 @@
           "baseDamage": 36
         }
       ],
-      "note": "Consume 18 Overguard per hit to add +36 base damage before mods at rank 5 (200% of consumed Overguard). Assumes the player has enough Overguard available on each hit; the player Overguard pool is not simulated.",
+      "note": "Consume 18 Overguard per hit to add +36 base damage before mods at rank 5 (200% of consumed Overguard). Controlled in the arcane slot with the Overguard available switch (off by default); the player Overguard pool is not simulated.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Dauntless"
     },
@@ -301,7 +300,7 @@
           "statuses": 7
         }
       ],
-      "note": "On Melee Hit: 15% chance to apply 7 random Status Effects while Combo Count is less than 5x (6x or more stops it). Random statuses are the 13 standard physical/elemental types, excluding Tau, Bind, Marrow and Rend (same pool as Secondary Encumber). Combo count is assumed below 6x. Estimated as extra status procs per hit.",
+      "note": "On Melee Hit: 15% chance to apply 7 random Status Effects while Combo Count is less than 5x (6x or more stops it). Random statuses are the 13 standard physical/elemental types, excluding Tau, Bind, Marrow and Rend (same pool as Secondary Encumber). Controlled in the arcane slot with the Combo below 6x switch (off by default). Estimated as extra status procs per hit.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Melee_Scourge"
     },
@@ -317,7 +316,7 @@
           "durationS": 5
         }
       ],
-      "note": "Hotfix 45.0.4 rework: Weak Point hits with 3 pellets: +150% Critical Chance for 5 s. Non-Weak Point hits with 3 pellets: +150% Critical Hit Damage for 5 s. Both are additive with crit mods, affect all outgoing damage and can be active together. Modeled as average uptime from pellets per shot, fire rate and the Weak point hits setting.",
+      "note": "Hotfix 45.0.4 rework: Weak Point hits with 3 pellets: +150% Critical Chance for 5 s. Non-Weak Point hits with 3 pellets: +150% Critical Hit Damage for 5 s. Both are additive with crit mods, affect all outgoing damage and can be active together. The simulation tracks both buffs with real 5 s timers; the analytic engine uses the exact stationary shot uptime from pellets per shot, fire rate and the Weak point hits setting.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Shotgun_Chipflip"
     },

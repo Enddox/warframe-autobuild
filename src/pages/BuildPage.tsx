@@ -3,10 +3,11 @@ import { useLocation } from 'react-router-dom';
 import { ENEMIES_DATA, INCARNON_DATA, WIKI_DATA } from '../data';
 import type { EvolutionPerk } from '../types/warframe';
 import { BuildResultView, type BuildSnapshot } from '../components/build/BuildResultView';
+import { ComboSelect, type ComboOption } from '../components/ComboSelect';
 import { ModSelect } from '../components/ModSelect';
 import { Switch } from '../components/Switch';
 import { WeaponSearch } from '../components/WeaponSearch';
-import { arcaneOptions, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModOptions, GOALS, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
+import { arcaneOptions, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModChoices, forcedModOptions, GOALS, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
 import { buildParams, parseBuildState, setWeapon } from '../lib/build/state';
 import type { BuildResult, BuildState, ExhaustiveHandle, ExhaustiveProgress, Goal, BudgetKey } from '../lib/build/types';
 import { fmt } from '../lib/format';
@@ -84,20 +85,23 @@ function IncarnonPanel({ w, inc, onChange }: { w: Weapon; inc: [number, number, 
     return x.name + (parts.length ? ' · ' + parts.join(', ') : '');
   }
   function select(tier: 0 | 1 | 2, id: string, arr: EvolutionPerk[]) {
+    const opts: ComboOption[] = [
+      { value: '-1', label: '— None —' },
+      ...arr.map((x, i) => ({ value: String(i), label: label(x) })),
+    ];
     return (
-      <label className="levelbox">
+      <div className="levelbox">
         <span>EVO{tier + 2}</span>
-        <select
-          className="select"
+        <ComboSelect
           id={id}
-          aria-label={`EVO${tier + 2} evolution`}
-          value={inc[tier]}
-          onChange={(ev) => { const next = [...inc] as [number, number, number]; next[tier] = parseInt(ev.target.value, 10); onChange(next); }}
-        >
-          <option value={-1}>— None —</option>
-          {arr.map((x, i) => <option key={x.name} value={i}>{label(x)}</option>)}
-        </select>
-      </label>
+          label={`EVO${tier + 2} evolution`}
+          value={String(inc[tier])}
+          options={opts}
+          itemNoun="evolutions"
+          clearable={false}
+          onChange={(v) => { const next = [...inc] as [number, number, number]; next[tier] = parseInt(v, 10); onChange(next); }}
+        />
+      </div>
     );
   }
   return (
@@ -316,6 +320,11 @@ export function BuildPage() {
     setPending(true);
   }
 
+  function updateArcState(patch: Partial<BuildState['arcState']>) {
+    setState((prev) => ({ ...prev, arcState: { ...prev.arcState, ...patch } }));
+    setPending(true);
+  }
+
   function updateRvStat(key: string, value: string) {
     setState((prev) => ({ ...prev, rv: { ...prev.rv, stats: { ...prev.rv.stats, [key]: value } } }));
     setPending(true);
@@ -417,12 +426,18 @@ export function BuildPage() {
           <span className="label" id="wlabel">1 · Weapon</span>
           <WeaponSearch value={state.w?.name || ''} onSelect={(w) => chooseWeapon(w)} onClear={clearWeapon} inputId="weaponSearch" label="Search weapons" placeholder="Search a weapon, e.g. Kuva Nukor" />
           {state.w && state.w.entries.length > 1 ? (
-            <label className="levelbox" style={{ marginTop: 10 }}>
+            <div className="levelbox" style={{ marginTop: 10 }}>
               <span>Attack mode</span>
-              <select id="attackSel" className="select" value={state.idx} onChange={(ev) => chooseAttack(parseInt(ev.target.value, 10))}>
-                {state.w.entries.map((x, i) => <option key={i} value={i}>{x.AttackName || 'Normal Attack'}</option>)}
-              </select>
-            </label>
+              <ComboSelect
+                id="attackSel"
+                label="Attack mode"
+                value={String(state.idx)}
+                options={state.w.entries.map((x, i) => ({ value: String(i), label: x.AttackName || 'Normal Attack' }))}
+                itemNoun="attacks"
+                clearable={false}
+                onChange={(v) => chooseAttack(parseInt(v, 10))}
+              />
+            </div>
           ) : null}
         </div>
 
@@ -439,12 +454,19 @@ export function BuildPage() {
         <div>
           <span className="label" id="elabel">3 · Enemy</span>
           <div className="scenario">
-            <label className="levelbox">
+            <div className="levelbox">
               <span>Faction</span>
-              <select className="select" id="cFaction" value={custom.faction} onChange={(ev) => updateCustom('faction', ev.target.value)}>
-                {Object.keys(ENEMIES_DATA.factions).map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </label>
+              <ComboSelect
+                id="cFaction"
+                label="Faction"
+                value={custom.faction}
+                options={Object.keys(ENEMIES_DATA.factions).map((f) => ({ value: f, label: f }))}
+                itemNoun="factions"
+                clearable={false}
+                className="combo-faction"
+                onChange={(v) => updateCustom('faction', v)}
+              />
+            </div>
             <NumberField label="Base health" value={custom.health} min={1} max={1e9} onChange={(v) => updateCustom('health', v)} />
             <NumberField label="Base shield" value={custom.shield} min={0} max={1e9} onChange={(v) => updateCustom('shield', v)} />
             <NumberField label="Base armor" value={custom.armor} min={0} max={1e9} onChange={(v) => updateCustom('armor', v)} />
@@ -475,23 +497,35 @@ export function BuildPage() {
             </div>
             <Switch id="reloadSwitch" checked={state.reload} onChange={(v) => update({ reload: v })}>Include reload time</Switch>
             <Switch id="condSwitch" checked={state.cond} onChange={(v) => update({ cond: v })}>Count conditional mods</Switch>
-            <label className="levelbox">
+            <div className="levelbox">
               <span>Weak point hits</span>
-              <select className="select" id="weakSel" value={state.weak} onChange={(ev) => update({ weak: parseInt(ev.target.value, 10) })}>
-                <option value={0}>0% (body shots)</option><option value={25}>25%</option><option value={50}>50%</option><option value={100}>100% (headshots)</option>
-              </select>
-            </label>
+              <ComboSelect
+                id="weakSel"
+                label="Weak point hits"
+                value={String(state.weak)}
+                options={[{ value: '0', label: '0% (body shots)' }, { value: '25', label: '25%' }, { value: '50', label: '50%' }, { value: '100', label: '100% (headshots)' }]}
+                itemNoun="values"
+                clearable={false}
+                onChange={(v) => update({ weak: parseInt(v, 10) })}
+              />
+            </div>
           </div>
-          <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>“Conditional mods” (Galvanized, on-kill, while-aiming, Leaded Gas) are counted as always active at full stacks; turn this off to leave them out. Vesper 77’s aiming bonus also follows this switch. Weak point hits matter for mods like Pistol Acuity and Vesper 77’s Leaded Gas, which needs more than 0%.</p>
+          <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>“Conditional mods” (Galvanized, on-kill, while-aiming, Leaded Gas) are counted as always active at full stacks; turn this off to leave them out. Vesper 77’s aiming bonus also follows this switch. Arcane conditions are separate switches inside the arcane slot. Weak point hits matter for mods like Pistol Acuity and Vesper 77’s Leaded Gas, which needs more than 0%.</p>
           <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>The simulated fight runs for this long. When the enemy dies it respawns at once with fresh stacks, and we count kills.</p>
           <div className="scenario" style={{ marginTop: 14 }}>
             <Switch id="exhSwitch" checked={state.exh} onChange={(v) => update({ exh: v })}>Exhaustive search</Switch>
-            <label className="levelbox" hidden={!state.exh}>
+            <div className="levelbox" hidden={!state.exh}>
               <span>Exhaustive search budget</span>
-              <select className="select" id="exhBudget" value={state.budget} onChange={(ev) => update({ budget: ev.target.value as BudgetKey })}>
-                {(Object.keys(BUDGETS) as BudgetKey[]).map((b) => <option key={b} value={b}>{BUDGET_TEXT[b]}</option>)}
-              </select>
-            </label>
+              <ComboSelect
+                id="exhBudget"
+                label="Exhaustive search budget"
+                value={state.budget}
+                options={(Object.keys(BUDGETS) as BudgetKey[]).map((b) => ({ value: b, label: BUDGET_TEXT[b] }))}
+                itemNoun="budgets"
+                clearable={false}
+                onChange={(v) => update({ budget: v as BudgetKey })}
+              />
+            </div>
           </div>
           <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>Off: a fast search that tries every set of elemental mods and slot order. On: tests mod combinations one by one. Rifles, shotguns and melee finish instantly; secondaries have too many mods to test them all quickly, so a budget picks how many to try.</p>
         </div>
@@ -513,22 +547,34 @@ export function BuildPage() {
               </div>
             ))}
             <div className="scenario" style={{ marginTop: 12 }}>
-              <label className="levelbox">
+              <div className="levelbox">
                 <span>Element</span>
-                <select className="select" id="rvEl" value={state.rv.el} onChange={(ev) => updateRv({ el: ev.target.value })}>
-                  <option value="">None</option><option>Heat</option><option>Cold</option><option>Electricity</option><option>Toxin</option>
-                </select>
-              </label>
+                <ComboSelect
+                  id="rvEl"
+                  label="Riven element"
+                  value={state.rv.el}
+                  options={[{ value: '', label: 'None' }, { value: 'Heat', label: 'Heat' }, { value: 'Cold', label: 'Cold' }, { value: 'Electricity', label: 'Electricity' }, { value: 'Toxin', label: 'Toxin' }]}
+                  itemNoun="elements"
+                  clearable={false}
+                  onChange={(v) => updateRv({ el: v })}
+                />
+              </div>
               <label className="levelbox">
                 <span>Element %</span>
                 <input className="input rvin" type="number" step="any" placeholder="0" value={state.rv.stats.elv ?? ''} onChange={(ev) => updateRvStat('elv', ev.target.value)} />
               </label>
-              <label className="levelbox">
+              <div className="levelbox">
                 <span>Damage vs faction</span>
-                <select className="select" id="rvFac" value={state.rv.fac} onChange={(ev) => updateRv({ fac: ev.target.value })}>
-                  <option value="">None</option><option>Grineer</option><option>Corpus</option><option>Infested</option>
-                </select>
-              </label>
+                <ComboSelect
+                  id="rvFac"
+                  label="Riven faction"
+                  value={state.rv.fac}
+                  options={[{ value: '', label: 'None' }, { value: 'Grineer', label: 'Grineer' }, { value: 'Corpus', label: 'Corpus' }, { value: 'Infested', label: 'Infested' }]}
+                  itemNoun="factions"
+                  clearable={false}
+                  onChange={(v) => updateRv({ fac: v })}
+                />
+              </div>
               <label className="levelbox">
                 <span>Faction %</span>
                 <input className="input rvin" type="number" step="any" placeholder="0" value={state.rv.stats.facv ?? ''} onChange={(ev) => updateRvStat('facv', ev.target.value)} />
@@ -550,7 +596,9 @@ export function BuildPage() {
             <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
               {Array.from({ length: maxForced }, (_, i) => {
                 const current = state.forcedMods[i] || '';
-                const opts = forcedOpts.filter((name) => name === current || !forcedPicked.has(name));
+                const opts: ComboOption[] = state.w
+                  ? forcedModChoices(state.w).filter((c) => c.name === current || !forcedPicked.has(c.name)).map((c) => ({ value: c.name, label: c.name, disabled: c.disabled, reason: c.reason }))
+                  : [];
                 return (
                   <div key={i} className="levelbox mod-pick">
                     <span>Forced mod #{i + 1}</span>
@@ -615,6 +663,7 @@ export function BuildPage() {
             snapshot={snapshot}
             liveState={state}
             onArcChange={(v) => update({ arc: v })}
+            onArcStateChange={updateArcState}
             onAutoArcChange={(v) => update({ autoArc: v })}
             onElemChange={(v) => update({ elemBonus: v })}
             onAutoElemChange={(v) => update({ autoElem: v })}

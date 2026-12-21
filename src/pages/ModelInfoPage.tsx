@@ -52,9 +52,10 @@ function WLink({ href, children }: { href?: string; children: ReactNode }) {
   return <a className="wiki-link" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
 }
 
-function TagLink({ name, href, title }: { name: string; href?: string; title?: string }) {
-  if (!href) return <span className="info-tag" title={title}>{name}</span>;
-  return <a className="info-tag info-tag-link" href={href} target="_blank" rel="noopener noreferrer" title={title || `${name} on WARFRAME Wiki`}>{name} ↗</a>;
+function TagLink({ name, href, title, disabled }: { name: string; href?: string; title?: string; disabled?: boolean }) {
+  const cls = 'info-tag' + (href ? ' info-tag-link' : '') + (disabled ? ' info-tag-disabled' : '');
+  if (!href) return <span className={cls} title={title}>{name}</span>;
+  return <a className={cls} href={href} target="_blank" rel="noopener noreferrer" title={title || `${name} on WARFRAME Wiki`}>{name} ↗</a>;
 }
 
 export function ModelInfoPage() {
@@ -105,10 +106,10 @@ export function ModelInfoPage() {
 
         <section className="panel info-panel">
           <h3>Arcanes left out</h3>
-          <p>These show up in the arcane selector so you know they exist, but they do not change the numbers yet.</p>
+          <p>These show up in the arcane dropdown in red as disabled, with the reason on hover, and they do not change the numbers yet.</p>
           <ul className="info-list">
             {missingArcanes.map((a) => (
-              <li key={a.name}><strong><WLink href={a.wiki}>{a.name}</WLink>:</strong> {reasonAfter(a.note || '')}</li>
+              <li key={a.name} className="info-disabled-item" title={a.note || 'Not modeled'}><strong><WLink href={a.wiki}>{a.name}</WLink>:</strong> {reasonAfter(a.note || '')}</li>
             ))}
           </ul>
         </section>
@@ -120,7 +121,7 @@ export function ModelInfoPage() {
             <div key={g.fam} className="info-group">
               <h4 className="info-subhead">{FAMILY_NAMES[g.fam]} <span className="muted">({g.mods.length})</span></h4>
               <div className="info-tags">
-                {g.mods.map((m) => <TagLink key={m.name} name={m.name} href={m.wiki} title={m.note || 'Not modeled'} />)}
+                {g.mods.map((m) => <TagLink key={m.name} name={m.name} href={m.wiki} title={`Disabled: not modeled. ${m.note || ''}`.trim()} disabled />)}
               </div>
             </div>
           ))}
@@ -148,7 +149,7 @@ export function ModelInfoPage() {
             <li><strong>Unique weapon traits and passives.</strong> The simulator uses the attack stats: damage, crit, status, multishot, fire rate, magazine, reload and so on. Most special effects on a weapon are not part of the calculation, such as <WLink href={weaponWiki('Dabormu')}>Dabormu</WLink>’s slide orbs applying Tau status, <WLink href={weaponWiki('Vitrica Prime')}>Vitrica Prime</WLink>’s glassing and shattering, <WLink href={weaponWiki('Rauta Prime')}>Rauta Prime</WLink>’s combo gain, <WLink href={weaponWiki('Vondar')}>Vondar</WLink>’s charge and homing shots, <WLink href={weaponWiki('Corecracker')}>Corecracker</WLink>’s kill blasts and <WLink href={weaponWiki('Venato Prime')}>Venato Prime</WLink>’s extra Tau status. The one passive modeled today is <WLink href={weaponWiki('Vesper 77')}>Vesper 77</WLink>’s laser sight, listed above.</li>
             <li><strong>Incarnon Genesis beyond <WLink href={weaponWiki('Strun Wraith')}>Strun Wraith</WLink>.</strong> Only <WLink href={weaponWiki('Strun Wraith')}>Strun Wraith</WLink> has its EVO2–EVO4 choices modeled. {incarnonCount > 1 ? `The other ${incarnonCount - 1} Incarnon weapons stay` : 'Other Incarnon weapons stay'} at their normal attack stats; Incarnon forms, charge rules, transformations and area damage are not included. See <WLink href={WIKI_DATA.sources['Incarnon Genesis']}>Incarnon Genesis</WLink> on the wiki.</li>
             <li><strong>Exalted weapons.</strong> Weapons like <WLink href={weaponWiki('Corecracker')}>Corecracker</WLink> appear with their attack stats, but ability scaling, Warframe mods and the arcane restrictions of Exalted weapons are not handled. Some arcanes cannot go on an Exalted weapon in the game.</li>
-            <li><strong>Melee combo, heavy attacks and stances.</strong> Damage and status per hit are modeled. Combo count, heavy attack multipliers, Tennokai and stance effects are not. <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink> assumes your combo is below 6×.</li>
+            <li><strong>Melee combo, heavy attacks and stances.</strong> Damage and status per hit are modeled. Combo count, heavy attack multipliers, Tennokai and stance effects are not. <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink> has its own “Combo below 6×” switch in the arcane slot (off by default) instead of assuming your combo is always below 6×.</li>
             <li><strong>Rivens.</strong> The <WLink href={WIKI_DATA.sources['Riven Mods']}>Riven</WLink> box is a custom mod where you type the numbers the game shows. It takes one element at most and cannot include Tau, because the game does not allow Tau on Rivens. The box does not roll or price Rivens, and IPS numbers copied from the game already include the Update 45 ×1.5 boost.</li>
             <li><strong>Everything outside weapons.</strong> Warframe mods, abilities and buffs, companions and beast claws, Archwings, Archguns, Archmelee, Operator and Warframe arcanes, and mission rewards are outside this tool.</li>
           </ul>
@@ -158,11 +159,13 @@ export function ModelInfoPage() {
           <h3>Where the estimate is rough</h3>
           <ul className="info-list">
             <li><strong>One enemy at a time.</strong> Area damage, extra targets, enemy abilities, shield gate, shield regeneration, punch-through and ammo pickups are ignored. <WLink href={WIKI_DATA.sources['Bind Damage']}>Bind</WLink>’s pull, <WLink href={WIKI_DATA.sources['Marrow Damage']}>Marrow</WLink>’s damage redirection and <WLink href={WIKI_DATA.sources['Rend Damage']}>Rend</WLink>’s extra orbs count as status types and show their damage, but their special effects do not change the time to kill here.</li>
-            <li><strong>Conditional effects.</strong> Conditional mods are counted as active at full stacks unless you turn off “Count conditional mods”. <WLink href={weaponWiki('Vesper 77')}>Vesper 77</WLink>’s aiming bonus follows the same switch. “Weak point hits” is a slider you set, not something the calculator predicts per shot. <WLink href={modWiki('Leaded Gas')}>Leaded Gas</WLink> is counted at full uptime whenever Weak point hits is above 0% and conditional mods are on; its 6-second refresh timer is not tracked.</li>
+            <li><strong>Conditional effects.</strong> Conditional mods are counted as active at full stacks unless you turn off “Count conditional mods”. <WLink href={weaponWiki('Vesper 77')}>Vesper 77</WLink>’s aiming bonus follows the same switch. “Weak point hits” is a dropdown you set, not something the calculator predicts per shot. <WLink href={modWiki('Leaded Gas')}>Leaded Gas</WLink> is counted at full uptime whenever Weak point hits is above 0% and conditional mods are on; its 6-second refresh timer is not tracked. Conditional weapon arcanes are separate controls inside the arcane slot and start off/0: Overshields active (Cascadia Overcharge), Roll buff active (Cascadia Accuracy), Sliding / aim gliding (Akimbo Slip Shot), Active Warframe buffs (Secondary Kinship), Overguard available (Secondary Dauntless) and Combo below 6× (Melee Scourge).</li>
             <li><strong>No mod capacity or polarities.</strong> The tool assumes every max-rank mod fits. It ignores mod capacity, polarities, Forma and whether you own an Arcane Adapter or Exilus Adapter. The Exilus slot is informational only: the wiki lists only utility mods there, so it does not change the time to kill.</li>
             <li><strong>Tau status.</strong> The optimiser uses an expected Tau stack curve; the fight chart tracks the real 8-second stacks shot by shot. Forced procs are not multiplied by Tau’s status chance vulnerability. When Tau combines into Bind, Marrow or Rend, it stops being separate Tau damage and cannot also apply Tau status. See <WLink href={WIKI_DATA.sources['Tau Damage']}>Tau Damage</WLink> on the wiki.</li>
-            <li><strong><WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink> and <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink>.</strong> Chipflip is modeled as average uptime for its +150% crit chance and +150% crit damage buffs, based on pellets per shot, fire rate and your Weak point hits setting. Scourge adds expected random status procs from its 15% chance on hit; the exact 5-second buff clock and combo count are not simulated.</li>
-            <li><strong><WLink href={arcaneWiki('Secondary Enervate')}>Secondary Enervate</WLink>.</strong> Its average crit chance comes from a cycle model and is close to the wiki formula, but the 30 activations per second limit and some multi-hit cases are simplified.</li>
+            <li><strong><WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink> and <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink>.</strong> Chipflip tracks its two +150% crit chance / crit damage buffs with real 5-second timers in the shot-by-shot simulation; the analytic model uses their exact stationary shot uptime from pellets per shot, fire rate and Weak point hits. Scourge adds expected random status procs from its 15% chance on hit while its “Combo below 6×” switch is on; combo generation itself is not simulated.</li>
+            <li><strong><WLink href={arcaneWiki('Secondary Enervate')}>Secondary Enervate</WLink>.</strong> Its average crit chance comes from a cycle model and is close to the wiki AFCC formula (within about 0.8 percentage points). The simulation groups multishot pellets from one shot/tick as one hit, shares the pre-shot stacks across those pellets and caps activations at 30/s; the exact wiki AFCC piecewise formula may differ slightly from the cycle model.</li>
+            <li><strong><WLink href={arcaneWiki('Secondary Shiver')}>Secondary Shiver</WLink>.</strong> Additive with damage mods on most weapons and multiplicative on the wiki-listed exceptions (Cyanex, Catchmoon, Epitaph/Epitaph Prime, Seer/Kuva Seer, Sepulcrum, Tenet Spirex). Reduced effectiveness on Ballistica series charge attacks and Incarnon-modified secondaries is not modeled because the wiki gives no exact value; radial damage is ignored.</li>
+            <li><strong><WLink href={arcaneWiki('Secondary Cryogenic')}>Secondary Cryogenic</WLink>, <WLink href={arcaneWiki('Secondary Encumber')}>Secondary Encumber</WLink> and other Secondary arcanes.</strong> Cryogenic uses compound-Poisson batch arrivals (3 Cold stacks per Puncture, 10 cap, 6 s expiry) in the analytic engine and applies the 3 stacks directly in simulation. Encumber uses the exact per-shot chance for floor/frac status chance and fractional multishot; forced procs count in simulation but not in the analytic rate. Secondary Dexterity, Secondary Irradiate and Secondary Targe remain utility-only and do not change single-target time to kill.</li>
             <li><strong><WLink href={setWiki('Kinbound')}>Kinbound set</WLink>.</strong> With both <WLink href={modWiki('Kinbound Hornet Strike')}>Kinbound Hornet Strike</WLink> and <WLink href={modWiki('Kinbound Gunslinger')}>Kinbound Gunslinger</WLink> equipped, each one carries a ×1.70 bonus against Sentients. The calculator adds the two faction bonuses together (×2.40). We have not confirmed whether the game adds or multiplies them.</li>
             <li><strong>New Tau enemy scaling.</strong> <WLink href={ENEMIES_DATA.factions['Fornax Drowners']?.wiki}>Fornax Drowners</WLink> and <WLink href={ENEMIES_DATA.factions['Sump Dazannah']?.wiki}>Sump Dazannah</WLink> use placeholder level-scaling curves. Their damage weaknesses and resistances are from the wiki.</li>
             <li><strong>Wiki values.</strong> A mod marked “≈” in the library has not been re-checked against the wiki recently. Enemy base stats come from the wiki, and the formulas are an estimate, not a frame-perfect simulation.</li>

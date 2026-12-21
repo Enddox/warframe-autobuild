@@ -21,6 +21,15 @@ export interface EnemyConfig {
   base: number;
 }
 
+export interface ArcaneState {
+  overcharge: boolean;
+  accuracy: boolean;
+  akimbo: boolean;
+  dauntless: boolean;
+  scourge: boolean;
+  kinshipBuffs: number;
+}
+
 export interface BuildState {
   w: Weapon | null;
   idx: number;
@@ -34,6 +43,7 @@ export interface BuildState {
   seed: number;
   exilus: string;
   arc: string;
+  arcState: ArcaneState;
   weak: number;
   cond: boolean;
   exh: boolean;

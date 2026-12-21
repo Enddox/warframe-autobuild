@@ -221,7 +221,7 @@ Glory. Quedan fuera salvo que algún día se agregue un constructor de Warframes
 `Secondary`; `currentArcane()` en `model.ts` despachaba por `kind` y cualquier `kind`
 desconocido caía en la rama `killStacks`. **Corregido:** `arcanes.json` tiene ahora 11
 arcanos (6 previos + 5 de U45). Se añadieron los slots `Shotgun`/`Primary`/`Melee`,
-los kinds `chipflip` (Shotgun Chipflip, modelado como uptime medio) y `randomStatus`
+los kinds `chipflip` (Shotgun Chipflip, con temporizadores reales de 5 s en simulación y uptime estacionario exacto en analítico) y `randomStatus`
 (Melee Scourge, modelado como procs extra esperados) y `unmodeled` para Secondary
 Dauntless, Primary Darkshot y Secondary Targe (`modeled: false`, se muestran en el
 selector con su nota).
@@ -331,7 +331,7 @@ Implementado en la misma app y el mismo motor (sin modos separados):
 Pendiente o aproximado:
 
 - **No modelados:** Secondary Dauntless (necesita pool de Overguard del jugador), Primary Darkshot (invisibilidad + Overguard enemigo), Secondary Targe (defensivo), Exploitation/Death Sender/Final Mercy (estado Mercy-open), Point Attraction (Void Bullet Attractor).
-- **Aproximaciones:** Shotgun Chipflip usa uptime medio (sin línea temporal de buffs); Melee Scourge asume combo <6x y distribución uniforme con reemplazo; el analítico de Tau usa una curva esperada de stacks.
+- **Aproximaciones:** Shotgun Chipflip simula temporizadores reales de 5 s y el analítico usa uptime estacionario exacto; Melee Scourge tiene interruptor Combo below 6× (off por defecto) y distribución uniforme con reemplazo; el analítico de Tau usa una curva esperada de stacks.
 - **Por confirmar:** curvas de escalado de Fornax Drowners/Sump Dazannah; si los dos bonus Sentient de Kinbound se suman (el motor da ×2.40) o se multiplican; el CSV/generador de armas tendrá que añadir Tau si se regenera el dataset.
 
 ## 9. Fuentes consultadas
