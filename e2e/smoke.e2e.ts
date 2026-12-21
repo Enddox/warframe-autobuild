@@ -253,9 +253,9 @@ test('conditional arcanes start on and numeric conditions start at max', async (
   await expect(page).toHaveURL(/accuracy=0/);
 
   await pickCombo(page, 'arcSel', 'Secondary Kinship');
-  await expect(page.locator('#arcKinshipBuffs')).toHaveValue('0');
-  await expect(page.locator('.arcane-slot .fx')).toContainText('0 active buffs');
-  await expect(page.locator('.arcane-slot .fx')).toContainText('0.00%');
+  await expect(page.locator('#arcKinshipBuffs')).toHaveValue('3');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('3 active buffs');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('60.12%');
   await page.locator('#arcKinshipBuffs').fill('5');
   await expect(page.locator('#arcKinshipBuffs')).toHaveValue('5');
   await expect(page).toHaveURL(/buffs=5/);
@@ -452,8 +452,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Secondary Kinship buffs off for Auto arcanes');
-  await expect(page.locator('.changelog-list')).toContainText('2112260545');
+  await expect(page.locator('.changelog-list')).toContainText('Secondary Kinship starts at 3 buffs for everyone');
+  await expect(page.locator('.changelog-list')).toContainText('2112260600');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

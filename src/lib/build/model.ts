@@ -41,15 +41,16 @@ const DUAL_SECONDARY = new Set([
 ]);
 
 export const ARC_KINSHIP_MAX_BUFFS = 99;
+export const ARC_KINSHIP_DEFAULT_BUFFS = 3;
 
 export const DEFAULT_ARC_STATE: ArcaneState = {
-  overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: 0,
+  overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: ARC_KINSHIP_DEFAULT_BUFFS,
 };
 
-/* Auto arcanes searches Secondary Kinship with 0 Warframe buffs because squad/ability buffs are too conditional.
+/* Auto arcanes searches Secondary Kinship with the wiki's 3-buff example, without using a custom manual count.
  * Selecting Kinship manually still uses the Active Warframe buffs value from the arcane slot (0-99). */
 export function autoArcConditionState(arcState: ArcaneState): ArcaneState {
-  return { ...arcState, kinshipBuffs: 0 };
+  return { ...arcState, kinshipBuffs: ARC_KINSHIP_DEFAULT_BUFFS };
 }
 
 /* Secondary Shiver is additive with base damage mods on most weapons, but multiplicative on these wiki-listed weapons. */
@@ -163,7 +164,7 @@ export function arcaneInfo(w: Weapon, arcName: string, arcState: ArcaneState = D
   if (c.kind === 'flareStacks') return 'Each Heat proc adds 1 stack of secondary damage for ' + c.dur + ' s, up to ' + c.max + ' stacks (' + Math.round(c.per * 100) + '% per stack, max ' + Math.round(c.per * c.max * 100) + '% base damage), at most one stack per shot. All stacks share one timer; if ' + c.dur + ' s pass without a Heat proc they are lost at once. Expected stacks use the capped Poisson shared-timer formula with the per-shot Heat trigger chance.';
   if (c.kind === 'conditionalCrit') return '+' + Math.round(c.baseBonus * 100) + '% critical chance while Overshields are active (rank 5). Additive with critical chance mods: base crit x (1 + crit mods + ' + c.baseBonus.toFixed(1) + '). Counted only when Overshields active is on in the arcane slot (currently ' + (c.active ? 'on' : 'off') + ').';
   if (c.kind === 'weakCrit') return '+' + Math.round(c.baseBonus * 100) + '% critical chance on Weak Point hits for ' + c.dur + ' s after rolling (rank 5). Additive with mods like Pistol Gambit and Pistol Acuity; only Weak Point hits are affected. Counted only when Roll buff active is on in the arcane slot (currently ' + (c.active ? 'on' : 'off') + ').';
-  if (c.kind === 'buffCrit') return '+' + (c.perBuff * 100).toFixed(2) + '% critical chance per active Warframe buff applied to allies (rank 5), additive with critical chance mods. Counted with ' + c.buffs + ' active buff' + (c.buffs === 1 ? '' : 's') + ' (+' + (c.bonus * 100).toFixed(2) + '%); set the number of Active Warframe buffs in the arcane slot. Starts at 0 (very conditional) and Auto arcanes evaluates Secondary Kinship with 0 buffs; select it manually to use your count.';
+  if (c.kind === 'buffCrit') return '+' + (c.perBuff * 100).toFixed(2) + '% critical chance per active Warframe buff applied to allies (rank 5), additive with critical chance mods. Counted with ' + c.buffs + ' active buff' + (c.buffs === 1 ? '' : 's') + ' (+' + (c.bonus * 100).toFixed(2) + '%); set the number of Active Warframe buffs in the arcane slot. Starts at 3 buffs (the wiki example); Auto arcanes evaluates Secondary Kinship with 3 buffs, while selecting it manually lets you use any count up to 99.';
   if (c.kind === 'outburst') return '+' + Math.round((c.bonusCd / c.combo) * 100) + '% Critical Chance and +' + Math.round((c.bonusCd / c.combo) * 100) + '% Critical Damage per combo consumed when swapping to this secondary, for ' + c.dur + ' s at rank 5. Assumes ' + c.combo + 'x combo consumed (+' + Math.round(c.bonus * 100) + '% each); additive with mods like Pistol Gambit and Target Cracker.';
   if (c.kind === 'ammoEfficiency') return '+' + Math.round(c.baseAmmoEff * 100) + '% Ammo Efficiency while sliding or aim gliding with Dual Pistols, Dual Shotguns or (Prisma) Dual Decurions. Reduces ammo cost per shot: Base x (1 - ' + c.baseAmmoEff + '). Hard capped at +75%. Not available on Exalted Weapons. Counted only when Sliding / aim gliding is on in the arcane slot (currently ' + (c.active ? 'on' : 'off') + ').';
   if (c.kind === 'punctureCold') return 'Each Puncture status applies ' + c.stacks + ' Cold stacks to the target and nearby enemies within ' + c.radius + ' m (rank 5). Cold stacks use the normal 10-stack cap and 6 s duration (scaled by status duration mods) and do not combine with modded elements. Only the main target is simulated. The analytic model uses a compound-Poisson batch arrival (1 Cold per Cold proc, 3 Cold per Puncture proc) with the 10-stack cap and individual expiry; the simulation applies the 3 stacks directly.';

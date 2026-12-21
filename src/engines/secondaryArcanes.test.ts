@@ -48,7 +48,9 @@ describe('all secondary weapon arcanes are stored and verified', () => {
     expect(currentArcane(lex, 'Cascadia Overcharge', ast({ overcharge: false }))).toMatchObject({ kind: 'conditionalCrit', bonus: 0, active: false });
     expect(currentArcane(lex, 'Cascadia Accuracy')).toMatchObject({ kind: 'weakCrit', bonus: 3, active: true });
     expect(currentArcane(lex, 'Cascadia Accuracy', ast({ accuracy: false }))).toMatchObject({ kind: 'weakCrit', bonus: 0, active: false });
-    expect(currentArcane(lex, 'Secondary Kinship')).toMatchObject({ kind: 'buffCrit', buffs: 0, bonus: 0 });
+    expect(currentArcane(lex, 'Secondary Kinship')).toMatchObject({ kind: 'buffCrit', buffs: 3 });
+    expect(currentArcane(lex, 'Secondary Kinship').bonus).toBeCloseTo(0.2004 * 3, 10);
+    expect(currentArcane(lex, 'Secondary Kinship', ast({ kinshipBuffs: 0 }))).toMatchObject({ kind: 'buffCrit', buffs: 0, bonus: 0 });
     expect(currentArcane(lex, 'Secondary Kinship', ast({ kinshipBuffs: 5 }))).toMatchObject({ kind: 'buffCrit', buffs: 5 });
     expect(currentArcane(lex, 'Secondary Kinship', ast({ kinshipBuffs: 99 }))).toMatchObject({ kind: 'buffCrit', buffs: 99 });
     expect(currentArcane(lex, 'Secondary Dauntless')).toMatchObject({ kind: 'baseDamage', flatBase: 36, active: true });
@@ -74,8 +76,10 @@ describe('all secondary weapon arcanes are stored and verified', () => {
     expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('20.04%');
     expect(arcaneInfo(lex, 'Secondary Kinship', ast({ kinshipBuffs: 5 }))).toContain('5 active buffs');
     expect(arcaneInfo(lex, 'Secondary Kinship', ast({ kinshipBuffs: 5 }))).toContain((0.2004 * 5 * 100).toFixed(2) + '%');
-    expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('0 active buffs');
-    expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('0.00%');
+    expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('3 active buffs');
+    expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('60.12%');
+    expect(arcaneInfo(lex, 'Secondary Kinship', ast({ kinshipBuffs: 0 }))).toContain('0 active buffs');
+    expect(arcaneInfo(lex, 'Secondary Kinship', ast({ kinshipBuffs: 0 }))).toContain('0.00%');
     expect(arcaneInfo(lex, 'Secondary Kinship', ast({ kinshipBuffs: 99 }))).toContain('99 active buffs');
     expect(arcaneInfo(lex, 'Cascadia Overcharge')).toContain('currently on');
     expect(arcaneInfo(lex, 'Cascadia Overcharge', ast({ overcharge: false }))).toContain('currently off');
@@ -84,8 +88,8 @@ describe('all secondary weapon arcanes are stored and verified', () => {
 });
 
 describe('arcane condition state defaults and URL persistence', () => {
-  it('starts conditional arcanes on, while the very conditional Kinship buff count starts off at 0', () => {
-    expect(DEFAULT_ARC_STATE).toEqual({ overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: 0 });
+  it('starts conditional arcanes on and Kinship at the 3-buff wiki example', () => {
+    expect(DEFAULT_ARC_STATE).toEqual({ overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: 3 });
     const st = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary'));
     expect(st.arcState).toEqual(DEFAULT_ARC_STATE);
     // Old "=1" URLs remain active, while "=0" disables the condition.
@@ -93,6 +97,8 @@ describe('arcane condition state defaults and URL persistence', () => {
     expect(off.arcState).toEqual({ overcharge: false, accuracy: false, akimbo: false, dauntless: false, scourge: false, kinshipBuffs: 5 });
     const on = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary&overcharge=1&buffs=99'));
     expect(on.arcState).toEqual({ ...DEFAULT_ARC_STATE, kinshipBuffs: 99 });
+    const zero = parseBuildState(new URLSearchParams('weapon=Lex%20Prime&slot=Secondary&buffs=0'));
+    expect(zero.arcState).toEqual({ ...DEFAULT_ARC_STATE, kinshipBuffs: 0 });
     // Defaults omit URL params; only explicit deviations are serialized.
     expect(buildParams(st).has('overcharge')).toBe(false);
     expect(buildParams(st).has('buffs')).toBe(false);
@@ -101,19 +107,22 @@ describe('arcane condition state defaults and URL persistence', () => {
     expect(parseBuildState(buildParams(off)).arcState).toEqual(off.arcState);
     expect(buildParams(on).get('buffs')).toBe('99');
     expect(parseBuildState(buildParams(on)).arcState.kinshipBuffs).toBe(99);
+    expect(buildParams(zero).get('buffs')).toBe('0');
+    expect(parseBuildState(buildParams(zero)).arcState.kinshipBuffs).toBe(0);
   });
 
-  it('Auto arcanes ignores Kinship Warframe buffs, but manual Kinship still uses them', () => {
+  it('Auto arcanes evaluates Kinship at 3 buffs, while manual Kinship uses the chosen count', () => {
     const lex = byKey.get('Secondary|Lex Prime')!;
     const manual = ast({ overcharge: true, accuracy: true, akimbo: true, dauntless: true, scourge: true, kinshipBuffs: 99 });
     // Manually selecting Kinship keeps the user's count.
     expect(currentArcane(lex, 'Secondary Kinship', manual)).toMatchObject({ kind: 'buffCrit', buffs: 99 });
     expect(currentArcane(lex, 'Secondary Kinship', manual).bonus).toBeCloseTo(0.2004 * 99, 10);
-    // Auto arcanes searches Kinship with its buffs disabled (0), without changing the other conditions.
+    // Auto arcanes searches Kinship with the 3-buff wiki example, without changing the other conditions.
     const auto = autoArcConditionState(manual);
-    expect(auto).toEqual({ ...manual, kinshipBuffs: 0 });
-    expect(currentArcane(lex, 'Secondary Kinship', auto)).toMatchObject({ kind: 'buffCrit', buffs: 0, bonus: 0 });
-    expect(autoArcConditionState({ ...DEFAULT_ARC_STATE, overcharge: false, accuracy: false, kinshipBuffs: 12 })).toEqual({ ...DEFAULT_ARC_STATE, overcharge: false, accuracy: false, kinshipBuffs: 0 });
+    expect(auto).toEqual({ ...manual, kinshipBuffs: 3 });
+    expect(currentArcane(lex, 'Secondary Kinship', auto)).toMatchObject({ kind: 'buffCrit', buffs: 3 });
+    expect(currentArcane(lex, 'Secondary Kinship', auto).bonus).toBeCloseTo(0.2004 * 3, 10);
+    expect(autoArcConditionState({ ...DEFAULT_ARC_STATE, overcharge: false, accuracy: false, kinshipBuffs: 12 })).toEqual({ ...DEFAULT_ARC_STATE, overcharge: false, accuracy: false, kinshipBuffs: 3 });
   });
 });
 

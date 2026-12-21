@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260545';
+export const APP_VERSION = '2112260600';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260600',
+    date: '21 Dec 2026 · 06:00',
+    title: 'Secondary Kinship starts at 3 buffs for everyone',
+    summary: 'Changed course: Secondary Kinship now starts with the wiki example of 3 Active Warframe buffs, and Auto arcanes evaluates it with 3 buffs too.',
+    changes: [
+      'Secondary Kinship’s Active Warframe buffs field now starts at 3, the example shown on the wiki (+60.12% critical chance). You can still raise or lower it manually between 0 and 99.',
+      'Auto arcanes evaluates Secondary Kinship with 3 buffs, matching the default; the other conditional arcane switches still start enabled.',
+      'The URL stores only deviations from the defaults: buffs=N when different from 3, and overcharge=0 / accuracy=0 / akimbo=0 / dauntless=0 / scourge=0 when switched off.',
+    ],
+  },
   {
     version: '2112260545',
     date: '21 Dec 2026 · 05:45',
