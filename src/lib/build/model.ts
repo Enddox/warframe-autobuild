@@ -433,7 +433,7 @@ export function context(w: Weapon, idx: number, state: BuildState): BuildContext
   const fixedNames = new Set(fixed.map((x) => x.name));
   const lib = eligible.filter((x) => !fixedNames.has(x.name));
   const passive = state.cond ? WEAPON_PASSIVES[w.name] || null : null;
-  const opts: BuildOpts = { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w, state.arc, state.arcState), passive };
+  const opts: BuildOpts = { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w, state.arc, state.arcState), passive, cond: state.cond };
   return { w, e, m, base, fam, modelled, lib, fixed, opts, enemy: currentEnemy(state), goal: state.goal, T: state.T || 60 };
 }
 
@@ -578,12 +578,13 @@ export function cacheKey(state: BuildState) {
     state.forcedMods.join(','), [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
 }
 
-export function fxText(m: Mod, melee = false, kinboundActive = false) {
+export function fxText(m: Mod, melee = false, kinboundActive = false, sacrificialActive = false) {
   const p: string[] = [];
   const add = (v: unknown, label: string) => { if (v) p.push((Number(v) > 0 ? '+' : '−') + Math.abs(Math.round(Number(v) * 100)) + '% ' + label); };
   const kin2 = kinboundActive && m.set === 'Kinbound';
-  const scale = kin2 ? 1.25 : 1;
-  const fdmg = kin2 && m.faction === 'Sentient' ? 0.70 : m.fdmg;
+  const sac2 = sacrificialActive && m.set === 'Sacrificial';
+  const scale = kin2 || sac2 ? 1.25 : 1;
+  const fdmg = kin2 && m.faction === 'Sentient' ? 0.70 : sac2 && m.faction === 'Sentient' ? 0.4125 : m.fdmg;
   add(m.dmg ? Number(m.dmg) * scale : 0, 'damage');
   if (m.elem) {
     const el = m.element ? String(m.element) : 'Elemental';
@@ -592,7 +593,7 @@ export function fxText(m: Mod, melee = false, kinboundActive = false) {
   add(m.impact, 'impact'); add(m.puncture, 'puncture'); add(m.slash, 'slash');
   if (m.punctureStacks) p.push('+' + m.punctureStacks + ' max Puncture stacks');
   add(m.dmgPerStatus, 'direct damage per unique status type');
-  add(m.cc, 'crit chance'); add(m.cd, 'crit damage');
+  add(m.cc ? Number(m.cc) * scale : 0, 'crit chance'); add(m.cd, 'crit damage');
   add(m.sc, 'status chance'); add(m.sdmg || m.statusDamage, 'status damage'); add(m.dur, 'status duration');
   add(m.ms, 'multishot');
   add(m.fr ? Number(m.fr) * scale : 0, melee ? 'attack speed' : 'fire rate');

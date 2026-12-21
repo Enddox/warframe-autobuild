@@ -7,9 +7,22 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260916';
+export const APP_VERSION = '2112261519';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112261519',
+    date: '21 Dec 2026 · 15:19',
+    title: 'Melee mod tree added and verified against the wiki',
+    summary: 'Every non-PvP mod from the Melee Mods list is now in the melee library with its max-rank values checked against the wiki, plus the Sacrificial and Gladiator set bonuses and Condition Overload.',
+    changes: [
+      'Checked the Melee Mods list: 115 unique mods, 11 PvP/Conclave-exclusive mods left out, and 104 non-PvP mods stored in the melee library (10 already there and checked again, 94 new), alongside Sensate Strike and Caustic Span from Update 45. The melee library holds 106 mods: 64 modeled and 42 disabled with their reason.',
+      'Stored the current wiki values, including the Update 45 physical changes (Auger Strike, Buzz Kill, Collision Force, Heavy Trauma/Primed, Jagged Edge, Rending Strike, Sundering Strike and Amar’s Contempt). Added direct damage, critical, status, attack speed, elemental, physical, faction (Smite/Primed Smite), status damage/duration and Condition Overload fields, plus class restrictions, Exilus choices and normal/Primed/Sacrificial/Galvanized exclusions.',
+      'Added melee sets Amar, Boreal, Nira, Gladiator, Sacrificial, Motus, Proton, Strain and Tek. Sacrificial Pressure and Steel gain 25% and +41.3% Sentient damage each when both are equipped; the Gladiator set grants +110% critical chance per piece at 12x combo while conditional mods are on.',
+      'Conditional melee mods (Berserker Fury, Blood Rush, Weeping Wounds, Gladiator set, Galvanized Steel/Elementalist, Condition Overload, Enduring Affliction, Proton Snap, Strain Infection) are counted active or at full stacks/12x combo with Count conditional mods. Heavy attack, slam, slide, finisher, glaive throw/bounce, range, blocking, combo duration, Tennokai and utility mods stay disabled with notes.',
+      'Added 9 unit tests for the melee library, restrictions and mechanics, and an E2E check for the library, Exilus choices, disabled mods and the Sacrificial set. Updated /info, model notes, README, AGENTS, todo and docs/melee-mods.md.',
+    ],
+  },
   {
     version: '2112260916',
     date: '21 Dec 2026 · 09:16',

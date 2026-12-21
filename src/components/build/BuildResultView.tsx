@@ -123,12 +123,13 @@ function EnemyPanel({ result, state }: { result: BuildResult; state: BuildState 
 function ModLibrary({ list, result, cond, weak, onToggleOwned }: { list: Mod[]; result: BuildResult; cond: boolean; weak: number; onToggleOwned: (name: string, owned: boolean) => void }) {
   const melee = result.w.slot === 'Melee';
   const kinboundActive = result.chosen.filter((x) => x.set === 'Kinbound').length >= 2;
+  const sacrificialActive = result.chosen.filter((x) => x.set === 'Sacrificial').length >= 2;
   return (
     <table className="lib">
       <thead><tr><th>Mod</th><th>Group</th><th>Max-rank effect</th><th>Source</th><th>Owned</th></tr></thead>
       <tbody>
         {list.map((x) => {
-          const fx = fxText(x, melee, kinboundActive);
+          const fx = fxText(x, melee, kinboundActive, sacrificialActive);
           const own = x.modeled === false ? <span className="muted">—</span>
             : !applicable(x, result.e) ? <span className="muted">Not usable on this weapon</span>
             : (!cond && x.conditional) ? <span className="muted">Conditional mods are off</span>
@@ -170,6 +171,7 @@ function HowItWorks() {
         <li>Faction mods (Expel…, Bane…, Cleanse…) multiply all damage against their faction only. Status damage multiplies the damage of status procs. Status duration lengthens debuff stacks and adds DoT ticks. Hemorrhage and Internal Bleeding turn a share of Impact procs into extra Slash procs; Magnetic Welt does the same for Magnetic procs.</li>
         <li>Magazine capacity mods increase the magazine size, rounded to the nearest whole round. That changes how often the weapon reloads and its sustained DPS, not its damage per shot. Bows, Epitaph/Epitaph Prime and Incarnon forms ignore magazine capacity bonuses. Negative reload speed makes each reload take longer. Combo Fury is listed in the melee library as disabled because it buffs a secondary weapon after a melee kill, which is outside the one-weapon math.</li>
         <li>The wiki’s Primary, Rifle, Shotgun, Sniper, Bow and Assault Rifle mod lists are in the library (PvP/Conclave-exclusive mods are left out). Conditional primary mods such as Galvanized mods, Argon Scope, Bladed Rounds, Catalyzer Link, Laser Sight, Nano-Applicator, Repeater Clip, Shrapnel Shot, Spectral Serration, Spring-Loaded Chamber, Split Flights, Proton Jet, Motus Setup and Aero Agility are counted active or at full stacks while “Count conditional mods” is on. Exilus and utility mods are listed with their reason and do not change the time to kill.</li>
+        <li>The wiki’s Melee Mods list is in the melee library (the 11 PvP/Conclave-exclusive mods are left out, plus Sensate Strike and Caustic Span from Update 45). Direct melee damage, critical, status, attack speed, elemental, physical, faction, status damage/duration and Sacrificial/Gladiator set bonuses are modeled. Conditional melee mods such as Blood Rush, Weeping Wounds, the Gladiator set, Berserker Fury, Galvanized Steel/Elementalist, Condition Overload, Proton Snap, Enduring Affliction and Strain Infection are counted active or at full stacks (12× combo for combo mods) while “Count conditional mods” is on; Condition Overload follows the target’s active status types. Heavy attack, slam, slide, finisher, glaive throw, range, blocking, combo duration, Tennokai and utility mods are listed with their reason and do not change the time to kill.</li>
         <li>Weapon arcanes (Arcane Adapter slot): every Secondary arcane is listed (Akimbo Slip Shot only on Dual Pistols, Dual Shotguns and Dual Decurions), but Secondary Surge and Secondary Outburst are left out of the math and shown in red with their reason on hover. Conditional arcanes have their own controls in the arcane slot and start on by default (Overshields active, Roll buff active, Sliding / aim gliding, Overguard available and Combo below 6×); Secondary Kinship’s Active Warframe buffs start at 3 (the wiki example), can be raised or lowered manually up to 99, and Auto arcanes evaluates Kinship with 3 buffs. The controls are saved in the URL only when you change them. Secondary Shiver is additive on most weapons but multiplicative on the wiki-listed exceptions (Cyanex, Catchmoon, Epitaph/Prime, Seer/Kuva Seer, Sepulcrum, Tenet Spirex). Secondary Cryogenic uses a batch arrival of 3 Cold stacks (10 cap, 6 s) in the analytic engine. Secondary Encumber uses the exact per-shot formula with floor/frac status chance and multishot; forced procs count in the simulation. Secondary Enervate groups multishot pellets from one shot as one hit and caps activations at 30/s in the simulation. Shotgun Chipflip uses real 5 s buff timers in the simulation and exact stationary shot uptime in the analytic model. Secondary Dexterity, Secondary Irradiate and Secondary Targe are listed with their effects but have no single-target time-to-kill impact here; Secondary Surge, Secondary Outburst and Primary Darkshot are listed but not modelled.</li>
         <li>Weapons have 8 general slots plus one Exilus slot (it needs an Exilus Weapon Adapter). Only Exilus mods fit in the Exilus slot, and the wiki lists only utility mods there, so the slot does not change the time to kill; pick the one you prefer.</li>
         <li>Cannonade mods only fit semi-auto triggers and lock fire rate; Acuity mods lock multishot. Locked stats ignore every bonus and penalty.</li>
@@ -187,6 +189,7 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
   const w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, e = R.enemy;
   const melee = w.slot === 'Melee';
   const kinboundActive = R.chosen.filter((x) => x.set === 'Kinbound').length >= 2;
+  const sacrificialActive = R.chosen.filter((x) => x.set === 'Sacrificial').length >= 2;
 
   const fullRate = (ev.dps || ev.rate) || 0;
 
@@ -227,13 +230,13 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
         {c && c.isRiven ? (
           <>
             <span className="name">Your Riven</span>
-            <span className="fx">{fxText(c, melee, kinboundActive) || 'no stats yet'}</span>
+            <span className="fx">{fxText(c, melee, kinboundActive, sacrificialActive) || 'no stats yet'}</span>
             <span className="muted" style={{ fontSize: '.78rem' }}>Locked in. Turn the Riven off above to remove it.</span>
           </>
         ) : c ? (
           <>
             <span className="name">{c.wiki ? <a className="wiki-link" href={c.wiki} target="_blank" rel="noopener noreferrer" title={`${c.name} on WARFRAME Wiki`}>{c.name}</a> : c.name}{c.verified ? '' : <span className="muted" title="Value not re-checked against the wiki"> ≈</span>}{p != null ? <span className="muted" style={{ fontSize: '.78rem' }}> ({p >= 0 ? '+' : ''}{ps}% DPS)</span> : null}</span>
-            <span className="fx">{fxText(c, melee, kinboundActive)}</span>
+            <span className="fx">{fxText(c, melee, kinboundActive, sacrificialActive)}</span>
             {disabled.has(c.name)
               ? <button type="button" className="own-btn on" onClick={() => onToggleOwned(c.name, true)}>I have it now</button>
               : <button type="button" className="own-btn" onClick={() => onToggleOwned(c.name, false)}>I don’t have this</button>}

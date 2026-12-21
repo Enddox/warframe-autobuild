@@ -3142,67 +3142,103 @@
       "mods": [
         {
           "name": "Pressure Point",
+          "category": "Damage",
           "dmg": 1.2,
-          "verified": false,
+          "excludes": [
+            "Primed Pressure Point",
+            "Sacrificial Pressure"
+          ],
+          "verified": true,
+          "note": "+120% melee damage at rank 5, additive with elemental and physical damage mods. Cannot be equipped with Primed Pressure Point or Sacrificial Pressure.",
           "wiki": "https://wiki.warframe.com/w/Pressure_Point"
         },
         {
           "name": "True Steel",
+          "category": "Critical · Chance",
           "cc": 1.2,
+          "excludes": [
+            "Sacrificial Steel",
+            "Galvanized Steel"
+          ],
           "verified": true,
+          "note": "+120% critical chance at rank 5, additive with critical chance mods. Heavy Attacks double the bonus (not modeled). Cannot be equipped with Sacrificial Steel or Galvanized Steel.",
           "wiki": "https://wiki.warframe.com/w/True_Steel"
         },
         {
           "name": "Organ Shatter",
+          "category": "Critical · Damage",
           "cd": 0.9,
-          "verified": false,
+          "excludes": [
+            "Amalgam Organ Shatter"
+          ],
+          "verified": true,
+          "note": "+90% critical damage at rank 5, additive with critical damage mods. Cannot be equipped with Amalgam Organ Shatter.",
           "wiki": "https://wiki.warframe.com/w/Organ_Shatter"
         },
         {
           "name": "Fury",
+          "category": "Attack speed",
           "fr": 0.3,
-          "verified": false,
+          "excludes": [
+            "Primed Fury",
+            "Berserker Fury"
+          ],
+          "verified": true,
+          "note": "+30% attack speed at rank 5, additive with attack speed mods. Cannot be equipped with Primed Fury or Berserker Fury.",
           "wiki": "https://wiki.warframe.com/w/Fury"
         },
         {
           "name": "Fever Strike",
+          "category": "Damage · Elemental",
           "elem": 0.9,
-          "verified": true,
           "type": "elem",
           "element": "Toxin",
+          "excludes": [
+            "Primed Fever Strike"
+          ],
+          "verified": true,
+          "note": "+90% Toxin damage at rank 5, combines normally with other elements. Cannot be equipped with Primed Fever Strike.",
           "wiki": "https://wiki.warframe.com/w/Fever_Strike"
         },
         {
           "name": "Molten Impact",
+          "category": "Damage · Elemental",
           "elem": 0.9,
-          "verified": false,
           "type": "elem",
           "element": "Heat",
+          "verified": true,
+          "note": "+90% Heat damage at rank 5, combines normally with other elements.",
           "wiki": "https://wiki.warframe.com/w/Molten_Impact"
         },
         {
           "name": "North Wind",
+          "category": "Damage · Elemental",
           "elem": 0.9,
-          "verified": false,
           "type": "elem",
           "element": "Cold",
+          "verified": true,
+          "note": "+90% Cold damage at rank 5, combines normally with other elements.",
           "wiki": "https://wiki.warframe.com/w/North_Wind"
         },
         {
           "name": "Shocking Touch",
+          "category": "Damage · Elemental",
           "elem": 0.9,
-          "verified": false,
           "type": "elem",
           "element": "Electricity",
+          "verified": true,
+          "note": "+90% Electricity damage at rank 5, combines normally with other elements.",
           "wiki": "https://wiki.warframe.com/w/Shocking_Touch"
         },
         {
           "name": "Virulent Scourge",
+          "category": "Damage · Elemental",
           "elem": 0.6,
           "sc": 0.6,
           "verified": true,
           "type": "elem",
           "element": "Toxin",
+          "note": "+60% Toxin damage and +60% status chance at rank 3, both additive with matching mods.",
           "wiki": "https://wiki.warframe.com/w/Virulent_Scourge"
         },
         {
@@ -3232,9 +3268,982 @@
           "onlyClasses": [
             "Glaive"
           ],
-          "note": "Glaive mod. After a Melee Kill: +100% reload speed and +100% magazine capacity for your secondary weapon for 12 s at rank 5; the magazine bonus applies when the secondary is reloaded. It does not change the melee weapon’s own damage, and the simulator fights with one weapon at a time, so it stays disabled.",
           "verified": true,
+          "note": "Glaive mod. On Melee Kill: +100% reload speed and +100% magazine capacity for your secondary weapon for 12 s at rank 5; the magazine bonus applies when the secondary is reloaded. It does not change the melee weapon’s own damage, and the simulator fights with one weapon at a time, so it stays disabled.",
           "wiki": "https://wiki.warframe.com/w/Combo_Fury"
+        },
+        {
+          "name": "Amalgam Organ Shatter",
+          "category": "Critical · Damage",
+          "cd": 0.85,
+          "excludes": [
+            "Organ Shatter"
+          ],
+          "verified": true,
+          "note": "+85% critical damage at rank 5, additive with critical damage mods. Also +60% Heavy Attack wind-up speed (heavy attacks are not modeled). Cannot be equipped with Organ Shatter.",
+          "wiki": "https://wiki.warframe.com/w/Amalgam_Organ_Shatter"
+        },
+        {
+          "name": "Amar's Contempt",
+          "category": "Damage",
+          "dmg": 0.9,
+          "slash": 0.6,
+          "onlyClasses": [
+            "Dual Daggers"
+          ],
+          "set": "Amar",
+          "verified": true,
+          "note": "+90% melee damage and +60% Slash damage at rank 5. Dual Daggers only. Slash bonus does not raise Slash bleed damage. Set bonus (heavy attack teleport) is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Amar's_Contempt"
+        },
+        {
+          "name": "Auger Strike",
+          "category": "Damage · Physical",
+          "puncture": 1.8,
+          "punctureStacks": 1,
+          "verified": true,
+          "note": "+180% Puncture damage and +1 maximum Puncture stack at rank 5 (Puncture status gives +5% critical chance per stack, up to 6 stacks).",
+          "wiki": "https://wiki.warframe.com/w/Auger_Strike"
+        },
+        {
+          "name": "Berserker Fury",
+          "category": "Attack speed",
+          "fr": 0.7,
+          "conditional": true,
+          "excludes": [
+            "Fury",
+            "Primed Fury"
+          ],
+          "verified": true,
+          "note": "Counted at full 2 kill stacks: +35% attack speed per stack (+70% total) at rank 5, additive with attack speed mods. Stacks last 10 s and refresh on kill. Cannot be equipped with Fury or Primed Fury.",
+          "wiki": "https://wiki.warframe.com/w/Berserker_Fury"
+        },
+        {
+          "name": "Blood Rush",
+          "category": "Critical · Chance",
+          "cc": 4.4,
+          "conditional": true,
+          "verified": true,
+          "note": "Counted at 12x melee combo: +40% critical chance per combo tier above 1x (+440% at 12x), additive with critical chance mods; gives no bonus without a combo counter. Combo count is not tracked over time.",
+          "wiki": "https://wiki.warframe.com/w/Blood_Rush"
+        },
+        {
+          "name": "Body Count",
+          "category": "Utility · Combo",
+          "modeled": false,
+          "verified": true,
+          "note": "Utility: +12 s melee combo duration at rank 5. Combo duration is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Body_Count"
+        },
+        {
+          "name": "Boreal's Contempt",
+          "category": "Damage",
+          "dmg": 0.9,
+          "sdmg": 0.6,
+          "onlyClasses": [
+            "Polearm"
+          ],
+          "set": "Boreal",
+          "verified": true,
+          "note": "+90% melee damage and +60% Status Damage at rank 5, additive with matching damage/status-damage mods. Polearms only. Set bonus (airborne damage reduction) is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Boreal's_Contempt"
+        },
+        {
+          "name": "Buzz Kill",
+          "category": "Damage · Physical",
+          "slash": 1.8,
+          "dur": 0.45,
+          "verified": true,
+          "note": "+180% Slash damage and +45% status duration at rank 5. Slash bonus does not raise Slash bleed tick damage.",
+          "wiki": "https://wiki.warframe.com/w/Buzz_Kill"
+        },
+        {
+          "name": "Carnis Mandible",
+          "category": "Damage · Physical",
+          "slash": 1.2,
+          "sc": 0.6,
+          "set": "Carnis",
+          "verified": true,
+          "note": "+120% Slash damage and +60% status chance at rank 5. Slash bonus does not raise Slash bleed tick damage. Set bonus (heavy attack kill evasion and status immunity) is defensive and not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Carnis_Mandible"
+        },
+        {
+          "name": "Collision Force",
+          "category": "Damage · Physical",
+          "impact": 1.8,
+          "dmg": 0.6,
+          "verified": true,
+          "note": "+180% Impact damage and +60% base damage at rank 5; both are additive in the melee damage pool.",
+          "wiki": "https://wiki.warframe.com/w/Collision_Force"
+        },
+        {
+          "name": "Combo Killer",
+          "category": "Utility · Combo",
+          "modeled": false,
+          "onlyClasses": [
+            "Glaive"
+          ],
+          "verified": true,
+          "note": "Glaives only: +5 s combo duration at rank 5 and resets the melee combo timer on kills with a secondary weapon. Combo duration and timer are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Combo_Killer"
+        },
+        {
+          "name": "Condition Overload",
+          "category": "Damage · Per status",
+          "dmgPerStatus": 0.8,
+          "conditional": true,
+          "verified": true,
+          "note": "Counted while Count conditional mods is on: +80% melee damage per unique status type affecting the target at rank 5, additive with base damage mods. The analytic model uses expected active status types and the simulation uses the target’s real status stacks; slams and radial attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Condition_Overload"
+        },
+        {
+          "name": "Condition's Perfection",
+          "category": "Exilus · Tennokai",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: enables Tennokai and adds +100% status chance only on Tennokai attacks at rank 3. Tennokai attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Condition's_Perfection"
+        },
+        {
+          "name": "Corrupt Charge",
+          "category": "Utility · Combo",
+          "modeled": false,
+          "verified": true,
+          "note": "Utility: +30 initial combo and -50% combo duration at rank 3. Combo count and heavy attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Corrupt_Charge"
+        },
+        {
+          "name": "Covert Lethality",
+          "category": "Utility · Dagger",
+          "modeled": false,
+          "onlyClasses": [
+            "Dagger"
+          ],
+          "verified": true,
+          "note": "Single daggers only: +16 initial combo and +100% finisher damage at rank 3. Regular attacks get no bonus and finishers are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Covert_Lethality"
+        },
+        {
+          "name": "Discipline's Merit",
+          "category": "Exilus · Tennokai",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: enables Tennokai and makes opportunities occur every 4 melee hits instead of at random at rank 3. Tennokai attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Discipline's_Merit"
+        },
+        {
+          "name": "Dispatch Overdrive",
+          "category": "Exilus · Utility",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: +60% movement speed for 15 s after a Heavy Attack hit at rank 5. Movement speed and heavy attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Dispatch_Overdrive"
+        },
+        {
+          "name": "Dreamer's Wrath",
+          "category": "Exilus · Tennokai",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: enables Tennokai, increases Tennokai opportunity chance by 50% (multiplicative, up to 22.5% total) and adds +32% critical damage only on Tennokai attacks at rank 3. Tennokai attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Dreamer's_Wrath"
+        },
+        {
+          "name": "Drifting Contact",
+          "category": "Status · Chance",
+          "sc": 0.4,
+          "verified": true,
+          "note": "+40% status chance at rank 3, additive with status chance mods. Also +10 s combo duration (not modeled).",
+          "wiki": "https://wiki.warframe.com/w/Drifting_Contact"
+        },
+        {
+          "name": "Enduring Affliction",
+          "category": "Status · Chance",
+          "sc": 1,
+          "conditional": true,
+          "verified": true,
+          "note": "Counted while Count conditional mods is on: +100% status chance on melee hits against Lifted enemies at rank 5, additive with status chance mods. Lifted is not simulated.",
+          "wiki": "https://wiki.warframe.com/w/Enduring_Affliction"
+        },
+        {
+          "name": "Enduring Strike",
+          "category": "Utility · Combo",
+          "modeled": false,
+          "verified": true,
+          "note": "Utility: +20% additional combo count chance on Lifted enemies at rank 3. Combo count is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Enduring_Strike"
+        },
+        {
+          "name": "Energy Channel",
+          "category": "Utility · Energy",
+          "modeled": false,
+          "verified": true,
+          "note": "Converts 200% of energy used into up to +200 bonus damage on the next melee attack at rank 5 (added after criticals and not amplified by damage mods). Ability energy spending is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Energy_Channel"
+        },
+        {
+          "name": "Finishing Touch",
+          "category": "Utility · Finisher",
+          "modeled": false,
+          "verified": true,
+          "note": "Utility: +60% finisher damage at rank 3 on stealth attacks, counterattack finishers and ground finishers. Finishers are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Finishing_Touch"
+        },
+        {
+          "name": "Focus Energy",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "type": "elem",
+          "element": "Electricity",
+          "verified": true,
+          "note": "+60% Electricity damage at rank 3, combines normally with other elements. Also +40% Heavy Attack Efficiency (heavy attacks are not modeled).",
+          "wiki": "https://wiki.warframe.com/w/Focus_Energy"
+        },
+        {
+          "name": "Focus Radon",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "type": "elem",
+          "element": "Radiation",
+          "verified": true,
+          "note": "+60% Radiation damage at rank 3, added as a direct combined element without pairing. Also +40% Heavy Attack Efficiency (heavy attacks are not modeled).",
+          "wiki": "https://wiki.warframe.com/w/Focus_Radon"
+        },
+        {
+          "name": "Focused Defense",
+          "category": "Exilus · Utility",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: +20 blocking angle at rank 3. Blocking is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Focused_Defense"
+        },
+        {
+          "name": "Galvanized Elementalist",
+          "category": "Status · Damage",
+          "sdmg": 0.8,
+          "sc": 1.2,
+          "conditional": true,
+          "excludes": [
+            "Melee Elementalist"
+          ],
+          "verified": true,
+          "note": "Counted at full 4 kill stacks: +80% Status Damage, plus +30% status chance per kill stack (+120% total) at rank 10, additive with status chance mods. Stacks last 20 s and are lost one at a time. Cannot be equipped with Melee Elementalist.",
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Elementalist"
+        },
+        {
+          "name": "Galvanized Reflex",
+          "category": "Utility · Heavy",
+          "modeled": false,
+          "excludes": [
+            "Reflex Coil"
+          ],
+          "verified": true,
+          "note": "Not modeled: +50% Heavy Attack Efficiency at rank 10, plus +20 Initial Combo per kill stack (+81.84 at 4 stacks). Heavy attacks and combo count are not modeled. Cannot be equipped with Reflex Coil.",
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Reflex"
+        },
+        {
+          "name": "Galvanized Steel",
+          "category": "Critical · Chance",
+          "cc": 1.1,
+          "cd": 1.2,
+          "conditional": true,
+          "excludes": [
+            "True Steel",
+            "Sacrificial Steel"
+          ],
+          "verified": true,
+          "note": "Counted at full 4 kill stacks: +110% critical chance and +30% critical damage per kill stack (+120% total) at rank 10, additive with critical mods. Heavy Attacks double the critical chance bonus (not modeled). Cannot be equipped with True Steel or Sacrificial Steel.",
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Steel"
+        },
+        {
+          "name": "Gladiator Might",
+          "category": "Critical · Damage",
+          "cd": 0.6,
+          "set": "Gladiator",
+          "verified": true,
+          "note": "+60% critical damage at rank 5, additive with critical damage mods. Gladiator set: adds critical chance per combo tier; counted at 12x combo while Count conditional mods is on.",
+          "wiki": "https://wiki.warframe.com/w/Gladiator_Might"
+        },
+        {
+          "name": "Gladiator Rush",
+          "category": "Utility · Combo",
+          "modeled": false,
+          "set": "Gladiator",
+          "verified": true,
+          "note": "Utility: +6 s combo duration at rank 5. Combo duration is not modeled. The Gladiator set bonus is applied from the equipped Gladiator mods.",
+          "wiki": "https://wiki.warframe.com/w/Gladiator_Rush"
+        },
+        {
+          "name": "Gladiator Vice",
+          "category": "Attack speed",
+          "fr": 0.3,
+          "set": "Gladiator",
+          "verified": true,
+          "note": "+30% attack speed at rank 5, additive with attack speed mods. Gladiator set: adds critical chance per combo tier; counted at 12x combo while Count conditional mods is on.",
+          "wiki": "https://wiki.warframe.com/w/Gladiator_Vice"
+        },
+        {
+          "name": "Guardian Derision",
+          "category": "Exilus · Utility",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: blocking taunts enemies within 15 m and adds +30% combo count chance while blocking at rank 5. Blocking and combo count are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Guardian_Derision"
+        },
+        {
+          "name": "Healing Return",
+          "category": "Utility · Healing",
+          "modeled": false,
+          "verified": true,
+          "note": "Utility: restores 11 health per unique status type affecting the target at rank 10. Healing does not change time to kill.",
+          "wiki": "https://wiki.warframe.com/w/Healing_Return"
+        },
+        {
+          "name": "Heavy Trauma",
+          "category": "Damage · Physical",
+          "impact": 1.5,
+          "excludes": [
+            "Primed Heavy Trauma"
+          ],
+          "verified": true,
+          "note": "+150% Impact damage at rank 5, additive with Impact damage mods. Cannot be equipped with Primed Heavy Trauma.",
+          "wiki": "https://wiki.warframe.com/w/Heavy_Trauma"
+        },
+        {
+          "name": "Jagged Edge",
+          "category": "Damage · Physical",
+          "slash": 1.5,
+          "verified": true,
+          "note": "+150% Slash damage at rank 5, additive with Slash damage mods. Slash bonus does not raise Slash bleed tick damage.",
+          "wiki": "https://wiki.warframe.com/w/Jagged_Edge"
+        },
+        {
+          "name": "Jugulus Barbs",
+          "category": "Damage · Physical",
+          "puncture": 1.2,
+          "sc": 0.6,
+          "set": "Jugulus",
+          "verified": true,
+          "note": "+120% Puncture damage and +60% status chance at rank 5. Set bonus (slam attack tendrils) is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Jugulus_Barbs"
+        },
+        {
+          "name": "Killing Blow",
+          "category": "Utility · Heavy",
+          "modeled": false,
+          "verified": true,
+          "note": "Heavy attacks only: +120% Heavy Attack damage and +60% Heavy Attack wind-up speed at rank 5. Heavy attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Killing_Blow"
+        },
+        {
+          "name": "Lasting Sting",
+          "category": "Status · Duration",
+          "dur": 1.1,
+          "verified": true,
+          "note": "+110% status duration at rank 10, additive with other status duration mods; lengthens debuffs and adds DoT ticks.",
+          "wiki": "https://wiki.warframe.com/w/Lasting_Sting"
+        },
+        {
+          "name": "Life Strike",
+          "category": "Utility · Healing",
+          "modeled": false,
+          "verified": true,
+          "note": "Utility: +20% life steal on Heavy Attacks at rank 3. Heavy attacks and healing are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Life_Strike"
+        },
+        {
+          "name": "Magnetic Rush",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "type": "elem",
+          "element": "Magnetic",
+          "fr": 0.2,
+          "verified": true,
+          "note": "+60% Magnetic damage (added directly without elemental pairing) and +20% attack speed at rank 3; both additive with matching mods.",
+          "wiki": "https://wiki.warframe.com/w/Magnetic_Rush"
+        },
+        {
+          "name": "Maiming Strike",
+          "category": "Utility · Slide",
+          "modeled": false,
+          "verified": true,
+          "note": "Slide attacks only: +150% critical chance on slide attacks at rank 5. Regular attacks get no bonus, so it is not added to normal-attack DPS.",
+          "wiki": "https://wiki.warframe.com/w/Maiming_Strike"
+        },
+        {
+          "name": "Mark of the Beast",
+          "category": "Utility · Secondary buff",
+          "modeled": false,
+          "verified": true,
+          "note": "Buffs secondary weapons only: after 6 melee kills within 6 s, +120% status chance and +120% critical chance on secondaries for 24 s at rank 5. No effect on the melee weapon itself.",
+          "wiki": "https://wiki.warframe.com/w/Mark_of_the_Beast"
+        },
+        {
+          "name": "Master's Edge",
+          "category": "Exilus · Tennokai",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: enables Tennokai and adds +60% damage only on Tennokai attacks at rank 5. Tennokai attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Master's_Edge"
+        },
+        {
+          "name": "Melee Elementalist",
+          "category": "Status · Damage",
+          "sdmg": 0.9,
+          "excludes": [
+            "Galvanized Elementalist"
+          ],
+          "verified": true,
+          "note": "+90% Status Damage at rank 5, additive with other status damage bonuses and multiplicative with base damage mods. Also +60% Heavy Attack wind-up speed (not modeled). Cannot be equipped with Galvanized Elementalist.",
+          "wiki": "https://wiki.warframe.com/w/Melee_Elementalist"
+        },
+        {
+          "name": "Melee Prowess",
+          "category": "Status · Chance",
+          "sc": 0.9,
+          "verified": true,
+          "note": "+90% status chance at rank 5, additive with status chance mods.",
+          "wiki": "https://wiki.warframe.com/w/Melee_Prowess"
+        },
+        {
+          "name": "Mentor's Legacy",
+          "category": "Exilus · Tennokai",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: enables Tennokai. Tennokai attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Mentor's_Legacy"
+        },
+        {
+          "name": "Motus Impact",
+          "category": "Utility · Range",
+          "modeled": false,
+          "set": "Motus",
+          "verified": true,
+          "note": "Set mod: +2 m melee range on aerial attacks at rank 3. Range and aerial attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Motus_Impact"
+        },
+        {
+          "name": "Nira's Contempt",
+          "category": "Damage",
+          "dmg": 0.9,
+          "sc": 0.6,
+          "onlyClasses": [
+            "Whip"
+          ],
+          "set": "Nira",
+          "verified": true,
+          "note": "+90% melee damage and +60% status chance at rank 5. Whips only. Set bonus (slam attack damage) is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Nira's_Contempt"
+        },
+        {
+          "name": "Opportunity's Reach",
+          "category": "Exilus · Tennokai",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: enables Tennokai and raises the Tennokai opportunity window to 4.0 s and range by +3 m at rank 3. Tennokai attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Opportunity's_Reach"
+        },
+        {
+          "name": "Parry",
+          "category": "Exilus · Utility",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: +96% chance to open enemies to finishers after blocking a melee attack at rank 5. Blocking and finishers are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Parry"
+        },
+        {
+          "name": "Power Throw",
+          "category": "Utility · Glaive",
+          "modeled": false,
+          "onlyClasses": [
+            "Glaive"
+          ],
+          "verified": true,
+          "note": "Glaives only: +2 m punch through on thrown attacks and +100% throw damage at rank 5 with consecutive throws (up to 3 stacks). Throws, punch through and the consecutive-throw buff are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Power_Throw"
+        },
+        {
+          "name": "Primed Fever Strike",
+          "category": "Damage · Elemental",
+          "elem": 1.65,
+          "type": "elem",
+          "element": "Toxin",
+          "excludes": [
+            "Fever Strike"
+          ],
+          "verified": true,
+          "note": "+165% Toxin damage at rank 10, combines normally with other elements. Cannot be equipped with Fever Strike.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Fever_Strike"
+        },
+        {
+          "name": "Primed Fury",
+          "category": "Attack speed",
+          "fr": 0.55,
+          "excludes": [
+            "Fury",
+            "Berserker Fury"
+          ],
+          "verified": true,
+          "note": "+55% attack speed at rank 10, additive with attack speed mods. Cannot be equipped with Fury or Berserker Fury.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Fury"
+        },
+        {
+          "name": "Primed Heavy Trauma",
+          "category": "Damage · Physical",
+          "impact": 2.75,
+          "excludes": [
+            "Heavy Trauma"
+          ],
+          "verified": true,
+          "note": "+275% Impact damage at rank 10, additive with Impact damage mods. Cannot be equipped with Heavy Trauma.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Heavy_Trauma"
+        },
+        {
+          "name": "Primed Pressure Point",
+          "category": "Damage",
+          "dmg": 1.65,
+          "excludes": [
+            "Pressure Point",
+            "Sacrificial Pressure"
+          ],
+          "verified": true,
+          "note": "+165% melee damage at rank 10, additive with elemental and physical damage mods. Cannot be equipped with Pressure Point or Sacrificial Pressure.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Pressure_Point"
+        },
+        {
+          "name": "Primed Reach",
+          "category": "Utility · Range",
+          "modeled": false,
+          "excludes": [
+            "Reach"
+          ],
+          "verified": true,
+          "note": "Utility: +3 m melee range at rank 10. Range does not change single-target time to kill. Cannot be equipped with Reach.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Reach"
+        },
+        {
+          "name": "Primed Smite Corpus",
+          "category": "Damage · Faction",
+          "faction": "Corpus",
+          "fdmg": 0.55,
+          "excludes": [
+            "Smite Corpus"
+          ],
+          "verified": true,
+          "note": "×1.55 damage to Corpus at rank 10, additive with other faction damage bonuses for the same faction. Cannot be equipped with Smite Corpus.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Smite_Corpus"
+        },
+        {
+          "name": "Primed Smite Grineer",
+          "category": "Damage · Faction",
+          "faction": "Grineer",
+          "fdmg": 0.55,
+          "excludes": [
+            "Smite Grineer"
+          ],
+          "verified": true,
+          "note": "×1.55 damage to Grineer at rank 10, additive with other faction damage bonuses for the same faction. Cannot be equipped with Smite Grineer.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Smite_Grineer"
+        },
+        {
+          "name": "Primed Smite Infested",
+          "category": "Damage · Faction",
+          "faction": "Infested",
+          "fdmg": 0.55,
+          "excludes": [
+            "Smite Infested"
+          ],
+          "verified": true,
+          "note": "×1.55 damage to Infested at rank 10, additive with other faction damage bonuses for the same faction. Cannot be equipped with Smite Infested.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Smite_Infested"
+        },
+        {
+          "name": "Primed Smite Orokin",
+          "category": "Damage · Faction",
+          "faction": "Orokin",
+          "fdmg": 0.55,
+          "excludes": [
+            "Smite Orokin"
+          ],
+          "verified": true,
+          "note": "×1.55 damage to Orokin at rank 10, additive with other faction damage bonuses for the same faction. Cannot be equipped with Smite Orokin.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Smite_Orokin"
+        },
+        {
+          "name": "Primed Smite The Murmur",
+          "category": "Damage · Faction",
+          "faction": "Murmur",
+          "fdmg": 0.55,
+          "excludes": [
+            "Smite The Murmur"
+          ],
+          "verified": true,
+          "note": "×1.55 damage to The Murmur at rank 10, additive with other faction damage bonuses for the same faction. Cannot be equipped with Smite The Murmur.",
+          "wiki": "https://wiki.warframe.com/w/Primed_Smite_The_Murmur"
+        },
+        {
+          "name": "Proton Snap",
+          "category": "Damage · Elemental",
+          "elem": 1,
+          "type": "elem",
+          "element": "Toxin",
+          "sc": 0.5,
+          "conditional": true,
+          "set": "Proton",
+          "verified": true,
+          "note": "Counted while Count conditional mods is on as if Wall Latch has been held for 2 s: +100% Toxin damage and +50% status chance at rank 3 for 20 s. Both are additive with matching mods; the status bonus applies after normal status mods. Wall Latch is not simulated. Set bonus (damage reduction while latched) is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Proton_Snap"
+        },
+        {
+          "name": "Quick Return",
+          "category": "Utility · Glaive",
+          "modeled": false,
+          "onlyClasses": [
+            "Glaive"
+          ],
+          "excludes": [
+            "Rebound",
+            "Volatile Quick Return",
+            "Volatile Rebound"
+          ],
+          "verified": true,
+          "note": "Glaives only: -4 thrown bounces at rank 3. Bounce behavior is not modeled. Cannot be equipped with Rebound or the Volatile bounce mods.",
+          "wiki": "https://wiki.warframe.com/w/Quick_Return"
+        },
+        {
+          "name": "Quickening",
+          "category": "Attack speed",
+          "fr": 0.4,
+          "verified": true,
+          "note": "+40% attack speed at rank 3, additive with attack speed mods. Also +20% additional combo count chance (not modeled).",
+          "wiki": "https://wiki.warframe.com/w/Quickening"
+        },
+        {
+          "name": "Reach",
+          "category": "Utility · Range",
+          "modeled": false,
+          "excludes": [
+            "Primed Reach"
+          ],
+          "verified": true,
+          "note": "Utility: +1.5 m melee range at rank 3. Range does not change single-target time to kill. Cannot be equipped with Primed Reach.",
+          "wiki": "https://wiki.warframe.com/w/Reach"
+        },
+        {
+          "name": "Rebound",
+          "category": "Utility · Glaive",
+          "modeled": false,
+          "onlyClasses": [
+            "Glaive"
+          ],
+          "excludes": [
+            "Quick Return",
+            "Volatile Quick Return",
+            "Volatile Rebound"
+          ],
+          "verified": true,
+          "note": "Glaives only: +4 thrown bounces at rank 3. Bounce behavior is not modeled. Cannot be equipped with Quick Return or the Volatile bounce mods.",
+          "wiki": "https://wiki.warframe.com/w/Rebound"
+        },
+        {
+          "name": "Reflex Coil",
+          "category": "Utility · Heavy",
+          "modeled": false,
+          "excludes": [
+            "Galvanized Reflex"
+          ],
+          "verified": true,
+          "note": "Utility: +60% Heavy Attack Efficiency at rank 5. Heavy attacks and combo consumption are not modeled. Cannot be equipped with Galvanized Reflex.",
+          "wiki": "https://wiki.warframe.com/w/Reflex_Coil"
+        },
+        {
+          "name": "Relentless Combination",
+          "category": "Utility · Combo",
+          "modeled": false,
+          "verified": true,
+          "note": "Utility: +100% chance to add a combo hit when a Slash status from this melee weapon deals damage at rank 3. Combo count is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Relentless_Combination"
+        },
+        {
+          "name": "Rending Strike",
+          "category": "Damage · Physical",
+          "slash": 0.9,
+          "puncture": 1.1,
+          "verified": true,
+          "note": "+90% Slash and +110% Puncture damage at rank 3, additive with matching physical damage mods. Slash bonus does not raise Slash bleed damage.",
+          "wiki": "https://wiki.warframe.com/w/Rending_Strike"
+        },
+        {
+          "name": "Sacrificial Pressure",
+          "category": "Damage",
+          "dmg": 1.1,
+          "faction": "Sentient",
+          "fdmg": 0.33,
+          "set": "Sacrificial",
+          "excludes": [
+            "Pressure Point",
+            "Primed Pressure Point"
+          ],
+          "verified": true,
+          "note": "+110% melee damage and +33% damage to Sentients alone (×1.33) at rank 10. With Sacrificial Steel also equipped the set raises each mod by 25%: +137.5% melee damage and +41.3% Sentient damage on each Sacrificial mod. Cannot be equipped with Pressure Point or Primed Pressure Point.",
+          "wiki": "https://wiki.warframe.com/w/Sacrificial_Pressure"
+        },
+        {
+          "name": "Sacrificial Steel",
+          "category": "Critical · Chance",
+          "cc": 2.2,
+          "faction": "Sentient",
+          "fdmg": 0.33,
+          "set": "Sacrificial",
+          "excludes": [
+            "True Steel",
+            "Galvanized Steel"
+          ],
+          "verified": true,
+          "note": "+220% critical chance and +33% damage to Sentients alone (×1.33) at rank 10. Heavy Attacks double the critical chance bonus (not modeled). With Sacrificial Pressure also equipped the set raises each mod by 25%: +275% critical chance and +41.3% Sentient damage on each Sacrificial mod. Cannot be equipped with True Steel or Galvanized Steel.",
+          "wiki": "https://wiki.warframe.com/w/Sacrificial_Steel"
+        },
+        {
+          "name": "Saxum Thorax",
+          "category": "Damage · Physical",
+          "impact": 1.2,
+          "sc": 0.6,
+          "set": "Saxum",
+          "verified": true,
+          "note": "+120% Impact damage and +60% status chance at rank 5. Set bonus (lifted enemies explode) is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Saxum_Thorax"
+        },
+        {
+          "name": "Seismic Wave",
+          "category": "Utility · Slam",
+          "modeled": false,
+          "verified": true,
+          "note": "Slam attacks only: +200% slam attack damage at rank 3. Slam attacks are not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Seismic_Wave"
+        },
+        {
+          "name": "Shattering Impact",
+          "category": "Utility · Armor",
+          "modeled": false,
+          "verified": true,
+          "note": "Each Impact hit reduces enemy base armor by 6 at rank 5, permanently. Per-hit armor stripping is not simulated.",
+          "wiki": "https://wiki.warframe.com/w/Shattering_Impact"
+        },
+        {
+          "name": "Smite Corpus",
+          "category": "Damage · Faction",
+          "faction": "Corpus",
+          "fdmg": 0.3,
+          "excludes": [
+            "Primed Smite Corpus"
+          ],
+          "verified": true,
+          "note": "×1.30 damage to Corpus at rank 5, additive with other faction damage bonuses for the same faction. Cannot be equipped with Primed Smite Corpus.",
+          "wiki": "https://wiki.warframe.com/w/Smite_Corpus"
+        },
+        {
+          "name": "Smite Grineer",
+          "category": "Damage · Faction",
+          "faction": "Grineer",
+          "fdmg": 0.3,
+          "excludes": [
+            "Primed Smite Grineer"
+          ],
+          "verified": true,
+          "note": "×1.30 damage to Grineer at rank 5, additive with other faction damage bonuses for the same faction. Cannot be equipped with Primed Smite Grineer.",
+          "wiki": "https://wiki.warframe.com/w/Smite_Grineer"
+        },
+        {
+          "name": "Smite Infested",
+          "category": "Damage · Faction",
+          "faction": "Infested",
+          "fdmg": 0.3,
+          "excludes": [
+            "Primed Smite Infested"
+          ],
+          "verified": true,
+          "note": "×1.30 damage to Infested at rank 5, additive with other faction damage bonuses for the same faction. Cannot be equipped with Primed Smite Infested.",
+          "wiki": "https://wiki.warframe.com/w/Smite_Infested"
+        },
+        {
+          "name": "Smite Orokin",
+          "category": "Damage · Faction",
+          "faction": "Orokin",
+          "fdmg": 0.3,
+          "excludes": [
+            "Primed Smite Orokin"
+          ],
+          "verified": true,
+          "note": "×1.30 damage to Orokin at rank 5, additive with other faction damage bonuses for the same faction. Cannot be equipped with Primed Smite Orokin.",
+          "wiki": "https://wiki.warframe.com/w/Smite_Orokin"
+        },
+        {
+          "name": "Smite The Murmur",
+          "category": "Damage · Faction",
+          "faction": "Murmur",
+          "fdmg": 0.3,
+          "excludes": [
+            "Primed Smite The Murmur"
+          ],
+          "verified": true,
+          "note": "×1.30 damage to The Murmur at rank 5, additive with other faction damage bonuses for the same faction. Cannot be equipped with Primed Smite The Murmur.",
+          "wiki": "https://wiki.warframe.com/w/Smite_The_Murmur"
+        },
+        {
+          "name": "Spoiled Strike",
+          "category": "Damage",
+          "dmg": 1,
+          "fr": -0.2,
+          "verified": true,
+          "note": "+100% melee damage and -20% attack speed at rank 3; both are additive with matching mods.",
+          "wiki": "https://wiki.warframe.com/w/Spoiled_Strike"
+        },
+        {
+          "name": "Spring-Loaded Blade",
+          "category": "Utility · Range",
+          "modeled": false,
+          "verified": true,
+          "note": "Utility: on inflicting a status effect, +1 m melee range for 24 s at rank 5, stacking twice (+2 m max). Range is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Spring-Loaded_Blade"
+        },
+        {
+          "name": "Strain Infection",
+          "category": "Critical · Damage",
+          "cd": 1.6,
+          "conditional": true,
+          "set": "Strain",
+          "verified": true,
+          "note": "Counted at the wiki’s full example while Count conditional mods is on: +20% critical damage per Cyst at rank 3, up to +160% critical damage with 8 Cysts and the full Strain set. Cysts and companion/Strain set equipment are not simulated; the bonus does not apply to Exalted weapons.",
+          "wiki": "https://wiki.warframe.com/w/Strain_Infection"
+        },
+        {
+          "name": "Sundering Strike",
+          "category": "Damage · Physical",
+          "puncture": 1.5,
+          "verified": true,
+          "note": "+150% Puncture damage at rank 5, additive with Puncture damage mods.",
+          "wiki": "https://wiki.warframe.com/w/Sundering_Strike"
+        },
+        {
+          "name": "Tek Gravity",
+          "category": "Utility · Slam",
+          "modeled": false,
+          "set": "Tek",
+          "verified": true,
+          "note": "Set mod: slam attacks inside the Tek set zone pull enemies within 20 m at rank 3. Requires the Tek zone and slam attacks, not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Tek_Gravity"
+        },
+        {
+          "name": "True Punishment",
+          "category": "Utility · Combo",
+          "modeled": false,
+          "verified": true,
+          "note": "Utility: +100% additional combo count chance and -50% combo duration at rank 3. Combo count is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/True_Punishment"
+        },
+        {
+          "name": "Truth's Flame",
+          "category": "Exilus · Tennokai",
+          "exilus": true,
+          "modeled": false,
+          "verified": true,
+          "note": "Exilus utility: enables chained Tennokai, +120% Tennokai damage after the first kill, +1 Truth and a 100 Heat/s self-damage curse for 6 s on a failed Tennokai kill at rank 3. Tennokai is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Truth's_Flame"
+        },
+        {
+          "name": "Vicious Frost",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "sc": 0.6,
+          "type": "elem",
+          "element": "Cold",
+          "verified": true,
+          "note": "+60% Cold damage and +60% status chance at rank 3, both additive with matching mods.",
+          "wiki": "https://wiki.warframe.com/w/Vicious_Frost"
+        },
+        {
+          "name": "Volcanic Edge",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "sc": 0.6,
+          "type": "elem",
+          "element": "Heat",
+          "verified": true,
+          "note": "+60% Heat damage and +60% status chance at rank 3, both additive with matching mods.",
+          "wiki": "https://wiki.warframe.com/w/Volcanic_Edge"
+        },
+        {
+          "name": "Voltaic Strike",
+          "category": "Damage · Elemental",
+          "elem": 0.6,
+          "sc": 0.6,
+          "type": "elem",
+          "element": "Electricity",
+          "verified": true,
+          "note": "+60% Electricity damage and +60% status chance at rank 3, both additive with matching mods.",
+          "wiki": "https://wiki.warframe.com/w/Voltaic_Strike"
+        },
+        {
+          "name": "Volatile Quick Return",
+          "category": "Utility · Glaive",
+          "modeled": false,
+          "onlyClasses": [
+            "Glaive"
+          ],
+          "excludes": [
+            "Quick Return",
+            "Rebound",
+            "Volatile Rebound"
+          ],
+          "verified": true,
+          "note": "Glaives only: -4 bounces, +3 m blast radius and 100% chance to explode on bounce while disabling punch through at rank 3. Throws and explosions are not modeled. Cannot be equipped with Quick Return, Rebound or Volatile Rebound.",
+          "wiki": "https://wiki.warframe.com/w/Volatile_Quick_Return"
+        },
+        {
+          "name": "Volatile Rebound",
+          "category": "Utility · Glaive",
+          "modeled": false,
+          "onlyClasses": [
+            "Glaive"
+          ],
+          "excludes": [
+            "Rebound",
+            "Quick Return",
+            "Volatile Quick Return"
+          ],
+          "verified": true,
+          "note": "Glaives only: 100% chance to explode on bounce while disabling punch through at rank 3. Throws and explosions are not modeled. Cannot be equipped with Rebound, Quick Return or Volatile Quick Return.",
+          "wiki": "https://wiki.warframe.com/w/Volatile_Rebound"
+        },
+        {
+          "name": "Weeping Wounds",
+          "category": "Status · Chance",
+          "sc": 4.4,
+          "conditional": true,
+          "verified": true,
+          "note": "Counted at 12x melee combo: +40% status chance per combo tier above 1x (+440% at 12x), additive with status chance mods; gives no bonus without a combo counter. Combo count is not tracked over time.",
+          "wiki": "https://wiki.warframe.com/w/Weeping_Wounds"
+        },
+        {
+          "name": "Whirlwind",
+          "category": "Exilus · Glaive",
+          "exilus": true,
+          "modeled": false,
+          "onlyClasses": [
+            "Glaive"
+          ],
+          "verified": true,
+          "note": "Exilus utility for Glaives: +180% projectile speed on thrown attacks at rank 5. Projectile speed is not modeled.",
+          "wiki": "https://wiki.warframe.com/w/Whirlwind"
         }
       ]
     }
@@ -3338,6 +4347,127 @@
       "tierText": "{t}",
       "why": "With both Kinbound mods equipped, each primary stat rises by 25% and each mod carries the x1.70 Sentient bonus; the two faction bonuses add together in the damage model (1 + 0.70 + 0.70 = x2.40).",
       "wiki": "https://wiki.warframe.com/w/Kinbound_Set"
+    },
+    "Amar": {
+      "pieces": 3,
+      "affectsWeaponDamage": false,
+      "bonus": "Teleport to a target within 10 / 20 / 30 m on using a Heavy Attack with 1 / 2 / 3 pieces.",
+      "tiers": [
+        "10 m teleport range",
+        "20 m teleport range",
+        "30 m teleport range"
+      ],
+      "tierText": "{t} on Heavy Attack",
+      "why": "Requires a Heavy Attack and changes positioning, not single-target weapon damage.",
+      "wiki": "https://wiki.warframe.com/w/Amar's_Set"
+    },
+    "Boreal": {
+      "pieces": 3,
+      "affectsWeaponDamage": false,
+      "bonus": "Reduces damage taken by 20% / 40% / 60% while airborne with 1 / 2 / 3 pieces.",
+      "tiers": [
+        "20% airborne damage reduction",
+        "40% airborne damage reduction",
+        "60% airborne damage reduction"
+      ],
+      "tierText": "{t}",
+      "why": "Defensive bonus while airborne; it does not change weapon damage.",
+      "wiki": "https://wiki.warframe.com/w/Boreal's_Set"
+    },
+    "Nira": {
+      "pieces": 3,
+      "affectsWeaponDamage": false,
+      "bonus": "Increases Slam Attack damage by 150% / 300% / 450% with 1 / 2 / 3 pieces.",
+      "tiers": [
+        "+150% slam attack damage",
+        "+300% slam attack damage",
+        "+450% slam attack damage"
+      ],
+      "tierText": "{t}",
+      "why": "Only affects slam attacks; normal melee attacks are not slam attacks and slam damage is not modeled.",
+      "wiki": "https://wiki.warframe.com/w/Nira's_Set"
+    },
+    "Gladiator": {
+      "pieces": 6,
+      "affectsWeaponDamage": true,
+      "bonus": "Increases melee Critical Chance by 10% / 20% / 30% / 40% / 50% / 60% per stack of the Melee Combo Counter with 1 / 2 / 3 / 4 / 5 / 6 pieces (110% to 660% at 12x).",
+      "tiers": [
+        "+110% critical chance at 12x combo",
+        "+220% critical chance at 12x combo",
+        "+330% critical chance at 12x combo",
+        "+440% critical chance at 12x combo",
+        "+550% critical chance at 12x combo",
+        "+660% critical chance at 12x combo"
+      ],
+      "tierText": "{t}",
+      "why": "Counted at 12x melee combo (the wiki table value) while Count conditional mods is on; additive with critical chance mods. Only weapon pieces are counted, and combo count itself is not tracked.",
+      "wiki": "https://wiki.warframe.com/w/Gladiator_Set"
+    },
+    "Sacrificial": {
+      "pieces": 2,
+      "affectsWeaponDamage": true,
+      "bonus": "Increases the values of both Sacrificial mods by 25% when both are equipped together.",
+      "tiers": [
+        "each mod keeps its listed values (+110% damage or +220% crit chance, ×1.33 to Sentients)",
+        "each mod gains 25% (+137.5% damage or +275% crit chance, +41.3% Sentient damage)"
+      ],
+      "tierText": "{t}",
+      "why": "With both Sacrificial mods equipped each mod’s main stat rises 25% and each grants +41.3% Sentient damage instead of +33%.",
+      "wiki": "https://wiki.warframe.com/w/Sacrificial_Set"
+    },
+    "Motus": {
+      "pieces": 3,
+      "affectsWeaponDamage": false,
+      "bonus": "33% / 67% / 100% chance to resist Knockdown while airborne with 1 / 2 / 3 pieces.",
+      "tiers": [
+        "33% Knockdown resistance",
+        "67% Knockdown resistance",
+        "100% Knockdown resistance"
+      ],
+      "tierText": "{t} while airborne",
+      "why": "Knockdown resistance while airborne does not change weapon damage.",
+      "wiki": "https://wiki.warframe.com/w/Motus_Set"
+    },
+    "Proton": {
+      "pieces": 3,
+      "affectsWeaponDamage": false,
+      "bonus": "Gain 17% / 33% / 50% damage reduction during a Wall Latch with 1 / 2 / 3 pieces.",
+      "tiers": [
+        "17% damage reduction while wall latched",
+        "33% damage reduction while wall latched",
+        "50% damage reduction while wall latched"
+      ],
+      "tierText": "{t}",
+      "why": "Defensive bonus while wall latched; it does not change weapon damage.",
+      "wiki": "https://wiki.warframe.com/w/Proton_Set"
+    },
+    "Strain": {
+      "pieces": 4,
+      "affectsWeaponDamage": false,
+      "bonus": "Increases the Helminth Charger’s Maggots and Cysts; Strain Infection gains +20% critical damage per grown Cyst with the full set.",
+      "tiers": [
+        "Strain set bonus",
+        "Strain set bonus",
+        "Strain set bonus",
+        "Strain set bonus + 8-Cyst Strain Infection example"
+      ],
+      "tierText": "{t}",
+      "why": "The set needs the Helminth Charger, its Cysts and companion mods; only the conditional Strain Infection value is modeled.",
+      "wiki": "https://wiki.warframe.com/w/Strain_Set"
+    },
+    "Tek": {
+      "pieces": 4,
+      "affectsWeaponDamage": false,
+      "bonus": "Your companion marks a circular zone every 60 / 45 / 30 / 15 s that deals 50 / 100 / 150 / 200 Slash damage/s within 3 / 6 / 9 / 12 m.",
+      "tiers": [
+        "50 Slash/s in 3 m (60 s cooldown)",
+        "100 Slash/s in 6 m (45 s cooldown)",
+        "150 Slash/s in 9 m (30 s cooldown)",
+        "200 Slash/s in 12 m (15 s cooldown)"
+      ],
+      "tierText": "{t}",
+      "why": "Companion zone damage is outside the single-weapon simulator.",
+      "wiki": "https://wiki.warframe.com/w/Tek_Set"
     }
   }
 }

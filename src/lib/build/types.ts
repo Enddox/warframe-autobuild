@@ -70,6 +70,7 @@ export interface BuildOpts {
   evoRl: number;
   arcane: any;
   passive?: { cd?: number } | null;
+  cond?: boolean;
 }
 
 export interface BuildContext {

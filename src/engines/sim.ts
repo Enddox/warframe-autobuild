@@ -242,18 +242,24 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   const els: any[] = [], direct: any[] = [], tauMods: any[] = [], locks: Record<string, boolean> = {};
   let conv: any = null, forced: any[] = [], vigN = 0, tauSum = 0;
   const kinN = mods.filter((m: any) => m.set === 'Kinbound').length;
+  const sacN = mods.filter((m: any) => m.set === 'Sacrificial').length;
+  const gladN = mods.filter((m: any) => m.set === 'Gladiator').length;
   mods.forEach((m) => {
     // Kinbound set: with both pieces equipped each mod's primary stat rises 25% and the Sentient bonus becomes x1.70.
     const kin2 = m.set === 'Kinbound' && kinN >= 2;
-    b.dmg += m.dmg ? m.dmg * (kin2 ? 1.25 : 1) : 0;
-    b.sc += m.sc || 0; b.cc += m.cc || 0; b.cd += m.cd || 0; b.ms += m.ms || 0;
-    b.fr += (base.isBow && m.frBow) ? m.frBow : (m.fr ? m.fr * (kin2 ? 1.25 : 1) : 0);   // Vigilante Fervor: +45% fire rate, doubled on bows
+    // Sacrificial set: with both pieces equipped each mod's values rise 25% and its Sentient bonus becomes +41.25%.
+    const sac2 = m.set === 'Sacrificial' && sacN >= 2;
+    const scale = kin2 || sac2 ? 1.25 : 1;
+    b.dmg += m.dmg ? m.dmg * scale : 0;
+    b.sc += m.sc || 0; b.cc += m.cc ? m.cc * scale : 0; b.cd += m.cd || 0; b.ms += m.ms || 0;
+    b.fr += (base.isBow && m.frBow) ? m.frBow : (m.fr ? m.fr * scale : 0);   // Vigilante Fervor: +45% fire rate, doubled on bows
     if (m.set === 'Vigilante') vigN++;
     b.mag += m.mag || 0; b.rl += m.rl || 0; b.Impact += m.impact || 0; b.Puncture += m.puncture || 0; b.Slash += m.slash || 0;
     b.puncMax += m.punctureStacks || 0;
     b.gs += m.dmgPerStatus || 0; b.sdmg += m.sdmg || m.statusDamage || 0;
     b.wpd += m.wpd || 0; b.wpcc += m.wpcc || 0; b.dur += m.dur || 0;
-    if (m.fdmg && m.faction && opts.faction && m.faction === opts.faction) b.fm += (kin2 && m.faction === 'Sentient') ? 0.70 : m.fdmg;
+    const fd = m.faction === 'Sentient' && kin2 ? 0.70 : m.faction === 'Sentient' && sac2 ? 0.4125 : m.fdmg;
+    if (fd && m.faction && opts.faction && m.faction === opts.faction) b.fm += fd;
     (m.locks || []).forEach((l: string) => { locks[l] = true; });
     if (m.procConvert) conv = m.procConvert;
     if (m.forceProc) forced.push(m.forceProc);
@@ -264,6 +270,8 @@ export function configure(base: any, mods: any[], opts: any = {}) {
       else direct.push({ el, amt: m.elem });
     }
   });
+  // Gladiator set: +10% melee critical chance per equipped piece per combo tier above 1x; counted at 12x combo (+110% per piece) while conditional mods are on.
+  if (opts.cond !== false && gladN > 0) b.cc += 0.10 * 11 * Math.min(6, gladN);
   // Magazine capacity bonuses are ignored on Bows, Epitaph/Epitaph Prime and Incarnon forms.
   if (base.noMagBonus) b.mag = 0;
   // Incarnon evolution reload speed (e.g. Rapid Reinforcement) stacks additively with reload mods.

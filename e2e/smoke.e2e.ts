@@ -534,15 +534,60 @@ test('primary mod tree is in the library and Exilus slot', async ({ page }) => {
   await page.keyboard.press('Escape');
 });
 
+test('melee mod tree is in the library and Exilus slot', async ({ page }) => {
+  await openBuild(page, 'weapon=Skana&slot=Melee');
+  await page.locator('details.how').last().locator('summary').click();
+  let lib = page.locator('details.how').last();
+  const rowByHref = (root: typeof lib, href: string) => root.locator('tr').filter({ has: page.locator(`a.wiki-link[href="${href}"]`) });
+  const co = rowByHref(lib, 'https://wiki.warframe.com/w/Condition_Overload');
+  await expect(co).toHaveCount(1);
+  await expect(co).not.toHaveClass(/row-disabled/);
+  await expect(co).toContainText('+80% direct damage per unique status type');
+  const steel = rowByHref(lib, 'https://wiki.warframe.com/w/Sacrificial_Steel');
+  await expect(steel).not.toHaveClass(/row-disabled/);
+  await expect(steel).toContainText('+220% crit chance');
+  await expect(steel).toContainText('×1.33 damage to Sentient');
+  const blood = rowByHref(lib, 'https://wiki.warframe.com/w/Blood_Rush');
+  await expect(blood).not.toHaveClass(/row-disabled/);
+  await expect(blood).toContainText('+440% crit chance');
+  await expect(blood).toContainText('12x melee combo');
+  const reach = rowByHref(lib, 'https://wiki.warframe.com/w/Reach');
+  await expect(reach).toHaveClass(/row-disabled/);
+  await expect(reach).toContainText('Range does not change single-target time to kill');
+  const amar = rowByHref(lib, "https://wiki.warframe.com/w/Amar's_Contempt");
+  await expect(amar).toContainText('Not usable on this weapon');
+  await expect(lib).not.toContainText('Counterweight');
+  await page.locator('#exilusSel').click();
+  let list = page.locator('.listbox:not([hidden])');
+  const parry = list.locator('[data-opt-value="Parry"]');
+  await expect(parry).toBeVisible();
+  await expect(parry).toHaveAttribute('aria-disabled', 'true');
+  await expect(list.locator('[data-opt-value="Whirlwind"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await openBuild(page, 'weapon=Glaive&slot=Melee');
+  await page.locator('#exilusSel').click();
+  list = page.locator('.listbox:not([hidden])');
+  await expect(list.locator('[data-opt-value="Whirlwind"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await openBuild(page, 'weapon=Skana&slot=Melee&fm=' + encodeURIComponent('Sacrificial Pressure,Sacrificial Steel'));
+  await expect(page.locator('.slots')).toContainText('+138% damage');
+  await expect(page.locator('.slots')).toContainText('+275% crit chance');
+  await expect(page.locator('.slots')).toContainText('×1.41 damage to Sentient');
+  await expect(page.locator('section.panel').filter({ hasText: 'Sacrificial set' })).toContainText('2 of 2 pieces on this weapon');
+  await expect(page.locator('section.panel').filter({ hasText: 'Sacrificial set' })).toContainText('This bonus is included in the calculation');
+});
+
 test('Auto arcanes searches conditional arcanes with their defaults on and at max', async ({ page }) => {
-  // Melee has two candidates: none and Melee Scourge. With its condition on by default, Auto arcanes can pick it;
-  // with the condition off it would tie with none and stay empty.
+  // Skana's best melee arcane is Melee Retaliation with its shields/overshields conditions at their default maximums.
   await page.goto('/build?weapon=Skana&slot=Melee&autoarc=1');
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
   await expect(page.locator('.cmp')).toBeVisible();
-  await expect(page.locator('#arcSel')).toHaveValue('Melee Scourge');
-  await expect(page.locator('#arcScourgeChk')).toBeChecked();
+  await expect(page.locator('#arcSel')).toHaveValue('Melee Retaliation');
+  await expect(page.locator('#arcRetaliationShields')).toHaveValue('2800');
+  await expect(page.locator('#arcRetaliationOvershields')).toHaveValue('1600');
 });
 
 test('disabled arcanes and mods are red and show their reason on hover', async ({ page }) => {
@@ -700,8 +745,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Incarnon Genesis fixed for crit and added for all four Strun variants');
-  await expect(page.locator('.changelog-list')).toContainText('2112260916');
+  await expect(page.locator('.changelog-list')).toContainText('Melee mod tree added and verified against the wiki');
+  await expect(page.locator('.changelog-list')).toContainText('2112261519');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {
