@@ -22,7 +22,7 @@ const SECONDARY_ARCANES = [
 ];
 
 describe('all secondary weapon arcanes are stored and verified', () => {
-  it('contains every secondary arcane with a wiki link and none left unmodeled', () => {
+  it('contains every secondary arcane with a wiki link and only Secondary Surge left unmodeled', () => {
     const lex = byKey.get('Secondary|Lex Prime')!;
     const names = new Set(ARCANES_DATA.arcanes.filter((a) => a.slot === 'Secondary').map((a) => a.name));
     for (const name of SECONDARY_ARCANES) {
@@ -30,9 +30,10 @@ describe('all secondary weapon arcanes are stored and verified', () => {
       const a = ARCANES_DATA.arcanes.find((x) => x.name === name)!;
       expect(a.wiki, name).toMatch(/^https:\/\/wiki\.warframe\.com\/w\//);
       expect(a.verified, name).toBe(true);
-      expect(a.modeled, name).not.toBe(false);
+      if (name === 'Secondary Surge') expect(a.modeled, name).toBe(false);
+      else expect(a.modeled, name).not.toBe(false);
     }
-    expect(ARCANES_DATA.arcanes.filter((a) => a.slot === 'Secondary' && a.modeled === false)).toHaveLength(0);
+    expect(ARCANES_DATA.arcanes.filter((a) => a.slot === 'Secondary' && a.modeled === false).map((a) => a.name)).toEqual(['Secondary Surge']);
     // Akimbo Slip Shot is restricted to dual-wielded secondaries and cannot go on a single pistol or Exalted weapons.
     expect(arcaneOptions(lex).some((a) => a.name === 'Akimbo Slip Shot')).toBe(false);
     expect(currentArcane(lex, 'Akimbo Slip Shot')).toBeNull();
@@ -41,7 +42,9 @@ describe('all secondary weapon arcanes are stored and verified', () => {
     expect(arcaneOptions(lex).filter((a) => a.slot === 'Secondary')).toHaveLength(SECONDARY_ARCANES.length - 1);
     expect(currentArcane(lex, 'Cascadia Overcharge')).toMatchObject({ kind: 'conditionalCrit', bonus: 3 });
     expect(currentArcane(lex, 'Secondary Encumber')).toMatchObject({ kind: 'encumber', chance: 0.24 });
-    expect(currentArcane(lex, 'Secondary Surge')).toMatchObject({ kind: 'surge', mult: 8 });
+    expect(currentArcane(lex, 'Secondary Surge')).toMatchObject({ kind: 'unmodeled', modeled: false });
+    expect(arcaneInfo(lex, 'Secondary Surge')).toContain('Not modeled');
+    expect(arcaneInfo(lex, 'Secondary Surge')).toContain('unrealistic');
     expect(currentArcane(lex, 'Secondary Targe')).toMatchObject({ kind: 'utility' });
     expect(currentArcane(lex, 'Secondary Targe')).not.toHaveProperty('modeled', false);
     expect(arcaneInfo(lex, 'Secondary Kinship')).toContain('20.04%');
@@ -151,16 +154,25 @@ describe('verified secondary arcane mechanics', () => {
     expect(F.layerRates(fort, e, 1).hNon).toBeCloseTo(F.layerRates(plain, e, 1).hNon, 10);
   });
 
-  it('Secondary Dauntless adds +36 base damage before mods; Surge multiplies final damage by x8', () => {
+  it('Secondary Dauntless adds +36 base damage before mods', () => {
     const b = base({ B0: 10, share: { Impact: 1 } });
     const serration: Mod = { name: 'Hornet Strike', dmg: 2.2 };
     const d = S.configure(b, [serration], { arcane: arc('baseDamage', { flatBase: 36 }) });
     expect(d.B0).toBeCloseTo(46, 12);
     expect(d.A.Impact).toBeCloseTo(46 * 3.2, 10);
+  });
+
+  it('Secondary Surge is disabled (unmodeled) and does not change damage', () => {
+    const lex = byKey.get('Secondary|Lex Prime')!;
+    const surge = currentArcane(lex, 'Secondary Surge');
+    expect(surge).toMatchObject({ kind: 'unmodeled', modeled: false });
+    const b = base({ B0: 10, share: { Impact: 1 } });
+    const serration: Mod = { name: 'Hornet Strike', dmg: 2.2 };
     const plain = S.configure(b, [serration], {});
-    const surge = S.configure(b, [serration], { arcane: arc('surge', { mult: 8 }) });
+    const withSurge = S.configure(b, [serration], { arcane: surge });
+    expect(withSurge.lam).toBeCloseTo(plain.lam, 12);
     const e = enemy();
-    expect(F.layerRates(surge, e, 1).hNon).toBeCloseTo(F.layerRates(plain, e, 1).hNon * 8, 9);
+    expect(F.layerRates(withSurge, e, 1).hNon).toBeCloseTo(F.layerRates(plain, e, 1).hNon, 12);
   });
 
   it('Cascadia Empowered applies flat damage on each proc in both analytic and simulated fights', () => {

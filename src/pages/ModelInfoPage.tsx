@@ -61,6 +61,7 @@ export function ModelInfoPage() {
   useTitle('Model coverage and limitations · Warframe Autobuild');
   const missingArcanes = (ARCANES_DATA.arcanes || []).filter((a) => a.modeled === false);
   const modeledArcanes = (ARCANES_DATA.arcanes || []).filter((a) => a.modeled !== false);
+  const unmodeledSecondary = missingArcanes.filter((a) => a.slot === 'Secondary');
   const incarnonCount = all.filter((w) => w.incarnon).length;
   const missingMods = FAMILY_ORDER.map((fam) => ({
     fam,
@@ -89,7 +90,7 @@ export function ModelInfoPage() {
             <li>Damage types, status effects, elemental combinations, and the <WLink href={WIKI_DATA.sources['Update 45: Tau']}>Update 45</WLink> additions: <WLink href={WIKI_DATA.sources['Tau Damage']}>Tau</WLink>, <WLink href={WIKI_DATA.sources['Bind Damage']}>Bind</WLink>, <WLink href={WIKI_DATA.sources['Marrow Damage']}>Marrow</WLink>, <WLink href={WIKI_DATA.sources['Rend Damage']}>Rend</WLink>, Tau Status vulnerability, and Tau combining with modded IPS.</li>
             <li>Mods with real max-rank values, set bonuses (<WLink href={setWiki('Vigilante')}>Vigilante</WLink> and <WLink href={setWiki('Kinbound')}>Kinbound</WLink>), Exilus utility mods, and the custom <WLink href={WIKI_DATA.sources['Riven Mods']}>Riven</WLink> box.</li>
             <li>
-              Weapon arcanes in the app (all Secondary arcanes plus the Melee and Primary ones implemented so far):{' '}
+              Weapon arcanes modeled in the app (all Secondary arcanes except Secondary Surge, plus the Melee and Primary ones implemented so far):{' '}
               {modeledArcanes.map((a, i) => (
                 <Fragment key={a.name}>
                   {i > 0 ? (i === modeledArcanes.length - 1 ? ' and ' : ', ') : null}
@@ -129,7 +130,7 @@ export function ModelInfoPage() {
         <section className="panel info-panel wide">
           <h3>Arcanes not in the app yet</h3>
           <p>These weapon arcanes appear on the wiki’s <WLink href={WIKI_DATA.sources['Arcane Enhancement']}>Arcane Enhancement</WLink> page, but they have not been added to this app yet. You will not find them in the arcane selector, and the autobuild does not use them. The list below is the weapon arcane portion of the wiki page, grouped by slot.</p>
-          <p>All five weapon arcanes from Update 45 (Tau) are already here: <WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink>, <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink>, <WLink href={arcaneWiki('Secondary Dauntless')}>Secondary Dauntless</WLink> and <WLink href={arcaneWiki('Secondary Targe')}>Secondary Targe</WLink> are modeled, while <WLink href={arcaneWiki('Primary Darkshot')}>Primary Darkshot</WLink> is in the list above as not modeled. Every Secondary weapon arcane is now in the app.</p>
+          <p>All five weapon arcanes from Update 45 (Tau) are already here: <WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink>, <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink>, <WLink href={arcaneWiki('Secondary Dauntless')}>Secondary Dauntless</WLink> and <WLink href={arcaneWiki('Secondary Targe')}>Secondary Targe</WLink> are modeled, while <WLink href={arcaneWiki('Primary Darkshot')}>Primary Darkshot</WLink> is in the list above as not modeled. Every Secondary weapon arcane is now in the app{unmodeledSecondary.length ? `; ${unmodeledSecondary.map((a) => a.name).join(', ')} is listed there but left out of the math` : ''}.</p>
           {MISSING_ARCANES.map((g) => (
             <div key={g.group} className="info-group">
               <h4 className="info-subhead">{g.group} <span className="muted">({g.names.length})</span></h4>

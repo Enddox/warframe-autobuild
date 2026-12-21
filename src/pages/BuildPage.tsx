@@ -236,7 +236,7 @@ export function BuildPage() {
           working = { ...working, elemBonus: best.el };
           result = best.result;
         } else if (working.autoArc) {
-          const opts = [{ name: '' }, ...arcaneOptions(working.w!).map((a) => ({ name: a.name }))];
+          const opts = [{ name: '' }, ...arcaneOptions(working.w!).filter((a) => a.modeled !== false && a.kind !== 'unmodeled').map((a) => ({ name: a.name }))];
           let best: { result: BuildResult; name: string } | null = null;
           let bestRate = -Infinity;
           for (const ao of opts) {

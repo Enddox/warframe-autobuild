@@ -7,9 +7,19 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260353';
+export const APP_VERSION = '2112260414';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260414',
+    date: '21 Dec 2026 · 04:14',
+    title: 'Secondary Surge disabled',
+    summary: 'Secondary Surge no longer changes the numbers: assuming max x8 on every shot was unrealistic.',
+    changes: [
+      'Secondary Surge stays in the arcane selector and in the wiki data, but it is left out of the calculation with a clear not-modeled note. The simulator cannot know ability cast frequency or current Energy, so assuming the x8 multiplier on every shot was unrealistic.',
+      'Auto arcanes never picks an unmodeled arcane. Model notes now lists Secondary Surge under Arcanes left out alongside Primary Darkshot.',
+    ],
+  },
   {
     version: '2112260353',
     date: '21 Dec 2026 · 03:53',

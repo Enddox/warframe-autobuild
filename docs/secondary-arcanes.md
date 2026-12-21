@@ -20,7 +20,7 @@ Revisión de la página completa de la wiki **Arcane Enhancement** y de las pág
 | **Secondary Dexterity** | +60% daño por stack, 6 stacks, 20 s, stacks por melee kills; +7.5 s duración de combo | `utility` | La calculadora solo dispara la secundaria: no hay melee kills, stacks 0; duración de combo no afecta al TTK de un objetivo. |
 | **Secondary Outburst** | Al cambiar a la secundaria consume todo el combo: +20% crítico y +20% daño crítico por combo durante 30 s | `outburst` | Asume 12× combo consumido (+240% en ambos), aditivo con mods como Pistol Gambit/Target Cracker; no modela Venka 13× ni apilado de buffs. |
 | **Secondary Kinship** | +20.04% crítico por buff único de Warframe aplicado a aliados | `buffCrit` | Asume 3 buffs (ejemplo de la wiki): +60.12% aditivo con mods; cada buff extra suma +20.04%. Sin tope de stacks. |
-| **Secondary Surge** | Tras lanzar habilidad, el siguiente disparo gana +0.5% daño por energía actual, máx. ×8 | `surge` | Asume el máximo ×8 disponible en cada disparo; requiere lanzar habilidad con energía suficiente antes de cada disparo, no simulado. |
+| **Secondary Surge** | Tras lanzar habilidad, el siguiente disparo gana +0.5% daño por energía actual, máx. ×8 | `unmodeled` (`modeled: false`) | **Desactivado**: no se puede simular la frecuencia de habilidades ni la energía actual, y asumir ×8 en cada disparo era irreal. Sigue en el selector con nota "Not modeled" y sin efecto en el cálculo. |
 | **Secondary Fortifier** | ×8 daño a Overguard y roba 1 Overguard por cada 100 de daño (tope 15.000) | `overguardDamage` | El multiplicador ×8 se aplica a Overguard en analítico y simulación; el robo defensivo de Overguard no se simula. |
 | **Secondary Irradiate** | Con 10 stacks de Radiation en el objetivo, 180% del daño del golpe en un área de 7 m a otros enemigos | `utility` | No añade daño al objetivo original; sin efecto en TTK de un objetivo único. |
 | **Secondary Cryogenic** | Cada Puncture aplica 3 stacks de Cold al objetivo principal y a enemigos a 15 m | `punctureCold` | Solo objetivo principal; los 3 stacks usan tope 10 y duración 6 s (mods de duración), no se combinan con elementos. El analítico aproxima el lote como tasa extra de Cold; la simulación añade stacks reales. |
@@ -34,6 +34,7 @@ Revisión de la página completa de la wiki **Arcane Enhancement** y de las pág
 - **Cascadia Empowered**: antes la simulación no aplicaba el daño plano; ahora se aplica como instancia extra del tipo del estado que corresponda.
 - **Akimbo Slip Shot**: se comprobó el valor (+65%) y se restringió a armas duales; antes aparecía en cualquier secundaria.
 - **Secondary Dauntless / Secondary Targe**: siguen en el selector, pero ya no están como `modeled:false`; pasan a `baseDamage` y `utility` con su nota.
+- **Secondary Surge**: desactivado (`modeled:false`, `kind:'unmodeled'`). Antes asumía ×8 en cada disparo; como el simulador no conoce la frecuencia de lanzamiento de habilidades ni la energía actual, ese supuesto es irreal. No afecta al daño y Auto arcanes lo excluye.
 
 ## Pendiente fuera de alcance
 

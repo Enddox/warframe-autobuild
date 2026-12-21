@@ -209,14 +209,15 @@
     {
       "name": "Secondary Surge",
       "slot": "Secondary",
-      "kind": "surge",
+      "kind": "unmodeled",
+      "modeled": false,
       "ranks": [
         {
           "damagePerEnergy": 0.005,
           "maxMultiplier": 8
         }
       ],
-      "note": "On ability cast: next shot gets +0.5% damage per current energy, up to +700% (x8 damage multiplier) at rank 5; accumulates across casts and is consumed on firing. Assumes the maximum x8 multiplier is available on every shot; ability cast/energy state is not simulated.",
+      "note": "On Ability Cast: next shot gets +0.5% damage per current Energy, up to x8 (rank 5); accumulates across casts and is consumed on firing. Not modeled: ability cast frequency and current Energy are outside the simulator, and assuming the maximum x8 multiplier on every shot would be unrealistic.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Surge"
     },

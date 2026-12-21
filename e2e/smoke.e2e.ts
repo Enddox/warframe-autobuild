@@ -151,6 +151,7 @@ test('wiki links are stored and shown for weapons, mods, arcanes, factions and s
   await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Primary_Frostbite"]')).toHaveText(/Primary Frostbite/);
   await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Embedded_Catalyzer"]')).toHaveText(/Embedded Catalyzer/);
   await expect(info.getByRole('link', { name: 'Primary Darkshot', exact: true }).first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Primary_Darkshot');
+  await expect(info.getByText('Secondary Surge:')).toBeVisible();
   await expect(info.getByRole('link', { name: 'Secondary Shiver', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Secondary_Shiver');
   await expect(info.getByRole('link', { name: 'Cascadia Flare', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Cascadia_Flare');
   await expect(info.getByRole('link', { name: 'Dabormu', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Dabormu');
@@ -190,6 +191,8 @@ test('all secondary arcanes are available and show modelled info', async ({ page
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
   await expect(page.locator('.cmp')).toBeVisible();
+  await page.locator('#arcSel').selectOption('Secondary Surge');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('Not modeled');
 });
 
 test('forced mods search by name and all 8 stay in the build', async ({ page }) => {
@@ -303,6 +306,7 @@ test('header info symbol opens the model notes page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'What’s modeled and what isn’t', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Arcanes left out' })).toBeVisible();
   await expect(page.getByText('Primary Darkshot:')).toBeVisible();
+  await expect(page.getByText('Secondary Surge:')).toBeVisible();
   await expect(page.locator('.info-list').filter({ hasText: 'laser sight passive' })).toContainText('Leaded Gas');
 });
 
@@ -311,8 +315,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('All secondary arcanes added and verified');
-  await expect(page.locator('.changelog-list')).toContainText('2112260353');
+  await expect(page.locator('.changelog-list')).toContainText('Secondary Surge disabled');
+  await expect(page.locator('.changelog-list')).toContainText('2112260414');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {
