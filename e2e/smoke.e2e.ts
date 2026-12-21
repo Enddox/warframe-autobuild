@@ -253,13 +253,19 @@ test('conditional arcanes start on and numeric conditions start at max', async (
   await expect(page).toHaveURL(/accuracy=0/);
 
   await pickCombo(page, 'arcSel', 'Secondary Kinship');
-  await expect(page.locator('#arcKinshipBuffs')).toHaveValue('99');
-  await expect(page.locator('.arcane-slot .fx')).toContainText('99 active buffs');
+  await expect(page.locator('#arcKinshipBuffs')).toHaveValue('0');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('0 active buffs');
+  await expect(page.locator('.arcane-slot .fx')).toContainText('0.00%');
   await page.locator('#arcKinshipBuffs').fill('5');
   await expect(page.locator('#arcKinshipBuffs')).toHaveValue('5');
   await expect(page).toHaveURL(/buffs=5/);
   await expect(page.locator('.arcane-slot .fx')).toContainText('5 active buffs');
   await expect(page.locator('.arcane-slot .fx')).toContainText('100.20%');
+  // Manual Kinship is still usable: simulate with the chosen buff count.
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.arcane-slot .fx')).toContainText('100.20%');
+  await expect(page.locator('.arcane-slot')).toContainText('% DPS');
 
   await pickCombo(page, 'arcSel', 'Secondary Dauntless');
   await expect(page.locator('#arcDauntlessChk')).toBeChecked();
@@ -446,8 +452,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Arcane conditions start on and at max');
-  await expect(page.locator('.changelog-list')).toContainText('2112260524');
+  await expect(page.locator('.changelog-list')).toContainText('Secondary Kinship buffs off for Auto arcanes');
+  await expect(page.locator('.changelog-list')).toContainText('2112260545');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

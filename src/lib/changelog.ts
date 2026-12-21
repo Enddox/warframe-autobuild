@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260524';
+export const APP_VERSION = '2112260545';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260545',
+    date: '21 Dec 2026 · 05:45',
+    title: 'Secondary Kinship buffs off for Auto arcanes',
+    summary: 'Active Warframe buffs now start at 0 and Auto arcanes evaluates Secondary Kinship with 0 buffs, while manual use still lets you set the count.',
+    changes: [
+      'Secondary Kinship’s Active Warframe buffs field now starts at 0 because Warframe buffs are very conditional. You can still select Kinship manually and raise the count up to 99.',
+      'Auto arcanes evaluates Secondary Kinship with 0 buffs so it does not assume Warframe buffs when searching for the best arcane; the other conditional arcane switches still start enabled.',
+      'The URL stores only deviations from the defaults: buffs=N when above 0, and overcharge=0 / accuracy=0 / akimbo=0 / dauntless=0 / scourge=0 when switched off.',
+    ],
+  },
   {
     version: '2112260524',
     date: '21 Dec 2026 · 05:24',

@@ -7,7 +7,7 @@ import { ComboSelect, type ComboOption } from '../components/ComboSelect';
 import { ModSelect } from '../components/ModSelect';
 import { Switch } from '../components/Switch';
 import { WeaponSearch } from '../components/WeaponSearch';
-import { arcaneOptions, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModChoices, forcedModOptions, GOALS, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
+import { arcaneOptions, autoArcConditionState, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModChoices, forcedModOptions, GOALS, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
 import { buildParams, parseBuildState, setWeapon } from '../lib/build/state';
 import type { BuildResult, BuildState, ExhaustiveHandle, ExhaustiveProgress, Goal, BudgetKey } from '../lib/build/types';
 import { fmt } from '../lib/format';
@@ -244,7 +244,7 @@ export function BuildPage() {
           let best: { result: BuildResult; name: string } | null = null;
           let bestRate = -Infinity;
           for (const ao of opts) {
-            const trial = { ...working, arc: ao.name };
+            const trial = { ...working, arc: ao.name, arcState: autoArcConditionState(working.arcState) };
             const c = context(working.w!, working.idx, trial);
             const h = optimize(c, c.lib, {});
             const r = finish(c, h);

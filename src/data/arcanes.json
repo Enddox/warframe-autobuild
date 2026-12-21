@@ -202,7 +202,7 @@
           "critChancePerBuff": 0.2004
         }
       ],
-      "note": "+20.04% critical chance per unique Warframe buff applied to allies at rank 5, additive with critical chance mods. Set the number of Active Warframe buffs in the arcane slot (starts at the maximum 99; lower it to your real count); each buff adds +20.04%. No maximum stack count in the wiki.",
+      "note": "+20.04% critical chance per unique Warframe buff applied to allies at rank 5, additive with critical chance mods. Set the number of Active Warframe buffs in the arcane slot (starts at 0 because it is very conditional; raise it up to 99 manually); each buff adds +20.04%. Auto arcanes evaluates Secondary Kinship with 0 buffs. The wiki does not state a maximum stack count.",
       "verified": true,
       "wiki": "https://wiki.warframe.com/w/Secondary_Kinship"
     },
