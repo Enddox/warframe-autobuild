@@ -7,9 +7,22 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260650';
+export const APP_VERSION = '2112260722';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260722',
+    date: '21 Dec 2026 · 07:22',
+    title: 'Magazine capacity mods added from the wiki',
+    summary: 'Fifteen magazine capacity mods are now verified and active, the magazine rounding is shared by both engines, and Combo Fury is listed as disabled with its reason.',
+    changes: [
+      'Added the rifle mods Magazine Warp, Primed Magazine Warp, Wildfire, Tainted Mag and Magnetic Capacity, plus the shotgun mods Ammo Stock, Primed Ammo Stock, Atomic Fallout, Shotgun Elementalist and Burdened Magazine. Slip Magazine and Primed Slip Magazine are no longer disabled; Ice Storm and Tainted Clip were already there and are checked again, and Stockpiled Blight covers Kunai and Mk1-Kunai.',
+      'Magazine size now rounds to the nearest whole round and the same rounded size drives the sustained DPS and the shot-by-shot simulation. Bows, Epitaph/Epitaph Prime and Incarnon forms ignore magazine capacity bonuses, and negative reload speed makes reloads take longer.',
+      'Normal and Primed pairs cannot be equipped together. Tainted Mag only appears where the wiki allows it: rifles, launchers and semi-auto rifles, but not Bows, Crossbows or Sniper Rifles.',
+      'Combo Fury is listed under Melee as disabled because it only buffs a secondary weapon for 12 s after a melee kill. Stockpiled Blight models its +200% magazine capacity on Kunai and Mk1-Kunai; its Blight radial effect is not modeled.',
+      'The Strun Wraith sample build now picks Primed Ammo Stock and shows 46,895 effective DPS (up from 36,562), while the Lex Prime sample with Secondary Enervate shows 28,107 after the new mod choices. Model notes and the docs page explain the magazine rules.',
+    ],
+  },
   {
     version: '2112260650',
     date: '21 Dec 2026 · 06:50',

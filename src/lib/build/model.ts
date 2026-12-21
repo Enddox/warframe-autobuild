@@ -95,15 +95,22 @@ export function familyFor(w: Weapon) {
   if (w.slot === 'Secondary') return 'pistol';
   return w.cls === 'Shotgun' ? 'shotgun' : 'rifle';
 }
+function modOnWeapon(x: Mod, w: Weapon) {
+  if (x.requiresWeapon && x.requiresWeapon !== w.name) return false;
+  if (x.requiresWeapons && !x.requiresWeapons.includes(w.name)) return false;
+  if (x.onlyClasses && !x.onlyClasses.includes(w.cls)) return false;
+  if (x.excludeClasses && x.excludeClasses.includes(w.cls)) return false;
+  return true;
+}
 export function forcedModOptions(w: Weapon) {
   const fam = familyFor(w), modelled = (LIB[fam] && LIB[fam].mods) || [];
-  return modelled.filter((x) => x.modeled !== false && !disabled.has(x.name) && (!x.requiresWeapon || x.requiresWeapon === w.name)).map((x) => x.name).filter(Boolean);
+  return modelled.filter((x) => x.modeled !== false && !disabled.has(x.name) && modOnWeapon(x, w)).map((x) => x.name).filter(Boolean);
 }
 /* Force-mod dropdown choices, including disabled entries so their reason can be shown on hover. */
 export function forcedModChoices(w: Weapon) {
   const fam = familyFor(w), list = (LIB[fam] && LIB[fam].mods) || [];
   return list
-    .filter((x) => !x.requiresWeapon || x.requiresWeapon === w.name)
+    .filter((x) => modOnWeapon(x, w))
     .map((x) => ({
       name: x.name,
       disabled: x.modeled === false || disabled.has(x.name),
@@ -236,6 +243,10 @@ export function normTrigger(t: unknown) { return String(t || '').toLowerCase().r
 export function applicable(mod: Mod, entry: WeaponEntry) {
   if (mod.requiresTrigger && normTrigger(entry.Trigger) !== normTrigger(mod.requiresTrigger)) return false;
   if (mod.requiresWeapon && entry.Name !== mod.requiresWeapon) return false;
+  if (mod.requiresWeapons && !mod.requiresWeapons.includes(String(entry.Name || ''))) return false;
+  const cls = String(entry.Class || '');
+  if (mod.onlyClasses && !mod.onlyClasses.includes(cls)) return false;
+  if (mod.excludeClasses && mod.excludeClasses.includes(cls)) return false;
   return true;
 }
 /* Weapon passives that add to the normal additive stat pools. Like conditional mods, aiming effects are only counted while the conditional switch is on. */

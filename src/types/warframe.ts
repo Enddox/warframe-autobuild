@@ -99,6 +99,9 @@ export interface Mod {
   set?: string;
   requiresTrigger?: string;
   requiresWeapon?: string;
+  requiresWeapons?: string[];
+  onlyClasses?: string[];
+  excludeClasses?: string[];
   requiresWeakPoint?: boolean;
   excludes?: string[];
   locks?: string[];

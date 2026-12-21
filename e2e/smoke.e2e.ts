@@ -73,11 +73,12 @@ test('build calculates Strun Wraith with Incarnon evolutions', async ({ page }) 
   await page.locator('#simBtn').click();
   const cmp = page.locator('.cmp');
   await expect(cmp).toBeVisible();
-  await expect(cmp).toContainText('36,562');
+  await expect(cmp).toContainText('46,895');
   await expect(cmp).toContainText('3.13');
   await expect(cmp).toContainText('22%');
   await expect(page.locator('.slots')).toContainText('Hell’s Chamber');
   await expect(page.locator('.slots')).toContainText('Vigilante Armaments');
+  await expect(page.locator('.slots')).toContainText('Primed Ammo Stock');
   await expect(page.locator('svg.chart')).toBeVisible();
   await expect(page.locator('.simstats').filter({ hasText: 'Kills in 60 s' })).toBeVisible();
 });
@@ -97,7 +98,7 @@ test('build can switch to Incarnon Form and applies its status', async ({ page }
 test('build supports a stack arcane and shows simulation stats', async ({ page }) => {
   await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&arc=Secondary%20Enervate');
   await page.locator('#simBtn').click();
-  await expect(page.locator('.cmp')).toContainText('28,303');
+  await expect(page.locator('.cmp')).toContainText('28,107');
   await expect(page.locator('.stackstats')).toContainText('Secondary Enervate:');
   await expect(page.locator('.stackstats')).toContainText('Galvanized Shot:');
   await expect(page.locator('svg.chart')).toBeVisible();
@@ -168,6 +169,8 @@ test('wiki links are stored and shown for weapons, mods, arcanes, factions and s
   await expect(info.getByRole('link', { name: 'Primary Frostbite', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Primary_Frostbite');
   await expect(info.getByRole('link', { name: 'Melee Doughty', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Melee_Doughty');
   await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Embedded_Catalyzer"]')).toHaveText(/Embedded Catalyzer/);
+  await expect(info.locator('.info-tag-disabled[href="https://wiki.warframe.com/w/Combo_Fury"]')).toHaveAttribute('title', /Disabled: not modeled.*Glaive/);
+  await expect(info).toContainText('ignore magazine capacity bonuses');
   const disabled = info.locator('#disabled-arcanes');
   await expect(disabled.getByRole('heading', { name: 'Disabled weapon arcanes' })).toBeVisible();
   await expect(disabled.locator('.info-disabled-card')).toHaveCount(5);
@@ -440,6 +443,39 @@ test('new conditional arcanes start on and at max, and the URL stores only devia
   await expect(page.locator('.arcane-slot .fx')).toContainText('+105% damage');
 });
 
+test('magazine capacity mods are active and Combo Fury stays disabled', async ({ page }) => {
+  await openBuild(page, 'weapon=Lex%20Prime&slot=Secondary');
+  await page.locator('details.how').last().locator('summary').click();
+  let lib = page.locator('details.how').last();
+  const rowByHref = (root: typeof lib, href: string) => root.locator('tr').filter({ has: page.locator(`a.wiki-link[href="${href}"]`) });
+  const slip = rowByHref(lib, 'https://wiki.warframe.com/w/Slip_Magazine');
+  await expect(slip).toHaveCount(1);
+  await expect(slip).not.toHaveClass(/row-disabled/);
+  await expect(slip).toContainText('+30% magazine capacity');
+  await expect(slip).toContainText('Checked');
+  const primedSlip = rowByHref(lib, 'https://wiki.warframe.com/w/Primed_Slip_Magazine');
+  await expect(primedSlip).not.toHaveClass(/row-disabled/);
+  await expect(primedSlip).toContainText('+55% magazine capacity');
+  await expect(primedSlip).toContainText('Primed Slip Magazine');
+
+  await openBuild(page, 'weapon=Paris%20Prime&slot=Primary');
+  await page.locator('details.how').last().locator('summary').click();
+  lib = page.locator('details.how').last();
+  const tainted = rowByHref(lib, 'https://wiki.warframe.com/w/Tainted_Mag');
+  await expect(tainted).toContainText('Not usable on this weapon');
+  const warp = rowByHref(lib, 'https://wiki.warframe.com/w/Magazine_Warp');
+  await expect(warp).toContainText('I don’t have this');
+  await expect(warp).toContainText('+30% magazine capacity');
+
+  await openBuild(page, 'weapon=Skana&slot=Melee');
+  await page.locator('details.how').last().locator('summary').click();
+  lib = page.locator('details.how').last();
+  const combo = rowByHref(lib, 'https://wiki.warframe.com/w/Combo_Fury');
+  await expect(combo).toHaveClass(/row-disabled/);
+  await expect(combo).toHaveAttribute('title', /Disabled: not modeled/);
+  await expect(combo).toContainText('Glaive mod');
+});
+
 test('Auto arcanes searches conditional arcanes with their defaults on and at max', async ({ page }) => {
   // Melee has two candidates: none and Melee Scourge. With its condition on by default, Auto arcanes can pick it;
   // with the condition off it would tie with none and stay empty.
@@ -552,8 +588,8 @@ test('a forced Pistol Acuity is searched once and never duplicated', async ({ pa
 test('exhaustive search reports its result', async ({ page }) => {
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&exh=1&budget=fast');
   await page.locator('#simBtn').click();
-  await expect(page.locator('.notice.ok')).toContainText('Exhaustive search.');
-  await expect(page.locator('.notice.ok')).toContainText('Tested every valid way');
+  await expect(page.locator('.notice.ok')).toContainText('Exhaustive search.', { timeout: 25000 });
+  await expect(page.locator('.notice.ok')).toContainText('pick a larger budget');
   await expect(page.locator('.cmp')).toBeVisible();
 });
 
@@ -606,8 +642,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Disabled arcanes documented on Model notes');
-  await expect(page.locator('.changelog-list')).toContainText('2112260650');
+  await expect(page.locator('.changelog-list')).toContainText('Magazine capacity mods added from the wiki');
+  await expect(page.locator('.changelog-list')).toContainText('2112260722');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

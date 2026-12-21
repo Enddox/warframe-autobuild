@@ -176,9 +176,12 @@ export function prepare(entry: Record<string, unknown>, m: { baseShot: number; m
   const share: Record<string, number> = {};
   Object.keys(t).forEach((k) => { share[k] = t[k] / sum; });
   const ms0 = m.ms || 1;
+  const name = String(entry.Name || ''), cls = String(entry.Class || '');
   return { B0: m.baseShot / ms0, share, ms0, cc0: m.cc, cm0: m.cm, sc0: m.sc, rate0: m.rate,
-    mag0: m.mag, reload0: m.reload, melee: slot === 'Melee', primary: slot === 'Primary', isBow: entry.Class === 'Bow',
-    battery: entry.AmmoType === 'None' };
+    mag0: m.mag, reload0: m.reload, melee: slot === 'Melee', primary: slot === 'Primary', isBow: cls === 'Bow',
+    battery: entry.AmmoType === 'None',
+    // Magazine capacity bonuses do not apply to Bows, Epitaph/Epitaph Prime or Incarnon forms (wiki: Magazine Capacity).
+    noMagBonus: cls === 'Bow' || name === 'Epitaph' || name === 'Epitaph Prime' || /incarnon/i.test(String(entry.AttackName || '')) };
 }
 
 const PRIMARY = ['Heat', 'Cold', 'Electricity', 'Toxin'];
@@ -261,6 +264,8 @@ export function configure(base: any, mods: any[], opts: any = {}) {
       else direct.push({ el, amt: m.elem });
     }
   });
+  // Magazine capacity bonuses are ignored on Bows, Epitaph/Epitaph Prime and Incarnon forms.
+  if (base.noMagBonus) b.mag = 0;
   // Incarnon evolution reload speed (e.g. Rapid Reinforcement) stacks additively with reload mods.
   b.rl += opts.evoRl || 0;
   // Weapon passives that add to the same additive pools as mods (e.g. Vesper 77 aiming crit damage).
@@ -401,7 +406,8 @@ export function configure(base: any, mods: any[], opts: any = {}) {
       const effectiveMag = base.mag0 * (1 + b.mag) / ammoCost;
       m = Math.max(1, Math.round(effectiveMag));
       rel = (base.reload0 || 0) / Math.max(0.05, 1 + b.rl + extraRl);
-      eff = effectiveMag / (effectiveMag / rate + rel);
+      // Both engines fire whole rounds: use the rounded magazine size for sustained DPS too.
+      eff = m / (m / rate + rel);
     }
     return { mag: m, reload: rel, r: eff };
   };
