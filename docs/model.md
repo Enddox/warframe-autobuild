@@ -252,7 +252,7 @@ Familia de mods según el arma: melee → `melee`; secundaria → `pistol`; prim
 
 - **Datos:** cada fila de `primary_weapons.json`, `secondary_weapons.json` y `melee_weapons.json` guarda `Wiki`; cada mod y set de `mods.json`, cada arcano de `arcanes.json` y cada facción de `enemies.json` guardan `wiki` (las facciones también `wikiDamage`). `src/data/wiki.json` (`WIKI_DATA`) guarda `home` y las páginas compartidas de mecánicas/actualizaciones.
 - **Script:** `node scripts/add-wiki-links.mjs` rellena o actualiza esos campos; contempla `Vinquibus (Primary|Melee)` → `Vinquibus`, `Dark Split-Sword (...)` → `Dark_Split-Sword` y `Hell’s Chamber` → `Hell's_Chamber`. `Neutralyst` enlaza a `Factions` porque no tiene página propia.
-- **UI:** botón/fila Wiki en el detalle del arma; enlaces en nombres de ranuras y biblioteca de mods, panel de arcanos, resumen de sets, facción enemiga en Build y lista de fuentes en `/info`.
+- **UI:** botón/fila Wiki en el detalle del arma; enlaces en nombres de ranuras y biblioteca de mods, panel de arcanos, resumen de sets, facción enemiga en Build y `/info`, donde todos los arcanos (incluidos los 40 que faltan en `WIKI_DATA.missingArcanes`), mods, armas, sets y facciones mencionados enlazan a la wiki; las etiquetas de mods/arcanos llevan ↗ y clase `.info-tag-link`.
 
 ### Suposiciones y límites
 

@@ -1,5 +1,6 @@
+import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ARCANES_DATA, MODS_DATA, WIKI_DATA } from '../data';
+import { ARCANES_DATA, ENEMIES_DATA, MODS_DATA, WIKI_DATA } from '../data';
 import { all } from '../lib/catalog';
 import { useTitle } from '../lib/useTitle';
 import type { Mod } from '../types/warframe';
@@ -7,9 +8,21 @@ import type { Mod } from '../types/warframe';
 const FAMILY_ORDER = ['rifle', 'shotgun', 'pistol', 'melee'];
 const FAMILY_NAMES: Record<string, string> = { rifle: 'Rifle', shotgun: 'Shotgun', pistol: 'Pistol', melee: 'Melee' };
 
+const MOD_BY_NAME = new Map<string, Mod>();
+Object.values(MODS_DATA.families).forEach((family) => {
+  family.mods.forEach((m) => { if (!MOD_BY_NAME.has(m.name)) MOD_BY_NAME.set(m.name, m); });
+});
+const WEAPON_BY_NAME = new Map(all.map((w) => [w.name, w]));
+const ARCANE_BY_NAME = new Map(ARCANES_DATA.arcanes.map((a) => [a.name, a]));
+
+const weaponWiki = (name: string) => WEAPON_BY_NAME.get(name)?.wiki;
+const modWiki = (name: string) => MOD_BY_NAME.get(name)?.wiki;
+const arcaneWiki = (name: string) => ARCANE_BY_NAME.get(name)?.wiki || WIKI_DATA.missingArcanes[name];
+const setWiki = (name: string) => MODS_DATA.sets[name]?.wiki;
+
 /* Weapon arcanes from the wiki's Arcane Enhancement page that are not in the app yet.
  * Update 45 weapon arcanes are already in arcanes.json, so they are not repeated here. */
-const MISSING_ARCANES: Array<{ group: string; names: string[] }> = [
+export const MISSING_ARCANES: Array<{ group: string; names: string[] }> = [
   {
     group: 'Primary, Longbow and Shotgun',
     names: [
@@ -42,9 +55,20 @@ function reasonAfter(note: string) {
   return i >= 0 ? note.slice(i + 'Not modeled:'.length).trim() : note;
 }
 
+function WLink({ href, children }: { href?: string; children: ReactNode }) {
+  if (!href) return <>{children}</>;
+  return <a className="wiki-link" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+}
+
+function TagLink({ name, href, title }: { name: string; href?: string; title?: string }) {
+  if (!href) return <span className="info-tag" title={title}>{name}</span>;
+  return <a className="info-tag info-tag-link" href={href} target="_blank" rel="noopener noreferrer" title={title || `${name} on WARFRAME Wiki`}>{name} ↗</a>;
+}
+
 export function ModelInfoPage() {
   useTitle('Model coverage and limitations · Warframe Autobuild');
   const missingArcanes = (ARCANES_DATA.arcanes || []).filter((a) => a.modeled === false);
+  const modeledArcanes = (ARCANES_DATA.arcanes || []).filter((a) => a.modeled !== false);
   const incarnonCount = all.filter((w) => w.incarnon).length;
   const missingMods = FAMILY_ORDER.map((fam) => ({
     fam,
@@ -62,7 +86,7 @@ export function ModelInfoPage() {
       <div className="info-grid">
         <section className="panel info-panel">
           <h3>Read this first</h3>
-          <p>This is a fan-made calculator built on WARFRAME Wiki data. It gets the common cases right: weapon damage per hit, criticals, status effects, most mods, set bonuses, damage-changing arcanes, and a single-target fight against a custom enemy.</p>
+          <p>This is a fan-made calculator built on <WLink href={WIKI_DATA.home}>WARFRAME Wiki</WLink> data. It gets the common cases right: weapon damage per hit, criticals, status effects, most mods, set bonuses, damage-changing arcanes, and a single-target fight against a custom enemy.</p>
           <p>It is not a full copy of the game. Some effects need information the simulator does not have, like your Warframe, your Overguard, your combo count or what other enemies are standing nearby. When a build leans on one of the gaps below, treat the result as a rough guide rather than an exact prediction.</p>
         </section>
 
@@ -70,11 +94,19 @@ export function ModelInfoPage() {
           <h3>What is modeled</h3>
           <ul className="info-list">
             <li>Weapon attack stats, criticals, multishot, fire rate, magazine and reload for all {all.length} weapons in the catalogue.</li>
-            <li>Damage types, status effects, elemental combinations, and the Update 45 additions: Tau, Bind, Marrow, Rend, Tau Status vulnerability, and Tau combining with modded IPS.</li>
-            <li>Mods with real max-rank values, set bonuses (Vigilante and Kinbound), Exilus utility mods, and the custom Riven box.</li>
-            <li>Weapon arcanes that change damage: Secondary Merciless, Secondary Enervate, Cascadia Empowered, Cascadia Flare, Cascadia Overcharge, Akimbo Slip Shot, Shotgun Chipflip and Melee Scourge.</li>
-            <li>Vesper 77’s laser sight passive (+40% Critical Damage while aiming, additive with crit damage mods) and its exclusive Leaded Gas augment (+300% Gas damage and +300% Status Chance after a weak point hit).</li>
-            <li>Incarnon evolutions for Strun Wraith, and enemy damage weaknesses, resistances, armor, shields and Overguard for a single target.</li>
+            <li>Damage types, status effects, elemental combinations, and the <WLink href={WIKI_DATA.sources['Update 45: Tau']}>Update 45</WLink> additions: <WLink href={WIKI_DATA.sources['Tau Damage']}>Tau</WLink>, <WLink href={WIKI_DATA.sources['Bind Damage']}>Bind</WLink>, <WLink href={WIKI_DATA.sources['Marrow Damage']}>Marrow</WLink>, <WLink href={WIKI_DATA.sources['Rend Damage']}>Rend</WLink>, Tau Status vulnerability, and Tau combining with modded IPS.</li>
+            <li>Mods with real max-rank values, set bonuses (<WLink href={setWiki('Vigilante')}>Vigilante</WLink> and <WLink href={setWiki('Kinbound')}>Kinbound</WLink>), Exilus utility mods, and the custom <WLink href={WIKI_DATA.sources['Riven Mods']}>Riven</WLink> box.</li>
+            <li>
+              Weapon arcanes that change damage:{' '}
+              {modeledArcanes.map((a, i) => (
+                <Fragment key={a.name}>
+                  {i > 0 ? (i === modeledArcanes.length - 1 ? ' and ' : ', ') : null}
+                  <WLink href={a.wiki}>{a.name}</WLink>
+                </Fragment>
+              ))}.
+            </li>
+            <li><WLink href={weaponWiki('Vesper 77')}>Vesper 77</WLink>’s laser sight passive (+40% Critical Damage while aiming, additive with crit damage mods) and its exclusive <WLink href={modWiki('Leaded Gas')}>Leaded Gas</WLink> augment (+300% Gas damage and +300% Status Chance after a weak point hit).</li>
+            <li>Incarnon evolutions for <WLink href={weaponWiki('Strun Wraith')}>Strun Wraith</WLink>, and enemy damage weaknesses, resistances, armor, shields and Overguard for a single target.</li>
           </ul>
         </section>
 
@@ -83,7 +115,7 @@ export function ModelInfoPage() {
           <p>These show up in the arcane selector so you know they exist, but they do not change the numbers yet.</p>
           <ul className="info-list">
             {missingArcanes.map((a) => (
-              <li key={a.name}><strong>{a.name}:</strong> {reasonAfter(a.note || '')}</li>
+              <li key={a.name}><strong><WLink href={a.wiki}>{a.name}</WLink>:</strong> {reasonAfter(a.note || '')}</li>
             ))}
           </ul>
         </section>
@@ -95,36 +127,36 @@ export function ModelInfoPage() {
             <div key={g.fam} className="info-group">
               <h4 className="info-subhead">{FAMILY_NAMES[g.fam]} <span className="muted">({g.mods.length})</span></h4>
               <div className="info-tags">
-                {g.mods.map((m) => <span key={m.name} className="info-tag" title={m.note || 'Not modeled'}>{m.name}</span>)}
+                {g.mods.map((m) => <TagLink key={m.name} name={m.name} href={m.wiki} title={m.note || 'Not modeled'} />)}
               </div>
             </div>
           ))}
-          <p className="info-foot">Exploitation, Death Sender and Final Mercy only work on enemies open to Mercy Kills. Point Attraction applies Void Bullet Attractor, which redirects shots into a weak point. The rest are utility, Exilus, weapon-specific or ammo mods.</p>
+          <p className="info-foot"><WLink href={modWiki('Exploitation')}>Exploitation</WLink>, <WLink href={modWiki('Death Sender')}>Death Sender</WLink> and <WLink href={modWiki('Final Mercy')}>Final Mercy</WLink> only work on enemies open to Mercy Kills. <WLink href={modWiki('Point Attraction')}>Point Attraction</WLink> applies Void Bullet Attractor, which redirects shots into a weak point. The rest are utility, Exilus, weapon-specific or ammo mods.</p>
         </section>
 
         <section className="panel info-panel wide">
           <h3>Arcanes not in the app yet</h3>
-          <p>These weapon arcanes appear on the wiki’s Arcane Enhancement page, but they have not been added to this app yet. You will not find them in the arcane selector, and the autobuild does not use them. The list below is the weapon arcane portion of the wiki page, grouped by slot.</p>
-          <p>All five weapon arcanes from Update 45 (Tau) are already here: Shotgun Chipflip and Melee Scourge are modeled, while Secondary Dauntless, Primary Darkshot and Secondary Targe are in the list above as not modeled. The other Update 45 arcanes are for Warframes or Operators, which this tool does not cover.</p>
+          <p>These weapon arcanes appear on the wiki’s <WLink href={WIKI_DATA.sources['Arcane Enhancement']}>Arcane Enhancement</WLink> page, but they have not been added to this app yet. You will not find them in the arcane selector, and the autobuild does not use them. The list below is the weapon arcane portion of the wiki page, grouped by slot.</p>
+          <p>All five weapon arcanes from Update 45 (Tau) are already here: <WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink> and <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink> are modeled, while <WLink href={arcaneWiki('Secondary Dauntless')}>Secondary Dauntless</WLink>, <WLink href={arcaneWiki('Primary Darkshot')}>Primary Darkshot</WLink> and <WLink href={arcaneWiki('Secondary Targe')}>Secondary Targe</WLink> are in the list above as not modeled. The other Update 45 arcanes are for Warframes or Operators, which this tool does not cover.</p>
           {MISSING_ARCANES.map((g) => (
             <div key={g.group} className="info-group">
               <h4 className="info-subhead">{g.group} <span className="muted">({g.names.length})</span></h4>
               <div className="info-tags">
-                {g.names.map((name) => <span key={name} className="info-tag">{name}</span>)}
+                {g.names.map((name) => <TagLink key={name} name={name} href={WIKI_DATA.missingArcanes[name]} />)}
               </div>
             </div>
           ))}
-          <p className="info-foot">That is {MISSING_ARCANES.reduce((n, g) => n + g.names.length, 0)} weapon arcanes not in the app yet, plus the {missingArcanes.length} listed above that are in the app but not modeled. Source: WARFRAME Wiki, Arcane Enhancement.</p>
+          <p className="info-foot">That is {MISSING_ARCANES.reduce((n, g) => n + g.names.length, 0)} weapon arcanes not in the app yet, plus the {missingArcanes.length} listed above that are in the app but not modeled. Source: WARFRAME Wiki, <WLink href={WIKI_DATA.sources['Arcane Enhancement']}>Arcane Enhancement</WLink>.</p>
         </section>
 
         <section className="panel info-panel wide">
           <h3>Weapon features not in the math</h3>
           <ul className="info-list">
-            <li><strong>Unique weapon traits and passives.</strong> The simulator uses the attack stats: damage, crit, status, multishot, fire rate, magazine, reload and so on. Most special effects on a weapon are not part of the calculation, such as Dabormu’s slide orbs applying Tau status, Vitrica Prime’s glassing and shattering, Rauta Prime’s combo gain, Vondar’s charge and homing shots, Corecracker’s kill blasts and Venato Prime’s extra Tau status. The one passive modeled today is Vesper 77’s laser sight, listed above.</li>
-            <li><strong>Incarnon Genesis beyond Strun Wraith.</strong> Only <strong>Strun Wraith</strong> has its EVO2–EVO4 choices modeled. {incarnonCount > 1 ? `The other ${incarnonCount - 1} Incarnon weapons stay` : 'Other Incarnon weapons stay'} at their normal attack stats; Incarnon forms, charge rules, transformations and area damage are not included.</li>
-            <li><strong>Exalted weapons.</strong> Weapons like Corecracker appear with their attack stats, but ability scaling, Warframe mods and the arcane restrictions of Exalted weapons are not handled. Some arcanes cannot go on an Exalted weapon in the game.</li>
-            <li><strong>Melee combo, heavy attacks and stances.</strong> Damage and status per hit are modeled. Combo count, heavy attack multipliers, Tennokai and stance effects are not. Melee Scourge assumes your combo is below 6×.</li>
-            <li><strong>Rivens.</strong> The Riven box is a custom mod where you type the numbers the game shows. It takes one element at most and cannot include Tau, because the game does not allow Tau on Rivens. The box does not roll or price Rivens, and IPS numbers copied from the game already include the Update 45 ×1.5 boost.</li>
+            <li><strong>Unique weapon traits and passives.</strong> The simulator uses the attack stats: damage, crit, status, multishot, fire rate, magazine, reload and so on. Most special effects on a weapon are not part of the calculation, such as <WLink href={weaponWiki('Dabormu')}>Dabormu</WLink>’s slide orbs applying Tau status, <WLink href={weaponWiki('Vitrica Prime')}>Vitrica Prime</WLink>’s glassing and shattering, <WLink href={weaponWiki('Rauta Prime')}>Rauta Prime</WLink>’s combo gain, <WLink href={weaponWiki('Vondar')}>Vondar</WLink>’s charge and homing shots, <WLink href={weaponWiki('Corecracker')}>Corecracker</WLink>’s kill blasts and <WLink href={weaponWiki('Venato Prime')}>Venato Prime</WLink>’s extra Tau status. The one passive modeled today is <WLink href={weaponWiki('Vesper 77')}>Vesper 77</WLink>’s laser sight, listed above.</li>
+            <li><strong>Incarnon Genesis beyond <WLink href={weaponWiki('Strun Wraith')}>Strun Wraith</WLink>.</strong> Only <WLink href={weaponWiki('Strun Wraith')}>Strun Wraith</WLink> has its EVO2–EVO4 choices modeled. {incarnonCount > 1 ? `The other ${incarnonCount - 1} Incarnon weapons stay` : 'Other Incarnon weapons stay'} at their normal attack stats; Incarnon forms, charge rules, transformations and area damage are not included. See <WLink href={WIKI_DATA.sources['Incarnon Genesis']}>Incarnon Genesis</WLink> on the wiki.</li>
+            <li><strong>Exalted weapons.</strong> Weapons like <WLink href={weaponWiki('Corecracker')}>Corecracker</WLink> appear with their attack stats, but ability scaling, Warframe mods and the arcane restrictions of Exalted weapons are not handled. Some arcanes cannot go on an Exalted weapon in the game.</li>
+            <li><strong>Melee combo, heavy attacks and stances.</strong> Damage and status per hit are modeled. Combo count, heavy attack multipliers, Tennokai and stance effects are not. <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink> assumes your combo is below 6×.</li>
+            <li><strong>Rivens.</strong> The <WLink href={WIKI_DATA.sources['Riven Mods']}>Riven</WLink> box is a custom mod where you type the numbers the game shows. It takes one element at most and cannot include Tau, because the game does not allow Tau on Rivens. The box does not roll or price Rivens, and IPS numbers copied from the game already include the Update 45 ×1.5 boost.</li>
             <li><strong>Everything outside weapons.</strong> Warframe mods, abilities and buffs, companions and beast claws, Archwings, Archguns, Archmelee, Operator and Warframe arcanes, and mission rewards are outside this tool.</li>
           </ul>
         </section>
@@ -132,14 +164,14 @@ export function ModelInfoPage() {
         <section className="panel info-panel wide">
           <h3>Where the estimate is rough</h3>
           <ul className="info-list">
-            <li><strong>One enemy at a time.</strong> Area damage, extra targets, enemy abilities, shield gate, shield regeneration, punch-through and ammo pickups are ignored. Bind’s pull, Marrow’s damage redirection and Rend’s extra orbs count as status types and show their damage, but their special effects do not change the time to kill here.</li>
-            <li><strong>Conditional effects.</strong> Conditional mods are counted as active at full stacks unless you turn off “Count conditional mods”. Vesper 77’s aiming bonus follows the same switch. “Weak point hits” is a slider you set, not something the calculator predicts per shot. Leaded Gas is counted at full uptime whenever Weak point hits is above 0% and conditional mods are on; its 6-second refresh timer is not tracked.</li>
+            <li><strong>One enemy at a time.</strong> Area damage, extra targets, enemy abilities, shield gate, shield regeneration, punch-through and ammo pickups are ignored. <WLink href={WIKI_DATA.sources['Bind Damage']}>Bind</WLink>’s pull, <WLink href={WIKI_DATA.sources['Marrow Damage']}>Marrow</WLink>’s damage redirection and <WLink href={WIKI_DATA.sources['Rend Damage']}>Rend</WLink>’s extra orbs count as status types and show their damage, but their special effects do not change the time to kill here.</li>
+            <li><strong>Conditional effects.</strong> Conditional mods are counted as active at full stacks unless you turn off “Count conditional mods”. <WLink href={weaponWiki('Vesper 77')}>Vesper 77</WLink>’s aiming bonus follows the same switch. “Weak point hits” is a slider you set, not something the calculator predicts per shot. <WLink href={modWiki('Leaded Gas')}>Leaded Gas</WLink> is counted at full uptime whenever Weak point hits is above 0% and conditional mods are on; its 6-second refresh timer is not tracked.</li>
             <li><strong>No mod capacity or polarities.</strong> The tool assumes every max-rank mod fits. It ignores mod capacity, polarities, Forma and whether you own an Arcane Adapter or Exilus Adapter. The Exilus slot is informational only: the wiki lists only utility mods there, so it does not change the time to kill.</li>
-            <li><strong>Tau status.</strong> The optimiser uses an expected Tau stack curve; the fight chart tracks the real 8-second stacks shot by shot. Forced procs are not multiplied by Tau’s status chance vulnerability. When Tau combines into Bind, Marrow or Rend, it stops being separate Tau damage and cannot also apply Tau status.</li>
-            <li><strong>Shotgun Chipflip and Melee Scourge.</strong> Chipflip is modeled as average uptime for its +150% crit chance and +150% crit damage buffs, based on pellets per shot, fire rate and your Weak point hits setting. Scourge adds expected random status procs from its 15% chance on hit; the exact 5-second buff clock and combo count are not simulated.</li>
-            <li><strong>Secondary Enervate.</strong> Its average crit chance comes from a cycle model and is close to the wiki formula, but the 30 activations per second limit and some multi-hit cases are simplified.</li>
-            <li><strong>Kinbound set.</strong> With both Kinbound mods equipped, each one carries a ×1.70 bonus against Sentients. The calculator adds the two faction bonuses together (×2.40). We have not confirmed whether the game adds or multiplies them.</li>
-            <li><strong>New Tau enemy scaling.</strong> Fornax Drowners and Sump Dazannah use placeholder level-scaling curves. Their damage weaknesses and resistances are from the wiki.</li>
+            <li><strong>Tau status.</strong> The optimiser uses an expected Tau stack curve; the fight chart tracks the real 8-second stacks shot by shot. Forced procs are not multiplied by Tau’s status chance vulnerability. When Tau combines into Bind, Marrow or Rend, it stops being separate Tau damage and cannot also apply Tau status. See <WLink href={WIKI_DATA.sources['Tau Damage']}>Tau Damage</WLink> on the wiki.</li>
+            <li><strong><WLink href={arcaneWiki('Shotgun Chipflip')}>Shotgun Chipflip</WLink> and <WLink href={arcaneWiki('Melee Scourge')}>Melee Scourge</WLink>.</strong> Chipflip is modeled as average uptime for its +150% crit chance and +150% crit damage buffs, based on pellets per shot, fire rate and your Weak point hits setting. Scourge adds expected random status procs from its 15% chance on hit; the exact 5-second buff clock and combo count are not simulated.</li>
+            <li><strong><WLink href={arcaneWiki('Secondary Enervate')}>Secondary Enervate</WLink>.</strong> Its average crit chance comes from a cycle model and is close to the wiki formula, but the 30 activations per second limit and some multi-hit cases are simplified.</li>
+            <li><strong><WLink href={setWiki('Kinbound')}>Kinbound set</WLink>.</strong> With both <WLink href={modWiki('Kinbound Hornet Strike')}>Kinbound Hornet Strike</WLink> and <WLink href={modWiki('Kinbound Gunslinger')}>Kinbound Gunslinger</WLink> equipped, each one carries a ×1.70 bonus against Sentients. The calculator adds the two faction bonuses together (×2.40). We have not confirmed whether the game adds or multiplies them.</li>
+            <li><strong>New Tau enemy scaling.</strong> <WLink href={ENEMIES_DATA.factions['Fornax Drowners']?.wiki}>Fornax Drowners</WLink> and <WLink href={ENEMIES_DATA.factions['Sump Dazannah']?.wiki}>Sump Dazannah</WLink> use placeholder level-scaling curves. Their damage weaknesses and resistances are from the wiki.</li>
             <li><strong>Wiki values.</strong> A mod marked “≈” in the library has not been re-checked against the wiki recently. Enemy base stats come from the wiki, and the formulas are an estimate, not a frame-perfect simulation.</li>
           </ul>
         </section>

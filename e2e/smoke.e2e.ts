@@ -147,6 +147,13 @@ test('wiki links are stored and shown for weapons, mods, arcanes, factions and s
   await page.goto('/info');
   await expect(page.getByRole('link', { name: 'Update 45: Tau ↗' })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Update_45:_Tau');
   await expect(page.getByRole('link', { name: 'Arcane Enhancement ↗' })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Arcane_Enhancement');
+  const info = page.locator('.info-page');
+  await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Primary_Frostbite"]')).toHaveText(/Primary Frostbite/);
+  await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Embedded_Catalyzer"]')).toHaveText(/Embedded Catalyzer/);
+  await expect(info.getByRole('link', { name: 'Secondary Dauntless', exact: true }).first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Secondary_Dauntless');
+  await expect(info.getByRole('link', { name: 'Cascadia Flare', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Cascadia_Flare');
+  await expect(info.getByRole('link', { name: 'Dabormu', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Dabormu');
+  await expect(info.getByRole('link', { name: 'Fornax Drowners', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Fornax_Drowners');
 });
 
 test('Kinbound set shows its enhanced values on both mods', async ({ page }) => {
@@ -284,8 +291,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Wiki links stored for every item');
-  await expect(page.locator('.changelog-list')).toContainText('2112260318');
+  await expect(page.locator('.changelog-list')).toContainText('Clickable wiki links on Model notes');
+  await expect(page.locator('.changelog-list')).toContainText('2112260328');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

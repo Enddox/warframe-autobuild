@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { all } from '../lib/catalog';
 import { ARCANES_DATA, ENEMIES_DATA, MODS_DATA, WIKI_DATA } from './index';
+import { MISSING_ARCANES } from '../pages/ModelInfoPage';
 
 const wikiUrl = /^https:\/\/wiki\.warframe\.com\/w\//;
 
@@ -37,5 +38,10 @@ describe('stored wiki links', () => {
     expect(WIKI_DATA.home).toBe('https://wiki.warframe.com/');
     expect(WIKI_DATA.sources['Update 45: Tau']).toBe('https://wiki.warframe.com/w/Update_45:_Tau');
     for (const url of Object.values(WIKI_DATA.sources)) expect(url).toMatch(wikiUrl);
+    const missingNames = MISSING_ARCANES.flatMap((g) => g.names);
+    expect(missingNames).toHaveLength(40);
+    for (const name of missingNames) expect(WIKI_DATA.missingArcanes[name], name).toMatch(wikiUrl);
+    expect(Object.keys(WIKI_DATA.missingArcanes)).toHaveLength(40);
+    expect(WIKI_DATA.missingArcanes['Primary Frostbite']).toBe('https://wiki.warframe.com/w/Primary_Frostbite');
   });
 });

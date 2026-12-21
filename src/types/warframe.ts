@@ -237,4 +237,5 @@ export interface IncarnonData {
 export interface WikiData {
   home: string;
   sources: Record<string, string>;
+  missingArcanes: Record<string, string>;
 }

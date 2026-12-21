@@ -89,7 +89,7 @@ Los datasets se convirtieron de `data/*.js` a JSON en `src/data/` y se importan 
 - `arcanes.json`: 11 arcanos de arma (secundarios, primarios, escopeta y melee; U45 incluida)
 - `enemies.json`: facciones, modificadores de daño y enemigos de referencia (cada facción guarda `wiki` y `wikiDamage`)
 - `incarnon.json`: evoluciones de Incarnon Genesis modeladas (hoy Strun Wraith)
-- `wiki.json`: páginas compartidas de la wiki (daño, estados, facciones, escalado, Steel Path, Eximus, arcanos, augments, Incarnon, Rivens, set Kinbound y Update 45)
+- `wiki.json`: páginas compartidas de la wiki (daño, estados, facciones, escalado, Steel Path, Eximus, arcanos, augments, Incarnon, Rivens, set Kinbound y Update 45) y `missingArcanes` con los 40 arcanos de arma que aún no están en la app
 
 Cada fila de arma guarda `Wiki`, cada mod/set/arcano guarda `wiki` y cada facción `wiki` + `wikiDamage`. Para rellenarlos tras refrescar datos: `node scripts/add-wiki-links.mjs`. La interfaz muestra esos enlaces en el detalle del arma, las ranuras y biblioteca de mods, el panel de arcanos, el resumen de sets, la facción enemiga y `/info`.
 

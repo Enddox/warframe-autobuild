@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260318';
+export const APP_VERSION = '2112260328';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260328',
+    date: '21 Dec 2026 · 03:28',
+    title: 'Clickable wiki links on Model notes',
+    summary: 'Every item mentioned on Model notes now links to its WARFRAME Wiki page.',
+    changes: [
+      'Mods and arcanes that are left out now link to their wiki pages, as do the 40 weapon arcanes not in the app yet.',
+      'Weapons, modeled arcanes, sets and factions named in the notes now link to their pages too.',
+      'Added stored wiki URLs for the 40 missing weapon arcanes in src/data/wiki.json; the tags show an arrow so they look clickable.',
+    ],
+  },
   {
     version: '2112260318',
     date: '21 Dec 2026 · 03:18',
