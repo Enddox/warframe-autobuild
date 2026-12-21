@@ -63,12 +63,12 @@ export function forcedModOptions(w: Weapon) {
 /* set bonuses: how many pieces of each set the build uses (weapon pieces only; Warframe pieces add to the count) */
 export function setSummary(mods: Mod[]) {
   const sets: Record<string, ModSet> = MODS_DATA.sets || {}, count: Record<string, number> = {};
-  const out: Array<{ name: string; n: number; of: number; text: string; affects: boolean; why: string }> = [];
+  const out: Array<{ name: string; n: number; of: number; text: string; affects: boolean; why: string; wiki: string }> = [];
   mods.forEach((m) => { if (m.set) count[m.set] = (count[m.set] || 0) + 1; });
   Object.keys(count).forEach((name) => {
     const s = sets[name]; if (!s) return;
     const t = s.tiers[Math.min(count[name], s.tiers.length) - 1];
-    out.push({ name, n: count[name], of: s.pieces, text: s.tierText.replace('{t}', t), affects: !!s.affectsWeaponDamage, why: s.why });
+    out.push({ name, n: count[name], of: s.pieces, text: s.tierText.replace('{t}', t), affects: !!s.affectsWeaponDamage, why: s.why, wiki: s.wiki || '' });
   });
   return out;
 }

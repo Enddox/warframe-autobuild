@@ -7,9 +7,20 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112260259';
+export const APP_VERSION = '2112260318';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2112260318',
+    date: '21 Dec 2026 · 03:18',
+    title: 'Wiki links stored for every item',
+    summary: 'Every weapon, mod, arcane and faction now keeps its WARFRAME Wiki link, and the app shows those links.',
+    changes: [
+      'Added a stored wiki URL to all 623 weapons, every mod and set, all weapon arcanes and all enemy factions. The script scripts/add-wiki-links.mjs can fill them again after a data refresh.',
+      'Weapon pages now have a Wiki button and row. Build slots, the mod library, arcanes, mod sets and the enemy faction also link to their wiki pages.',
+      'Shared pages used by the calculator (Damage, Status Effect, Factions, Enemy Level Scaling, Steel Path, Eximus, Arcanes, Augments, Incarnon Genesis, Rivens, Kinbound Set and Update 45) are stored in src/data/wiki.json and listed on Model notes.',
+    ],
+  },
   {
     version: '2112260259',
     date: '21 Dec 2026 · 02:59',

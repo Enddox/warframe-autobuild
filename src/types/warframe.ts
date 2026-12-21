@@ -59,6 +59,7 @@ export interface WeaponEntry {
   Accuracy?: string;
   IncarnonCharges?: string;
   IncarnonChargeGain?: string;
+  Wiki?: string;
   [key: string]: string | undefined;
 }
 
@@ -92,6 +93,7 @@ export interface Mod {
   verified?: boolean;
   modeled?: boolean;
   conditional?: boolean;
+  wiki?: string;
   exilus?: boolean;
   isRiven?: boolean;
   set?: string;
@@ -141,6 +143,7 @@ export interface ModSet {
   tiers: string[];
   tierText: string;
   why: string;
+  wiki?: string;
 }
 
 export interface ModsData {
@@ -170,6 +173,7 @@ export interface Arcane {
   note?: string;
   verified?: boolean;
   modeled?: boolean;
+  wiki?: string;
   [key: string]: unknown;
 }
 
@@ -182,6 +186,8 @@ export interface Faction {
   scaling: string;
   mods?: Partial<Record<DamageType, number>>;
   weakMult?: number;
+  wiki?: string;
+  wikiDamage?: string;
 }
 
 export interface EnemyPreset {
@@ -226,4 +232,9 @@ export interface IncarnonData {
   source?: string;
   updated?: string;
   weapons: Record<string, IncarnonWeapon>;
+}
+
+export interface WikiData {
+  home: string;
+  sources: Record<string, string>;
 }

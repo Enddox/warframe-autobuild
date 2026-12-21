@@ -46,6 +46,7 @@ export interface Weapon {
   cls: string;
   incarnon: boolean;
   m: AttackCalc;
+  wiki: string;
 }
 
 /* Per-attack calculations. */
@@ -110,6 +111,7 @@ SLOTS.forEach((slot) => {
       cls: clean(main.Class) || '',
       incarnon: slot === 'Melee' ? MELEE_INCARNON.has(name) : entries.some((e) => /incarnon/i.test(e.AttackName || '')),
       m: calc(main, slot),
+      wiki: main.Wiki || entries.find((e) => e.Wiki)?.Wiki || '',
     };
     bySlot[slot].push(w);
     byKey.set(w.key, w);

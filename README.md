@@ -72,7 +72,7 @@ src/
   data/                    Datos convertidos a JSON + capa de importación tipada
   types/                   Tipos del dominio
 public/                    Favicon e imágenes locales del tema (logo, texturas, hero)
-scripts/                   make-pages.mjs: copia 404.html y .nojekyll para GitHub Pages
+scripts/                   make-pages.mjs (404.html y .nojekyll) y add-wiki-links.mjs (enlaces de wiki en los JSON)
 e2e/                       Smoke E2E y auditoría de accesibilidad
 docs/                      ADR y notas detalladas del modelo
 tasks/                     Plan y seguimiento de la migración
@@ -87,8 +87,11 @@ Los datasets se convirtieron de `data/*.js` a JSON en `src/data/` y se importan 
 - `melee_weapons.json`: 264 cuerpo a cuerpo
 - `mods.json`: familias rifle/shotgun/pistol/melee, sets y valores maximizados
 - `arcanes.json`: 11 arcanos de arma (secundarios, primarios, escopeta y melee; U45 incluida)
-- `enemies.json`: facciones, modificadores de daño y enemigos de referencia
+- `enemies.json`: facciones, modificadores de daño y enemigos de referencia (cada facción guarda `wiki` y `wikiDamage`)
 - `incarnon.json`: evoluciones de Incarnon Genesis modeladas (hoy Strun Wraith)
+- `wiki.json`: páginas compartidas de la wiki (daño, estados, facciones, escalado, Steel Path, Eximus, arcanos, augments, Incarnon, Rivens, set Kinbound y Update 45)
+
+Cada fila de arma guarda `Wiki`, cada mod/set/arcano guarda `wiki` y cada facción `wiki` + `wikiDamage`. Para rellenarlos tras refrescar datos: `node scripts/add-wiki-links.mjs`. La interfaz muestra esos enlaces en el detalle del arma, las ranuras y biblioteca de mods, el panel de arcanos, el resumen de sets, la facción enemiga y `/info`.
 
 Los datos se tratan como fuente de verdad local. Para actualizarlos, ejecuta los generadores de `WarframeWeapons/generators` (`warframe_guns_to_js.py --slot Primary|Secondary` y `warframe_melee_to_js.py`), normaliza `ForcedProcs`/`ForcedProcsPlainText` si la wiki cambia esa columna y sustituye los JSON de `src/data/`. Última actualización: **2026-12-20** (202 primarias, 157 secundarias, 264 melee).
 
@@ -116,6 +119,13 @@ El detalle de reglas, fórmulas, decisiones y limitaciones del modelo está en [
 - Simulación visual con `fightSim`, gráfica de daño, tiempos de muerte, stats durante la simulación y ranking de estados.
 - “Mods you don't own” persistido en `localStorage`.
 - El botón flotante **Simular** mantiene el flujo manual: los cambios (incluido cambiar el modo de ataque) marcan la build como pendiente y no calculan nada hasta que pulsas el botón. Mientras calcula muestra `Cargando...` (con un mínimo visible de 400 ms) y al terminar vuelve a su color normal y a `Simular`.
+
+## Enlaces a la WARFRAME Wiki
+
+- Cada arma (fila `Wiki`), mod (`wiki`), set (`wiki`), arcano (`wiki`) y facción (`wiki` y `wikiDamage`) guarda su URL de la wiki en `src/data/`.
+- `src/data/wiki.json` guarda las páginas compartidas (mecánicas, sistemas y notas de actualización) que se listan en `/info`.
+- Los enlaces se muestran en el detalle del arma, las ranuras y biblioteca de mods, el panel de arcanos, el resumen de sets, la facción del enemigo y la página de notas del modelo.
+- Al añadir o refrescar datos, ejecuta `node scripts/add-wiki-links.mjs` (las páginas especiales como `Vinquibus`, `Dark Split-Sword` y `Hell’s Chamber` ya están contempladas).
 
 ## Versionado
 

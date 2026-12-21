@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import * as F from '../../engines/fight';
 import * as S from '../../engines/sim';
-import { ENEMIES_DATA, MODS_DATA } from '../../data';
+import { ARCANES_DATA, ENEMIES_DATA, MODS_DATA } from '../../data';
 import { fmt, pct } from '../../lib/format';
 import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, setSummary } from '../../lib/build/model';
 import type { BuildResult, BuildState, ExhaustiveInfo } from '../../lib/build/types';
@@ -108,7 +108,10 @@ function EnemyPanel({ result, state }: { result: BuildResult; state: BuildState 
         {cell('Total to remove', fmt(e.pool, 0))}
       </div>
       <p className="muted" style={{ margin: 0, fontSize: '.92rem' }}>
-        {e.faction || faction.scaling} · Weak to: <strong style={{ color: 'var(--text)' }}>{weak.join(', ') || 'nothing in particular'}</strong> · Resists: <strong style={{ color: 'var(--text)' }}>{res.join(', ') || 'nothing in particular'}</strong>
+        {e.faction || faction.scaling}
+        {faction.wiki ? <> · <a className="wiki-link" href={faction.wiki} target="_blank" rel="noopener noreferrer" title={`${state.custom.faction} on WARFRAME Wiki`}>Faction wiki ↗</a></> : null}
+        {faction.wikiDamage ? <> · <a className="wiki-link" href={faction.wikiDamage} target="_blank" rel="noopener noreferrer" title={`${state.custom.faction} damage modifiers on WARFRAME Wiki`}>Damage table ↗</a></> : null}
+        {' '}· Weak to: <strong style={{ color: 'var(--text)' }}>{weak.join(', ') || 'nothing in particular'}</strong> · Resists: <strong style={{ color: 'var(--text)' }}>{res.join(', ') || 'nothing in particular'}</strong>
       </p>
     </section>
   );
@@ -132,7 +135,7 @@ function ModLibrary({ list, result, cond, weak, onToggleOwned }: { list: Mod[]; 
               : <button type="button" className="own-btn" onClick={() => onToggleOwned(x.name, false)}>I don’t have this</button>;
           return (
             <tr key={x.name}>
-              <td>{x.name}</td>
+              <td>{x.wiki ? <a className="wiki-link" href={x.wiki} target="_blank" rel="noopener noreferrer" title={`${x.name} on WARFRAME Wiki`}>{x.name} ↗</a> : x.name}</td>
               <td>{x.category || ''}</td>
               <td>{fx}{fx && x.note ? <br /> : null}{x.note ? <span className="muted">{x.note}</span> : null}</td>
               <td>{x.verified ? 'Checked' : 'Not re-checked'}</td>
@@ -223,7 +226,7 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
           </>
         ) : c ? (
           <>
-            <span className="name">{c.name}{c.verified ? '' : <span className="muted" title="Value not re-checked against the wiki"> ≈</span>}{p != null ? <span className="muted" style={{ fontSize: '.78rem' }}> ({p >= 0 ? '+' : ''}{ps}% DPS)</span> : null}</span>
+            <span className="name">{c.wiki ? <a className="wiki-link" href={c.wiki} target="_blank" rel="noopener noreferrer" title={`${c.name} on WARFRAME Wiki`}>{c.name}</a> : c.name}{c.verified ? '' : <span className="muted" title="Value not re-checked against the wiki"> ≈</span>}{p != null ? <span className="muted" style={{ fontSize: '.78rem' }}> ({p >= 0 ? '+' : ''}{ps}% DPS)</span> : null}</span>
             <span className="fx">{fxText(c, melee, kinboundActive)}</span>
             {disabled.has(c.name)
               ? <button type="button" className="own-btn on" onClick={() => onToggleOwned(c.name, true)}>I have it now</button>
@@ -279,7 +282,12 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
           </select>
         </>
       ) : <span className="muted" style={{ fontSize: '.88rem' }}>No arcanes in the library for this weapon type yet. Add them to data/arcanes.</span>}
-      <span className="fx">{arcaneInfo(w, arcValue)}</span>
+      <span className="fx">
+        {arcaneInfo(w, arcValue)}
+        {arcValue && ARCANES_DATA.arcanes.find((a) => a.name === arcValue)?.wiki ? (
+          <> <a className="wiki-link" href={ARCANES_DATA.arcanes.find((a) => a.name === arcValue)!.wiki} target="_blank" rel="noopener noreferrer" title={`${arcValue} on WARFRAME Wiki`}>Wiki ↗</a></>
+        ) : null}
+      </span>
       <label style={{ marginLeft: 8, fontSize: '.85rem' }}>
         <input type="checkbox" checked={liveState.autoArc} onChange={(ev2) => onAutoArcChange(ev2.target.checked)} /> Auto arcanes
       </label>
@@ -388,7 +396,9 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onAutoArcCha
           ) : null}
           {setLines.map((x) => (
             <p key={x.name} className="muted" style={{ marginTop: 10, fontSize: '.9rem' }}>
-              <strong style={{ color: 'var(--text)' }}>{x.name} set</strong> · {x.n} of {x.of} pieces on this weapon (Warframe pieces add to the count): {x.text}. {x.affects ? 'This bonus is included in the calculation.' : `Not counted: ${x.why}`}
+              <strong style={{ color: 'var(--text)' }}>{x.name} set</strong>
+              {x.wiki ? <> <a className="wiki-link" href={x.wiki} target="_blank" rel="noopener noreferrer" title={`${x.name} set on WARFRAME Wiki`}>Set wiki ↗</a></> : null}
+              {' '}· {x.n} of {x.of} pieces on this weapon (Warframe pieces add to the count): {x.text}. {x.affects ? 'This bonus is included in the calculation.' : `Not counted: ${x.why}`}
             </p>
           ))}
         </section>

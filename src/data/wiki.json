@@ -1,0 +1,21 @@
+{
+  "home": "https://wiki.warframe.com/",
+  "sources": {
+    "Damage": "https://wiki.warframe.com/w/Damage",
+    "Status Effect": "https://wiki.warframe.com/w/Status_Effect",
+    "Factions": "https://wiki.warframe.com/w/Factions",
+    "Enemy Level Scaling": "https://wiki.warframe.com/w/Enemy_Level_Scaling",
+    "The Steel Path": "https://wiki.warframe.com/w/The_Steel_Path",
+    "Eximus": "https://wiki.warframe.com/w/Eximus",
+    "Arcane Enhancement": "https://wiki.warframe.com/w/Arcane_Enhancement",
+    "Weapon Augment Mods": "https://wiki.warframe.com/w/Weapon_Augment_Mods",
+    "Incarnon Genesis": "https://wiki.warframe.com/w/Incarnon#Incarnon_Genesis",
+    "Riven Mods": "https://wiki.warframe.com/w/Riven_Mods",
+    "Kinbound Set": "https://wiki.warframe.com/w/Kinbound_Set",
+    "Update 45: Tau": "https://wiki.warframe.com/w/Update_45:_Tau",
+    "Tau Damage": "https://wiki.warframe.com/w/Damage/Tau_Damage",
+    "Bind Damage": "https://wiki.warframe.com/w/Damage/Bind_Damage",
+    "Marrow Damage": "https://wiki.warframe.com/w/Damage/Marrow_Damage",
+    "Rend Damage": "https://wiki.warframe.com/w/Damage/Rend_Damage"
+  }
+}

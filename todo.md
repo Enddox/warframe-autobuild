@@ -3,6 +3,7 @@
 Seguimiento de **modelado pendiente** y **features pendientes** (verificación mod-por-mod en curso).
 
 ## Features / motor
+- [x] **Enlaces a la WARFRAME Wiki**: cada arma (`Wiki` en *weapons.json), mod/set (`wiki`), arcano (`wiki`) y facción (`wiki` y `wikiDamage`) guarda su URL; `src/data/wiki.json` (`WIKI_DATA`) guarda páginas compartidas. `node scripts/add-wiki-links.mjs` rellena los JSON tras refrescos. UI: detalle de arma, ranuras y biblioteca de mods, arcanos, resumen de sets, hint/panel de facción y panel «Wiki sources» en `/info`. Tests `src/data/wiki.test.ts` y E2E.
 - [x] **Daño de estado (Status Damage)** como multiplicador de DoTs y procs (`sdmg`/`statusDamage`). *Corrección:* antes solo estaba en el modelo antiguo de `src/engines/sim.ts`; el motor real (`src/engines/fight.ts`: análisis y simulación) lo ignoraba. Ahora multiplica Slash/Heat/Toxin/Electricity/Gas y Blast en ambos. Usado por *Pistol Elementalist*.
 - [x] **Efectos de punto débil (weak point / headshot)**: control «Weak point hits» (0/25/50/100%). Multiplicador de punto débil del enemigo (3× por defecto, `weakMult` en `src/data/enemies.json`) + `wpd` (1.5× por cada +100%, fórmula de la wiki: 3 + 1.5 × 3.5 = 8.25) y `wpcc` (suma a la probabilidad crítica junto con los demás mods). Usado por *Pistol Acuity*.
 - [x] **Restricción «el multishot no puede modificarse»** (Acuity): campo `locks: ["ms"]`; se ignoran todos los bonos y penalizaciones de multishot mientras esté equipada.

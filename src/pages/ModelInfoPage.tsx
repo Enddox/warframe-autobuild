@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ARCANES_DATA, MODS_DATA } from '../data';
+import { ARCANES_DATA, MODS_DATA, WIKI_DATA } from '../data';
 import { all } from '../lib/catalog';
 import { useTitle } from '../lib/useTitle';
 import type { Mod } from '../types/warframe';
@@ -141,6 +141,15 @@ export function ModelInfoPage() {
             <li><strong>Kinbound set.</strong> With both Kinbound mods equipped, each one carries a ×1.70 bonus against Sentients. The calculator adds the two faction bonuses together (×2.40). We have not confirmed whether the game adds or multiplies them.</li>
             <li><strong>New Tau enemy scaling.</strong> Fornax Drowners and Sump Dazannah use placeholder level-scaling curves. Their damage weaknesses and resistances are from the wiki.</li>
             <li><strong>Wiki values.</strong> A mod marked “≈” in the library has not been re-checked against the wiki recently. Enemy base stats come from the wiki, and the formulas are an estimate, not a frame-perfect simulation.</li>
+          </ul>
+        </section>
+        <section className="panel info-panel wide">
+          <h3>Wiki sources</h3>
+          <p>Every weapon, mod, arcane and faction in the local data files stores its own WARFRAME Wiki link. Those links appear on weapon pages, in the build slots and mod library, in the arcane panel and next to the enemy faction. The shared mechanics and update pages are collected here.</p>
+          <ul className="info-list">
+            {Object.entries(WIKI_DATA.sources).map(([label, url]) => (
+              <li key={label}><a className="wiki-link" href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a></li>
+            ))}
           </ul>
         </section>
       </div>

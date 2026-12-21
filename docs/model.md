@@ -248,6 +248,12 @@ Familia de mods según el arma: melee → `melee`; secundaria → `pistol`; prim
 
 - **Vesper 77 (pasiva y Leaded Gas):** la pasiva de puntería suma +40% de daño crítico (`opts.passive.cd = 0.4` → `b.cd += 0.4` en `configure`), aditivo con mods como Target Cracker y activo solo con «Count conditional mods». *Leaded Gas* es exclusivo de Vesper 77 (`requiresWeapon`), requiere weak point hits (`requiresWeakPoint`) y condicionales: `elem: 3` de Gas directo, `sc: 3` y `bonus.Gas = 3` (también multiplica el DoT de Gas). Se aproxima a uptime completo; no se simula el temporizador de 6 s ni la retroactividad de nubes.
 
+### Enlaces a la WARFRAME Wiki
+
+- **Datos:** cada fila de `primary_weapons.json`, `secondary_weapons.json` y `melee_weapons.json` guarda `Wiki`; cada mod y set de `mods.json`, cada arcano de `arcanes.json` y cada facción de `enemies.json` guardan `wiki` (las facciones también `wikiDamage`). `src/data/wiki.json` (`WIKI_DATA`) guarda `home` y las páginas compartidas de mecánicas/actualizaciones.
+- **Script:** `node scripts/add-wiki-links.mjs` rellena o actualiza esos campos; contempla `Vinquibus (Primary|Melee)` → `Vinquibus`, `Dark Split-Sword (...)` → `Dark_Split-Sword` y `Hell’s Chamber` → `Hell's_Chamber`. `Neutralyst` enlaza a `Factions` porque no tiene página propia.
+- **UI:** botón/fila Wiki en el detalle del arma; enlaces en nombres de ranuras y biblioteca de mods, panel de arcanos, resumen de sets, facción enemiga en Build y lista de fuentes en `/info`.
+
 ### Suposiciones y límites
 
 Un solo enemigo a la vez, efectos de área ignorados, la probabilidad de estado puede superar el 100% (procs garantizados + fracción) pero las conversiones forzadas tipo Hemorrhage siguen limitadas a un proc forzado por tipo y golpe, y los stacks de Heat se tratan como los de otros daños por tiempo. **No se modelan:** shield gate, regeneración de escudo, headshots, habilidades de los enemigos ni la atenuación de daño de enemigos. Las mods condicionales se calculan siempre activas y con los stacks al máximo. No considera capacidad de mods, polaridades, Rivens ni arcanos. **Es una estimación, no un simulador exacto del juego.**

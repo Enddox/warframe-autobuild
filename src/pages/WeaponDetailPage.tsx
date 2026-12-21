@@ -140,6 +140,7 @@ export function WeaponDetailPage() {
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Link className="btn" to={`/build?weapon=${encodeURIComponent(w.name)}&slot=${w.slot}`}>Build mods →</Link>
+          {w.wiki ? <a className="btn btn-ghost" href={w.wiki} target="_blank" rel="noopener noreferrer" title={`${w.name} on WARFRAME Wiki`}>Wiki ↗</a> : null}
           <Link className="btn btn-ghost" to={`/weapons?slot=${w.slot}&q=${encodeURIComponent(w.name)}`}>Find in table</Link>
         </div>
       </div>
@@ -221,6 +222,7 @@ export function WeaponDetailPage() {
           {melee ? null : <Row label="Silent" value={e.IsSilent === 'true' ? 'Yes' : 'No'} />}
           <Row label="Introduced" value={<>{text(e.Introduced)}{clean(e.IntroducedDate) ? <span className="muted"> ({e.IntroducedDate})</span> : null}</>} />
           <Row label="Internal name" value={text(e.InternalName)} className="mono" />
+          <Row label="Wiki" value={w.wiki ? <a className="wiki-link" href={w.wiki} target="_blank" rel="noopener noreferrer">{w.name} on WARFRAME Wiki ↗</a> : <span className="muted">—</span>} />
         </Panel>
       </div>
 

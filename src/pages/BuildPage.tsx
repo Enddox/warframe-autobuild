@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ENEMIES_DATA, INCARNON_DATA } from '../data';
+import { ENEMIES_DATA, INCARNON_DATA, WIKI_DATA } from '../data';
 import type { EvolutionPerk } from '../types/warframe';
 import { BuildResultView, type BuildSnapshot } from '../components/build/BuildResultView';
 import { ModSelect } from '../components/ModSelect';
@@ -103,7 +103,7 @@ function IncarnonPanel({ w, inc, onChange }: { w: Weapon; inc: [number, number, 
   return (
     <section className="panel" style={{ marginBottom: 14 }}>
       <h3>Incarnon Genesis · {w.name}</h3>
-      <p className="muted" style={{ margin: '0 0 12px', fontSize: '.9rem' }}>{data.genesis} installed. EVO1 (Incarnon Form) is always unlocked. Pick one perk per tier; leave a tier on None to ignore it.</p>
+      <p className="muted" style={{ margin: '0 0 12px', fontSize: '.9rem' }}>{data.genesis} installed. EVO1 (Incarnon Form) is always unlocked. Pick one perk per tier; leave a tier on None to ignore it. <a className="wiki-link" href={WIKI_DATA.sources['Incarnon Genesis']} target="_blank" rel="noopener noreferrer">Incarnon Genesis on the wiki ↗</a></p>
       <div className="scenario">
         {select(0, 'incEvo2', data.evo2 || [])}
         {select(1, 'incEvo3', data.evo3 || [])}
@@ -460,7 +460,10 @@ export function BuildPage() {
             {LEVEL_CHIPS.map((l) => <button key={l} type="button" className="chip" data-level={l} aria-pressed={state.level === l} onClick={() => update({ level: l })}>Level {l}</button>)}
           </div>
           <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }} id="enemyHint">
-            {custom.faction} · weak to {weak.join(', ') || 'nothing in particular'} · resists {res.join(', ') || 'nothing in particular'}. Enter the BASE stats from the enemy’s wiki page (for example the Butcher: health 50, armor 5, base level 1), not the values shown at a high level: they scale with the level you choose, and armor is capped at 2700. If the unit has its own lower armor cap (the Butcher: 360), enter it in “Armor cap”.
+            {custom.faction}
+            {faction.wiki ? <> · <a className="wiki-link" href={faction.wiki} target="_blank" rel="noopener noreferrer" title={`${custom.faction} on WARFRAME Wiki`}>Faction wiki ↗</a></> : null}
+            {faction.wikiDamage ? <> · <a className="wiki-link" href={faction.wikiDamage} target="_blank" rel="noopener noreferrer" title={`${custom.faction} damage modifiers on WARFRAME Wiki`}>Damage table ↗</a></> : null}
+            {' '}· weak to {weak.join(', ') || 'nothing in particular'} · resists {res.join(', ') || 'nothing in particular'}. Enter the BASE stats from the enemy’s wiki page (for example the Butcher: health 50, armor 5, base level 1), not the values shown at a high level: they scale with the level you choose, and armor is capped at 2700. If the unit has its own lower armor cap (the Butcher: 360), enter it in “Armor cap”.
           </p>
         </div>
 

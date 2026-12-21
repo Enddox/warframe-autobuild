@@ -90,7 +90,7 @@ test('Simular shows Cargando... while working and returns to normal', async ({ p
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
   const btn = page.locator('#simBtn');
   await expect(btn).toHaveText('Simular');
-  await btn.click({ force: true });
+  await btn.evaluate((el) => (el as HTMLButtonElement).click());
   await expect(btn).toHaveText('Cargando...');
   await expect(btn).toBeDisabled();
   await expect(btn).toHaveAttribute('aria-busy', 'true');
@@ -127,6 +127,26 @@ test('turning Force mods off stays off after Simular', async ({ page }) => {
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
   await expect(page.locator('.cmp')).toBeVisible();
   await expect(fmSwitch).not.toBeChecked();
+});
+
+test('wiki links are stored and shown for weapons, mods, arcanes, factions and sources', async ({ page }) => {
+  await page.goto('/detail?weapon=Haalvu&slot=Primary');
+  await expect(page.getByRole('link', { name: /Haalvu on WARFRAME Wiki/ })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Haalvu');
+  await expect(page.locator('.weapon-head').getByRole('link', { name: 'Wiki ↗' })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Haalvu');
+  await page.goto('/build?weapon=Vesper%2077&slot=Secondary&weak=50&arc=Secondary%20Enervate&fm=Leaded%20Gas');
+  await expect(page.locator('#enemyHint a.wiki-link').first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Grineer');
+  await expect(page.locator('#enemyHint a.wiki-link').nth(1)).toHaveAttribute('href', 'https://wiki.warframe.com/w/Damage/Grineer');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+  const leaded = page.locator('.slots .slot').filter({ hasText: 'Leaded Gas' }).first();
+  await expect(leaded.getByRole('link', { name: 'Leaded Gas' })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Leaded_Gas');
+  await expect(page.locator('.arcane-slot a.wiki-link')).toHaveAttribute('href', 'https://wiki.warframe.com/w/Secondary_Enervate');
+  await page.locator('details.how').last().locator('summary').click();
+  await expect(page.locator('details.how .lib a.wiki-link').filter({ hasText: 'Galvanized Shot' }).first()).toHaveAttribute('href', 'https://wiki.warframe.com/w/Galvanized_Shot');
+  await page.goto('/info');
+  await expect(page.getByRole('link', { name: 'Update 45: Tau ↗' })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Update_45:_Tau');
+  await expect(page.getByRole('link', { name: 'Arcane Enhancement ↗' })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Arcane_Enhancement');
 });
 
 test('Kinbound set shows its enhanced values on both mods', async ({ page }) => {
@@ -264,8 +284,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Kinbound set stats shown correctly');
-  await expect(page.locator('.changelog-list')).toContainText('2112260259');
+  await expect(page.locator('.changelog-list')).toContainText('Wiki links stored for every item');
+  await expect(page.locator('.changelog-list')).toContainText('2112260318');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

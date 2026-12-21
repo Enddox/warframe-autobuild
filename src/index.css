@@ -259,6 +259,12 @@ button { cursor: pointer; }
 .info-foot { margin-top: 14px !important; font-size: .86rem !important; color: var(--muted) !important; }
 .info-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 30px 0 8px; }
 
+/* ---------- Wiki links ---------- */
+.wiki-link { color: var(--cyan); text-decoration: underline; text-underline-offset: 2px; }
+.wiki-link:hover { color: #fff; }
+.slot .name .wiki-link, .lib .wiki-link { color: inherit; text-decoration: none; }
+.slot .name .wiki-link:hover, .lib .wiki-link:hover { color: var(--cyan); text-decoration: underline; }
+
 /* ---------- Changelog page ---------- */
 .changelog-page { padding-bottom: 24px; }
 .changelog-note { margin: 0 0 22px; }
