@@ -271,42 +271,92 @@ export function without(cfg: any, type: string) {
 }
 
 /* Search strategy:
- *  1. Every conflict-free set of up to 4 elementals is tried explicitly.
- *  2. For each elemental set, the remaining slots are filled greedily from the non-elemental mods.
- *  3. The best candidates are polished with swap moves over the whole library. */
+ *  1. Beam search over the whole eligible library. All single mods and all compatible pairs are
+ *     evaluated first, then the beam keeps W partial builds at each slot, so elemental combinations
+ *     and multi-mod synergies are not pre-filtered by a fixed baseline build.
+ *  2. More finalists are re-scored with the full analytic model, polished with single swaps, then
+ *     the best one gets two-slot refills (pair moves) and the top few are ranked by the discrete-shot model.
+ * Evaluations are memoised per mod set and coarse/fine mode for the duration of one optimization. */
 export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { thorough?: boolean } = {}): Mod[] {
   if (!env.T) env.T = ctx.T || 60;
   const fixed = ctx.fixed || [], slotsFree = Math.max(0, SLOT_COUNT - fixed.length), maxEl = Math.max(0, MAX_ELEMENTS - elemCount(fixed));
-  const maxFreeEl = Math.min(maxEl, slotsFree);
-  const base = ctx.base, goal = ctx.goal;
-  function score(mods: Mod[]) { return F.evaluateBuild(base, fixed.concat(mods), ctx.enemy, env, goal, ctx.opts).score; }
-  function scoreCoarse(mods: Mod[]) { return F.evaluateBuild(base, fixed.concat(mods), ctx.enemy, { T: ctx.T || 60, coarse: true }, goal, ctx.opts).score; }
-  const elems = lib.filter((m) => m.elem), plain = lib.filter((m) => !m.elem);
-  function fill(fixedMods: Mod[], pool: Mod[], sc0?: any): { mods: Mod[]; score: any } {
-    const scoreFn = sc0 || scoreCoarse;
-    const chosen = fixedMods.slice();
-    let cur = scoreFn(chosen);
-    while (chosen.length < slotsFree) {
-      let best: Mod | null = null, bestScore = cur;
-      for (let k = 0; k < pool.length; k++) {
-        const mod = pool[k];
-        if (chosen.indexOf(mod) >= 0 || conflicts(mod, chosen)) continue;
-        const sc = scoreFn(chosen.concat(mod));
-        if (S.better(sc, bestScore)) { best = mod; bestScore = sc; }
-      }
-      if (!best) break;
-      chosen.push(best); cur = bestScore;
-    }
-    return { mods: chosen, score: cur };
+  const base = ctx.base, goal = ctx.goal, enemy = ctx.enemy, opts = ctx.opts;
+  const libPool = lib.filter((m) => !fixed.some((f) => conflicts(m, [f])));
+  const memoCoarse = new Map<string, number[]>(), memoFine = new Map<string, number[]>(), memoDiscrete = new Map<string, any>();
+  function keyOf(mods: Mod[]) {
+    const names = fixed.map((m) => m.name).concat(mods.map((m) => m.name)).sort();
+    return names.join('\u0001');
   }
+  function score(mods: Mod[]): any { return evalScore(mods, false); }
+  function scoreCoarse(mods: Mod[]): any { return evalScore(mods, true); }
+  function evalScore(mods: Mod[], coarse: boolean): any {
+    const key = (coarse ? 'c\u0001' : 'f\u0001') + keyOf(mods);
+    const memo = coarse ? memoCoarse : memoFine;
+    const hit = memo.get(key);
+    if (hit) return hit;
+    const runEnv = coarse ? Object.assign({}, env, { T: ctx.T || 60, coarse: true }) : env;
+    const sc = F.evaluateBuild(base, fixed.concat(mods), enemy, runEnv, goal, opts).score;
+    memo.set(key, sc);
+    return sc;
+  }
+  function sortStates(a: { score: any }, b: { score: any }) { return S.better(a.score, b.score) ? -1 : S.better(b.score, a.score) ? 1 : 0; }
+  function dedupeKey(mods: Mod[]) { return mods.map((m) => m.name).sort().join('\u0001'); }
+
+  // Expand a beam one slot at a time; used by the main search, pair moves and refill fallback.
+  function expandBeam(seed: Mod[], pool: Mod[], width: number, scFn: (m: Mod[]) => any, target: number): Array<{ mods: Mod[]; score: any }> {
+    let beam: Array<{ mods: Mod[]; score: any }> = [{ mods: seed.slice(), score: scFn(seed) }];
+    while (beam.length && beam[0].mods.length < target) {
+      const next = new Map<string, { mods: Mod[]; score: any }>();
+      for (const st of beam) {
+        if (st.mods.length >= target) { next.set(dedupeKey(st.mods), st); continue; }
+        for (const cand of pool) {
+          if (st.mods.indexOf(cand) >= 0 || conflicts(cand, st.mods)) continue;
+          if (cand.elem && elemCount(st.mods) + 1 > maxEl) continue;
+          const mods = st.mods.concat(cand);
+          const k = dedupeKey(mods);
+          if (next.has(k)) continue;
+          next.set(k, { mods, score: scFn(mods) });
+        }
+      }
+      if (!next.size) break;
+      beam = Array.from(next.values()).sort(sortStates).slice(0, width);
+    }
+    return beam;
+  }
+
+  const BEAM_WIDTH = flags.thorough ? 48 : 20;
+  const FINAL_WIDTH = flags.thorough ? 80 : 32;
+  // Main beam: keep every single and every pair, then W partial builds per following slot.
+  let beam: Array<{ mods: Mod[]; score: any }> = [{ mods: [], score: scoreCoarse([]) }];
+  for (let step = 1; step <= slotsFree && beam.length; step++) {
+    const next = new Map<string, { mods: Mod[]; score: any }>();
+    for (const st of beam) {
+      for (const cand of libPool) {
+        if (st.mods.indexOf(cand) >= 0 || conflicts(cand, st.mods)) continue;
+        if (cand.elem && elemCount(st.mods) + 1 > maxEl) continue;
+        const mods = st.mods.concat(cand);
+        const k = dedupeKey(mods);
+        if (next.has(k)) continue;
+        next.set(k, { mods, score: scoreCoarse(mods) });
+      }
+    }
+    if (!next.size) break;
+    const sorted = Array.from(next.values()).sort(sortStates);
+    const keep = step === 1 || step === slotsFree ? (step === 1 && slotsFree > 1 ? sorted.length : FINAL_WIDTH) : BEAM_WIDTH;
+    beam = sorted.slice(0, keep);
+  }
+  // Re-score more finalists with the accurate continuous model before polishing.
+  const fineScored = beam.slice(0, FINAL_WIDTH).map((c) => ({ mods: c.mods, score: score(c.mods) })).sort(sortStates);
+  const SINGLE_POLISH = Math.min(10, fineScored.length);
+  const fineKeep = fineScored.slice(0, SINGLE_POLISH);
+
   function polish(input: Mod[], cur: any): { mods: Mod[]; score: any } {
     const chosen = input.slice();
     for (let round = 0; round < 4; round++) {
       let improved = false;
       for (let i = 0; i < chosen.length; i++) {
         let bestSwap: Mod | null = null, swapScore = cur;
-        for (let c = 0; c < lib.length; c++) {
-          const cand = lib[c];
+        for (const cand of libPool) {
           if (chosen.indexOf(cand) >= 0 || conflicts(cand, chosen, chosen[i])) continue;
           const trial = chosen.slice(); trial[i] = cand;
           if (elemCount(trial) > maxEl) continue;
@@ -316,38 +366,64 @@ export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { 
         if (bestSwap) { chosen[i] = bestSwap; cur = swapScore; improved = true; }
       }
       if (chosen.length < slotsFree) {
-        const f = fill(chosen, lib, score);
-        if (S.better(f.score, cur)) { chosen.splice(0, chosen.length, ...f.mods); cur = f.score; improved = true; }
+        const f = expandBeam(chosen, libPool, 2, score, slotsFree)[0];
+        if (f && S.better(f.score, cur)) { chosen.splice(0, chosen.length, ...f.mods); cur = f.score; improved = true; }
       }
       if (!improved) break;
     }
     return { mods: chosen, score: cur };
   }
-  const subsets: Mod[][] = [];
-  (function rec(start: number, cur: Mod[]) {
-    subsets.push(cur.slice());
-    if (cur.length >= maxFreeEl) return;
-    for (let j = start; j < elems.length; j++) {
-      if (conflicts(elems[j], cur)) continue;
-      cur.push(elems[j]); rec(j + 1, cur); cur.pop();
+
+  // Single-mod rise/fall polish on every shortlisted finalist.
+  let polished = fineKeep.map((c) => polish(c.mods, c.score)).sort(sortStates);
+
+  // Pair moves: remove two slots and refill both with a width-2 beam over the whole library.
+  // Run on the best candidate (and repeat once if it improves) to keep the cost bounded.
+  function pairPolish(input: Mod[], cur: any): { mods: Mod[]; score: any } {
+    let chosen = input.slice(), best = cur;
+    for (let round = 0; round < 2; round++) {
+      let improved = false;
+      outer: for (let i = 0; i < chosen.length; i++) {
+        for (let j = i + 1; j < chosen.length; j++) {
+          const seed = chosen.filter((_, k) => k !== i && k !== j);
+          const top = expandBeam(seed, libPool, 2, score, slotsFree)[0];
+          if (top && S.better(top.score, best)) {
+            chosen = top.mods; best = top.score; improved = true; break outer;
+          }
+        }
+      }
+      if (!improved) break;
     }
-  })(0, []);
-  let chosenSets = subsets;
-  if (!flags.thorough && subsets.length > 60) {
-    const p0 = fill([], plain, scoreCoarse).mods;
-    chosenSets = subsets.map((E) => {
-      const mods = E.concat(p0.filter((m) => !conflicts(m, E)).slice(0, slotsFree - E.length));
-      return { E, score: scoreCoarse(mods) };
-    }).sort((a, c) => S.better(a.score, c.score) ? -1 : S.better(c.score, a.score) ? 1 : 0).slice(0, 40).map((o) => o.E);
+    return { mods: chosen, score: best };
   }
-  const cands = chosenSets.map((E) => fill(E, plain, scoreCoarse));
-  cands.sort((a, b) => S.better(a.score, b.score) ? -1 : S.better(b.score, a.score) ? 1 : 0);
-  let best: { mods: Mod[]; score: any } | null = null;
-  for (const c of cands.slice(0, 12)) {
-    const p = polish(c.mods, c.score);
-    if (!best || S.better(p.score, best.score)) best = p;
+  if (polished.length) {
+    const pp = pairPolish(polished[0].mods, polished[0].score);
+    if (S.better(pp.score, polished[0].score)) {
+      polished = [pp].concat(polished.slice(1)).sort(sortStates);
+      // Re-run single swaps after a pair move so adjacent improvements are not left behind.
+      const again = polish(polished[0].mods, polished[0].score);
+      if (S.better(again.score, polished[0].score)) polished[0] = again;
+    }
   }
-  return fixed.concat(best ? best.mods : []);
+
+  // Final ranking with real shot timings on the best few continuous candidates.
+  function discreteResult(mods: Mod[]) {
+    const key = keyOf(mods);
+    const hit = memoDiscrete.get(key);
+    if (hit) return hit;
+    let best: any = null;
+    for (const ord of S.orderings(fixed.concat(mods), base)) {
+      const cfg = S.configure(base, ord, opts), ev = F.engageDiscrete(cfg, enemy, env), sc = F.scoreOf(cfg, ev, goal);
+      if (!best || S.better(sc, best.score)) best = { mods, score: sc };
+    }
+    memoDiscrete.set(key, best);
+    return best;
+  }
+  const DISCRETE_K = Math.min(4, polished.length);
+  const discreteFinal = polished.slice(0, DISCRETE_K).map((c) => discreteResult(c.mods));
+  discreteFinal.sort(sortStates);
+  const finalPick = discreteFinal.length ? discreteFinal[0].mods : (polished[0]?.mods || []);
+  return fixed.concat(finalPick);
 }
 
 /* Incarnon Genesis evolutions (currently modeled for Strun Wraith). */

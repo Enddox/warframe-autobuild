@@ -127,7 +127,7 @@ Los elementos combinados se usan para repartir los procs, para el daño y para e
 
 **El enemigo siempre lo defines tú:** eliges su **facción** (fija las curvas de escalado, las debilidades y a qué grupo afectan los mods de facción), sus **estadísticas base** (vida, escudo, armadura y nivel base, que se copian de la página del enemigo en la wiki), su **nivel** (1-9999) y si es **Eximus**. No hay enemigos predefinidos en la interfaz; la lista de `data/enemies.js` (`enemies`) queda solo como referencia de estadísticas base ya comprobadas en la wiki.
 
-**Estadísticas por nivel** (`enemy.js`, fórmulas de la página *Enemy Level Scaling* de la wiki). Valor = base × multiplicador(nivel − nivel base), con una curva f1 para niveles bajos, una curva f2 para niveles altos y una transición suave (smoothstep) entre 70 y 80 niveles por encima del base. Cada facción tiene sus propios coeficientes para vida y escudo (Grineer y Scaldra, Corpus, Infested, Corrupted, Murmur/Sentient, Techrot). La armadura usa una curva común, con mínimo 200 al empezar (si el enemigo tiene armadura) y máximo 2700. **La reducción de daño de los enemigos es lineal: 90% × armadura / 2700** (2700 de armadura = 90%; 1000 = 33%; 360 = 12%), según la página *Armor* de la wiki. La fórmula armadura / (armadura + 300) es la de los Warframes, no la de los enemigos; una versión anterior de este proyecto la usaba por error y sobrestimaba mucho la armadura media.
+**Estadísticas por nivel** (`enemy.js`, fórmulas de la página *Enemy Level Scaling* de la wiki). Valor = base × multiplicador(nivel − nivel base), con una curva f1 para niveles bajos, una curva f2 para niveles altos y una transición suave (smoothstep) entre 70 y 80 niveles por encima del base. Cada facción tiene sus propios coeficientes para vida y escudo (Grineer y Scaldra, Corpus, Infested, Corrupted, Murmur/Sentient, Techrot). La armadura usa una curva común, con mínimo 200 al empezar (si el enemigo tiene armadura) y máximo 2700. **La reducción de daño de los enemigos es 90% × √(armadura / 2700)** hasta el tope de 2700 de armadura (90%; 1000 de armadura = 54,8%; 360 = 32,9%), según la página *Armor* de la wiki. Por encima de 2700 la wiki usa armadura / (armadura + 300), pero el escalado de enemigos ya limita la armadura inicial a 2700.
 
 **Estadísticas base, no escaladas:** los campos del enemigo piden los valores **base** de su página en la wiki (por ejemplo el Butcher: vida 50, armadura 5, nivel base 1), no los valores que muestra la wiki a un nivel alto. Con esas estadísticas el Butcher tiene 360 de armadura a nivel 1000, igual que el control de nivel de la wiki. Si escribes 360 como armadura base, escala hasta el tope de 2700.
 
@@ -147,26 +147,30 @@ Los elementos combinados se usan para repartir los procs, para el daño y para e
 | Escudo | Sin armadura. Toxin lo salta. Magnetic amplifica el daño al escudo y al Overguard (+100%, +25% por stack, máx. +325%) |
 | Vida | Armadura (con Corrosive y Heat quitándola) y Viral aplican. El daño de Slash ignora armadura y debilidades |
 
-**Resultado:** tiempo hasta matar (TTK), muertes por minuto y DPS efectivo contra ese enemigo. La puntuación del optimizador es la velocidad de muerte (1/TTK).
+**Resultado:** tiempo hasta matar (TTK), muertes por minuto y DPS efectivo contra ese enemigo. La puntuación del optimizador es la velocidad de muerte (1/TTK): el modelo continuo se usa para buscar y el modelo discreto de disparos para rankear a los finalistas.
 
 ### Dos motores, una configuración
 
 1. **Modelo analítico** (`WFFight.engage`). Los procs llegan como un proceso de Poisson y los stacks activos siguen una distribución de Poisson, con los topes promediados de forma exacta. Los stacks empiezan a acumularse **desde que el enemigo reaparece**, así que el efecto de cada estado depende del tiempo transcurrido. Es muy rápido, y sirve para puntuar miles de builds.
-2. **Simulación tiro a tiro** (`WFFight.fightSim`). Pellet por pellet: crítico, daño a cada capa, tiradas de estado, duración de cada stack y ticks. **Cuando el enemigo muere reaparece enseguida con stacks nuevos** y la pelea sigue hasta el final de la duración elegida; cuenta las muertes y el TTK. La gráfica muestra las muertes acumuladas frente al modelo.
+2. **Modelo discreto de disparos** (`WFFight.engageDiscrete`). Se usa para el ranking final de los mejores candidatos: el primer disparo sale en t = 0, los siguientes cada 1 / cadencia y tras el cargador redondeado se espera la recarga; el daño directo se aplica solo en esos instantes. Los DoTs y estados siguen el modelo esperado analítico. Los arcanos de stacks por muerte mantienen el ciclo entre combates del modelo continuo.
+3. **Simulación tiro a tiro** (`WFFight.fightSim`). Pellet por pellet: crítico, daño a cada capa, tiradas de estado, duración de cada stack y ticks. **Cuando el enemigo muere reaparece enseguida con stacks nuevos** y la pelea sigue hasta el final de la duración elegida; cuenta las muertes y el TTK. La gráfica muestra las muertes acumuladas frente al modelo.
 
 En pruebas, el TTK del modelo y el de la simulación coinciden con un margen de pocos por ciento cuando hay muertes suficientes.
 
 ### Optimizador
 
-No prueba todas las combinaciones (con ~40 mods por familia serían decenas de millones), pero sí enumera exhaustivamente lo que más pesa:
+No prueba todas las combinaciones (con ~70 mods activos por familia serían cientos de millones), pero usa una búsqueda en haz bastante más amplia que un voraz:
 
-1. **Todos los conjuntos de hasta 4 mods elementales** libres de incompatibilidades. Los elementos se combinan en pares según el orden de los slots, y una mod elemental suelta suele parecer floja hasta que están sus compañeras. Para cada conjunto se evalúan todos los órdenes posibles y se queda el mejor.
-2. **Relleno voraz** de los slots restantes con mods no elementales, para cada conjunto de elementales.
-3. **Pulido** de los 12 mejores candidatos: se prueba cambiar cada mod por cualquier otra de la biblioteca hasta que no haya mejora.
+1. **Haz global sobre la biblioteca elegible.** Empieza con todos los mods individuales y todos los pares compatibles (hasta 4 elementales, sin conflictos con forzados/Riven ni exclusiones mutuas). A partir del segundo slot mantiene las 20 mejores builds parciales por slot (48 en modo `thorough`) y evalúa las 32 mejores candidatas finales (80 en `thorough`) con el modelo continuo fino. Los subconjuntos elementales no se prefiltran con una única build base: se exploran dentro del mismo haz.
+2. **Relleno completo:** el haz sigue añadiendo mods hasta llenar los slots aunque un mod no mejore por sí solo la puntuación actual; las mejoras que necesitan dos o más mods no se cortan antes de tiempo.
+3. **Pulido de un mod:** las 10 mejores candidatas se reevalúan con el modelo fino y se pulen hasta 4 rondas cambiando un mod por cualquier otro compatible de la biblioteca.
+4. **Movimientos de pareja:** la mejor build pulida prueba a quitar dos slots y rellenarlos con un haz de ancho 2 sobre toda la biblioteca (hasta 2 rondas) y se vuelve a pulir; así se escapan sinergias de dos mods que un solo swap no encuentra.
+5. **Ranking final discreto:** las 4 mejores builds se reevalúan con `engageDiscrete()` (primer disparo, cadencia y recargas reales) y se elige la de menor TTK.
+6. **Caché:** las puntuaciones continuas gruesas, finas y discretas se memoizan por conjunto de mods durante la optimización, de modo que las combinaciones repetidas del haz y del pulido no se recalculan.
 
-Una primera versión (solo voraz + cambios) se perdía sinergias de tres elementales: en Soma Prime encontraba 5.009 DPS frente a los 17.272 óptimos. Está corregido.
+La búsqueda exhaustiva sigue disponible como modo separado: enumera combinaciones una por una con presupuesto y reevalúa los 80 mejores candidatos con el modelo fino.
 
-**Validación:** el optimizador se comparó con una búsqueda exhaustiva (todos los subconjuntos de hasta 8 mods) en 20 armas × 2 objetivos. Con rifle, escopeta y melee la exhaustiva cubre toda la biblioteca y el resultado coincidió siempre. Con secundarias, la biblioteca completa es demasiado grande, así que se comparó sobre las 15 mods con más aporte: también coincidió, pero no hay prueba exhaustiva sobre las ~40 mods completas.
+**Validación:** la versión anterior (solo voraz + cambios de un mod) se perdía sinergias de tres elementales en Soma Prime (5.009 DPS frente a 17.272 óptimos). La versión actual sustituye el voraz por el haz global con todos los pares, añade movimientos de pareja, reevalúa 32 candidatas finas y usa el modelo discreto para las 4 finalistas; las pruebas de optimización cubren resultados de 8 slots, exclusiones con mods forzados, determinismo y las nuevas métricas discretas. Los valores de ejemplo de E2E se actualizaron a la nueva fórmula de armadura y al nuevo optimizador (Strun Wraith 79.005 DPS y 432% de estado en Incarnon; Lex Prime con Secondary Enervate 21.023).
 
 ### Riven (mod personalizado)
 

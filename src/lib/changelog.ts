@@ -7,9 +7,22 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2112261610';
+export const APP_VERSION = '2212260851';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2212260851',
+    date: '22 Dec 2026 · 08:51',
+    title: 'Faster-kill search upgraded: beam search, pair moves, cache and discrete shots',
+    summary: 'The build optimiser now explores all single mods and compatible pairs before keeping a beam per slot, polishes with two-slot moves, memoises scores, ranks finalists with real shot timings, and uses the wiki square-root enemy armor formula.',
+    changes: [
+      'Search: replaced the greedy elemental prefilter with a global beam over the whole eligible library. All single mods and all compatible pairs are evaluated first, the beam keeps 20 partial builds per slot (48 in thorough mode), 32 finalists (80 thorough) are re-scored with the accurate continuous model, and every slot is filled even if one mod alone does not improve the score.',
+      'Polish: the top 10 finalists get up to 4 rounds of single-mod swaps; the best one then tries two-slot refills with a width-2 beam (up to 2 rounds) followed by another single-swap pass. Evaluations are memoised per mod set for coarse, fine and discrete scoring. Forced/Riven conflicts are excluded before the search.',
+      'Discrete shot ranking: the 4 best continuous candidates are ranked with engageDiscrete(): first shot at t = 0, real 1/rate interval, reload gap after the rounded magazine and direct damage only on shot times; statuses/DoTs remain the expected analytic model. The chart still uses the stochastic fightSim.',
+      'Wiki correction: enemy damage reduction is 90% × √(armor / 2700) up to 2700 armor (Armor page), not the previous linear approximation. Updated sim.ts/enemy.ts, model notes, parity fixture and sample values. E2E examples are now Strun Wraith 79,005 effective DPS (432% Incarnon status) and Lex Prime with Secondary Enervate 21,023.',
+      'Tests: added discrete TTK and optimizer tests (116 Vitest, 78 E2E). Verified with npm run verify and deployed live. Backup branch backup/pre-optimizer-2112261610 and tag backup-2112261610 keep the previous version.',
+    ],
+  },
   {
     version: '2112261610',
     date: '21 Dec 2026 · 16:10',

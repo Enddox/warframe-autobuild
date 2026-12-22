@@ -45,11 +45,14 @@ function stateAt(cfg: any, enemy: any, t: number) {
   return { critE, critDirect, viralE, magE, armE, U, coldStacks, frozenProb };
 }
 
-/* damage rates onto each layer (in that layer's HP) for a given time since spawn */
-export function layerRates(cfg: any, enemy: any, t: number, n?: number, flarePct?: number) {
+/* damage rates onto each layer (in that layer's HP) for a given time since spawn.
+ * Split so the discrete-shot model can fire direct hits on shot times while DoTs stay continuous. */
+export function layerRateParts(cfg: any, enemy: any, t: number, n?: number, flarePct?: number) {
   n = n || 0;
   flarePct = flarePct || 0;
-  const st = stateAt(cfg, enemy, t), L = S.ratesAt(cfg, t), r = { o: 0, s: 0, hTox: 0, hNon: 0 };
+  const st = stateAt(cfg, enemy, t), L = S.ratesAt(cfg, t);
+  const direct = { o: 0, s: 0, hTox: 0, hNon: 0 };
+  const dot = { o: 0, s: 0, hTox: 0, hNon: 0 };
   const outMult = (cfg.arcOutputMult || 1) * (cfg.arcFrozenMult ? 1 + (cfg.arcFrozenMult - 1) * (st.frozenProb || 0) : 1);
   const shiverBonus = cfg.arcShiver ? cfg.arcShiver.per * st.coldStacks : 0;
   const arcBonus = cfg.arc ? cfg.arc.per * n : shiverBonus;
@@ -63,7 +66,7 @@ export function layerRates(cfg: any, enemy: any, t: number, n?: number, flarePct
     ? (cfg.arcShiver.mult ? (1 + shiverBonus) : Math.max(0, 1 + cfg.dmgB + shiverBonus) / Math.max(1e-9, 1 + cfg.dmgB))
     : (cfg.arc ? Math.max(0, 1 + cfg.dmgB + arcBonus) / Math.max(1e-9, 1 + cfg.dmgB) : 1);
   const surgeMult = cfg.arcSurgeMult || 1, fortifierMult = cfg.arcFortifier ? cfg.arcFortifier.mult : 1;
-  function add(raw: number, type: string, tru: boolean, armor: boolean) {
+  function addTo(r: { o: number; s: number; hTox: number; hNon: number }, raw: number, type: string, tru: boolean, armor: boolean) {
     if (!(raw > 0)) return;
     raw *= (1 + (flarePct || 0)) * surgeMult * outMult;
     const m = tru ? 1 : mod(enemy, type);
@@ -72,19 +75,28 @@ export function layerRates(cfg: any, enemy: any, t: number, n?: number, flarePct
     if (type === 'Toxin') r.hTox += h;
     else { r.s += raw * m * st.magE; r.hNon += h; }
   }
-  TYPES.forEach((k) => { if (cfg.A[k] > 0) add(cfg.h * cfg.A[k] * f * st.critDirect * cfg.fm, k, false, true); });
+  TYPES.forEach((k) => { if (cfg.A[k] > 0) addTo(direct, cfg.h * cfg.A[k] * f * st.critDirect * cfg.fm, k, false, true); });
   Object.keys(DOT).forEach((k) => {
     if (!(L[k] > 0)) return;
     const d = DOT[k], win = clamp(t - d.delay, 0, S.ticksOf(cfg, k));
     const stacks = d.cap === Infinity ? L[k] * win : expMin(L[k] * win, d.cap, (n) => n);
-    add(d.k * cfg.modBase * (1 + cfg.bonus[k]) * st.critE * stacks * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, k, k === 'Slash', d.armor);
+    addTo(dot, d.k * cfg.modBase * (1 + cfg.bonus[k]) * st.critE * stacks * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, k, k === 'Slash', d.armor);
   });
-  if (L.Blast > 0 && t >= BLAST_DELAY) add(L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * st.critE * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, 'Blast', false, true);
+  if (L.Blast > 0 && t >= BLAST_DELAY) addTo(dot, L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * st.critE * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, 'Blast', false, true);
   // Cascadia Empowered: extra flat damage on every status proc, matching that proc's damage type (no crit/damage mods; faction once).
   if (cfg.arcFlat > 0) {
-    TYPES.forEach((k) => { if (L[k] > 0) add(cfg.arcFlat * L[k] * cfg.fm, k, false, true); });
+    TYPES.forEach((k) => { if (L[k] > 0) addTo(dot, cfg.arcFlat * L[k] * cfg.fm, k, false, true); });
   }
-  return r;
+  return { direct, dot };
+}
+export function layerRates(cfg: any, enemy: any, t: number, n?: number, flarePct?: number) {
+  const parts = layerRateParts(cfg, enemy, t, n, flarePct);
+  return {
+    o: parts.direct.o + parts.dot.o,
+    s: parts.direct.s + parts.dot.s,
+    hTox: parts.direct.hTox + parts.dot.hTox,
+    hNon: parts.direct.hNon + parts.dot.hNon,
+  };
 }
 
 /* time to kill one freshly spawned enemy */
@@ -120,6 +132,84 @@ function engageOnce(cfg: any, enemy: any, env: any = {}) {
   const progress = clamp((total - (O + Sh + H)) / total, 1e-9, 1);
   const est = maxT / progress;
   return { ttk: est, rate: 1 / est, progress, capped: true, tOverguard: tO, tShield: tS };
+}
+
+/* Deterministic discrete-shot variant: direct hits land only on real shot times (first shot at 0,
+ * firing interval 1/rate and reload gaps after the rounded magazine), while DoTs stay continuous.
+ * Used as the final ranking model after the faster continuous search. */
+function discreteOnce(cfg: any, enemy: any, env: any = {}) {
+  const maxT = env.maxT || 600;
+  const total = enemy.overguard + enemy.shield + enemy.health;
+  if (!(cfg.h > 0) || !(cfg.r > 0) || !(cfg.rate > 0) || total <= 0) return { ttk: Infinity, rate: 0, progress: 0 };
+  let O = enemy.overguard, Sh = enemy.shield, H = enemy.health, t = 0, tO: number | null = null, tS: number | null = null;
+  const interval = 1 / cfg.rate;
+  const perShotScale = 1 / cfg.r;
+  const rateOf = (ttk: number) => ttk > 0 ? 1 / ttk : 1e6;
+  const periodic = !!(cfg.mag && cfg.mag > 0 && cfg.reload != null);
+  let shotsInMag = 0, nextShot = 0;
+  function applyPacket(d: any, at: number, span: number): number | null {
+    let carry = 1;
+    if (O > 0 && d.o > 0) {
+      const ro = d.o;
+      if (ro <= O) { O -= ro; carry = 0; }
+      else { carry = (ro - O) / ro; O = 0; tO = at + (span > 0 ? span * (1 - carry) : 0); }
+    }
+    if (carry <= 0) return null;
+    let hd: number;
+    if (Sh > 0) {
+      const rs = carry * d.s, byp = carry * d.hTox;
+      if (rs <= Sh) { Sh -= rs; hd = byp; }
+      else {
+        const c2 = (rs - Sh) / rs;
+        Sh = 0; tS = at + (span > 0 ? span * (1 - c2) : 0);
+        hd = byp + carry * c2 * d.hNon;
+      }
+    } else hd = carry * (d.hTox + d.hNon);
+    if (hd >= H) {
+      const frac = H > 0 ? H / hd : 1;
+      return at + span * Math.max(0, Math.min(1, frac));
+    }
+    H -= hd;
+    return null;
+  }
+  let events = 0;
+  while (t < maxT && events++ < 200000) {
+    const target = Math.min(nextShot, maxT);
+    if (target > t + 1e-12) {
+      let remain = target - t;
+      while (remain > 1e-12 && t < maxT) {
+        const step = Math.min(remain, 0.25 + 0.05 * t);
+        const tm = t + step / 2;
+        const nStk = cfg.arc ? Math.max(0, (env.stack0 || 0) - Math.floor(tm / cfg.arc.dur)) : 0;
+        const d = layerRateParts(cfg, enemy, tm, nStk, cfg.arcFlarePct || 0).dot;
+        const kill = applyPacket({ o: d.o * step, s: d.s * step, hTox: d.hTox * step, hNon: d.hNon * step }, t, step);
+        if (kill != null) { const ttk = Math.max(t, kill); const rate = rateOf(ttk); return { ttk, rate, progress: 1, tOverguard: tO, tShield: tS }; }
+        t += step; remain -= step;
+      }
+      if (t >= maxT) break;
+    }
+    t = Math.max(t, nextShot);
+    if (t >= maxT) break;
+    const direct = layerRateParts(cfg, enemy, t, 0, cfg.arcFlarePct || 0).direct;
+    const kill = applyPacket({
+      o: direct.o * perShotScale, s: direct.s * perShotScale, hTox: direct.hTox * perShotScale, hNon: direct.hNon * perShotScale,
+    }, t, 0);
+    if (kill != null) return { ttk: t, rate: rateOf(t), progress: 1, tOverguard: tO, tShield: tS };
+    if (O + Sh + H <= 0) return { ttk: t, rate: rateOf(t), progress: 1, tOverguard: tO, tShield: tS };
+    shotsInMag++;
+    nextShot = t + interval;
+    if (periodic && shotsInMag >= cfg.mag) { shotsInMag = 0; nextShot += cfg.reload; }
+  }
+  const progress = clamp((total - (O + Sh + H)) / total, 1e-9, 1);
+  const est = maxT / progress;
+  return { ttk: est, rate: 1 / est, progress, capped: true, tOverguard: tO, tShield: tS };
+}
+
+/* Final-ranking wrapper: discrete shot times for normal builds; kill-stack arcanes keep the
+ * existing multi-kill cycle model because their stacks persist between fights. */
+export function engageDiscrete(cfg: any, enemy: any, env: any = {}) {
+  if (cfg.arc) return engage(cfg, enemy, env);
+  return discreteOnce(cfg, enemy, env);
 }
 
 /* With a kill-stack arcane the damage depends on how recently you killed, and kills depend on damage. */

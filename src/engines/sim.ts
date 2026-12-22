@@ -84,8 +84,9 @@ function coldBonus(n: number) { return n <= 0 ? 0 : n >= 10 ? 1.0 : 0.1 + 0.05 *
 function punctureCC(n: number, max = 5) { return 0.05 * Math.min(n, max); }
 function viralMult(n: number) { return n <= 0 ? 1 : 1 + Math.min(1.0 + 0.25 * (Math.min(n, 10) - 1), 3.25); }
 function corrStrip(n: number) { return n <= 0 ? 0 : Math.min(0.26 + 0.06 * (Math.min(n, 10) - 1), 0.8); }
-/* Enemy armor (wiki, Armor): damage reduction = 90% x armor / 2700, so armor is capped at 2700 for 90%. */
-function armorFactor(a: number) { return 1 - 0.9 * Math.min(Math.max(a, 0), 2700) / 2700; }
+/* Enemy armor (wiki, Armor): damage reduction = 90% x sqrt(armor / 2700) up to 2700 armor (90%).
+ * Above 2700 the wiki uses armor / (armor + 300), but enemy scaling caps initial armor at 2700. */
+function armorFactor(a: number) { return 1 - 0.9 * Math.sqrt(Math.min(Math.max(a, 0), 2700) / 2700); }
 
 /* E[fn(min(N, cap))] for N ~ Poisson(mu), fn defined on 0..cap */
 export function expMin(mu: number, cap: number, fn: (n: number) => number) {

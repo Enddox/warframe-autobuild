@@ -73,7 +73,7 @@ test('build calculates Strun Wraith with Incarnon evolutions', async ({ page }) 
   await page.locator('#simBtn').click();
   const cmp = page.locator('.cmp');
   await expect(cmp).toBeVisible();
-  await expect(cmp).toContainText('94,449');
+  await expect(cmp).toContainText('79,005');
   await expect(cmp).toContainText('66%');
   await expect(cmp).toContainText('5.13');
   await expect(page.locator('.slots')).toContainText('Galvanized Hell');
@@ -121,13 +121,13 @@ test('build can switch to Incarnon Form and applies its status', async ({ page }
   await page.locator('#simBtn').click();
   await expect(page.locator('.cmp')).toBeVisible();
   await expect(page.locator('.cmp')).toContainText('144%');
-  await expect(page.locator('.cmp')).toContainText('576%');
+  await expect(page.locator('.cmp')).toContainText('432%');
 });
 
 test('build supports a stack arcane and shows simulation stats', async ({ page }) => {
   await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&arc=Secondary%20Enervate');
   await page.locator('#simBtn').click();
-  await expect(page.locator('.cmp')).toContainText('28,107');
+  await expect(page.locator('.cmp')).toContainText('21,023');
   await expect(page.locator('.stackstats')).toContainText('Secondary Enervate:');
   await expect(page.locator('.stackstats')).toContainText('Galvanized Shot:');
   await expect(page.locator('svg.chart')).toBeVisible();
@@ -773,8 +773,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Enemy faction stats restricted to each faction');
-  await expect(page.locator('.changelog-list')).toContainText('2112261610');
+  await expect(page.locator('.changelog-list')).toContainText('Faster-kill search upgraded: beam search, pair moves, cache and discrete shots');
+  await expect(page.locator('.changelog-list')).toContainText('2212260851');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

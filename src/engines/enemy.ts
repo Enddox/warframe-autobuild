@@ -67,7 +67,7 @@ export function build(def: any, faction: any, inputLevel: number, eximus?: boole
   Object.keys(faction.mods || {}).forEach((t) => { mods[t] = 1 + faction.mods[t]; });
   return { name: def.name || 'Custom enemy', faction: def.factionName || '', bonusGroup: faction.bonus || null, weakMult: def.weakMult || faction.weakMult || 3,
     level, eximus: !!eximus, health, shield,
-    armor, overguard, mods, dr: 0.9 * Math.min(armor, 2700) / 2700, pool: health + shield + overguard,
+    armor, overguard, mods, dr: armor > 0 ? 0.9 * Math.sqrt(Math.min(armor, 2700) / 2700) : 0, pool: health + shield + overguard,
     steelPath: !!steelPath, inputLevel: Math.max(1, Math.round(inputLevel)), armorCap: unitCap, armorUncapped, armorCapped: !!unitCap && armorUncapped > unitCap };
 }
 export type EnemyStats = ReturnType<typeof build>;
