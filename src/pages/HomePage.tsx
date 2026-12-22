@@ -121,7 +121,7 @@ export function HomePage() {
               <div className="wf-card-media"><ToolArt kind="build" /></div>
               <div className="wf-card-body">
                 <h3>Mod Autobuild</h3>
-                <p>Pick a weapon and a goal. Get an 8-mod recommendation with a before/after comparison.</p>
+                <p>Pick a weapon. Get an 8-mod recommendation with a before/after comparison.</p>
                 <span className="btn btn-sm">Generate a build →</span>
               </div>
             </Link>

@@ -14,8 +14,6 @@ export const MAX_ELEMENTS = 4;
 
 export const GOALS: Record<Goal, { label: string; hint: string }> = {
   dps: { label: 'Fastest kill', hint: 'Shortest time to kill the chosen enemy, counting every status effect.' },
-  crit: { label: 'Crit focus', hint: 'Maximise critical effectiveness first, then kill speed.' },
-  status: { label: 'Status focus', hint: 'Maximise status procs per second first, then kill speed.' },
 };
 export const TIMES = [30, 60, 120, 300];
 export const BUDGETS: Record<BudgetKey, { label: string; combos: number }> = {

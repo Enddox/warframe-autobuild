@@ -71,10 +71,14 @@ export function ccEff(cfg: { arcCrit?: { reset: number; bonus: number } | null }
   return cfg.arcCrit ? critStackAvg(x, cfg.arcCrit.reset, cfg.arcCrit.bonus) : x;
 }
 
-/* Status Duration (Perpetual Agony, Augur Seeker) lengthens these stacks and adds ticks to these DoTs. */
-const DUR_SCALED: Record<string, number> = { Puncture: 1, Cold: 1, Magnetic: 1, Corrosive: 1, Viral: 1, Heat: 1, Slash: 1, Toxin: 1, Gas: 1 };
+/* Status Duration (Perpetual Agony, Augur Seeker) lengthens these stacks and adds ticks to these DoTs.
+ * The wiki Status Duration table also lists Electricity (DoT ticks), Radiation and Blast (fuse/delay). */
+const DUR_SCALED: Record<string, number> = { Puncture: 1, Cold: 1, Magnetic: 1, Corrosive: 1, Viral: 1, Heat: 1, Slash: 1, Toxin: 1, Gas: 1, Electricity: 1, Radiation: 1, Blast: 1 };
 export function durOf(cfg: { durMult?: number }, k: string) { return DUR[k] * (DUR_SCALED[k] ? (cfg.durMult || 1) : 1); }
-export function ticksOf(cfg: { durMult?: number }, k: string) { return DOT_TICKS * (DUR_SCALED[k] ? (cfg.durMult || 1) : 1); }
+/* Total damaging ticks: wiki Damage over Time formula floor(Tick Rate x (Duration - Delay)) + 1.
+ * With a 1 s tick rate and 6 s base duration this is floor(6 x duration multiplier) ticks
+ * (Slash/Heat/Toxin ticks at 1..N s; Electricity/Gas ticks at 0..N-1 s). */
+export function ticksOf(cfg: { durMult?: number }, k: string) { return Math.max(0, Math.floor(DOT_TICKS * (DUR_SCALED[k] ? (cfg.durMult || 1) : 1) + 1e-9)); }
 
 export function num(v: unknown) { const n = parseFloat(v as string); return isFinite(n) ? n : 0; }
 export function clamp(x: number, a: number, b: number) { return x < a ? a : x > b ? b : x; }
@@ -627,7 +631,7 @@ function dpsAt(cfg: any, env: any, t: number, out?: any) {
     dot += v;
     if (out) perType[k] = { dps: v * flareMult, stacks: d.cap === Infinity ? L[k] * Math.min(t, durOf(cfg, k)) : expMin(L[k] * Math.min(t, durOf(cfg, k)), d.cap, (n) => n) };
   });
-  if (L.Blast > 0 && t >= BLAST_DELAY) {
+  if (L.Blast > 0 && t >= durOf(cfg, 'Blast')) {
     const bv = L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * s.critE * s.armE * s.viralE * flareMult * surgeMult * arcDot * outMult;
     dot += bv; if (out) perType.Blast = { dps: bv * flareMult, stacks: L.Blast * DUR.Blast };
   }
@@ -698,7 +702,7 @@ export function orderings(mods: any[], base?: any) {
   });
   return res;
 }
-export function scoreOf(ev: any, goal: string) { return goal === 'crit' ? [ev.critDirect, ev.dps] : goal === 'status' ? [ev.procs, ev.dps] : [ev.dps]; }
+export function scoreOf(ev: any, _goal?: string) { return [ev.dps]; }
 export function better(a: number[], b: number[]) {
   for (let i = 0; i < a.length; i++) {
     const tol = 1e-9 * Math.max(1, Math.abs(a[i]), Math.abs(b[i]));

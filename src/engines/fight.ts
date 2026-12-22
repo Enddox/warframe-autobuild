@@ -8,7 +8,7 @@
 import * as S from './sim';
 
 const TYPES = S.TYPES, DOT = S.DOT, C = S.curves, expMin = S.expMin;
-const BLAST_K = S.BLAST_K, BLAST_DELAY = S.BLAST_DELAY, armorExpect = S.armorExpect, clamp = S.clamp;
+const BLAST_K = S.BLAST_K, armorExpect = S.armorExpect, clamp = S.clamp;
 const MAGNETIC_CAP = 10;
 
 function mod(enemy: any, type: string) { const m = enemy.mods[type]; return m === undefined ? 1 : m; }
@@ -82,7 +82,8 @@ export function layerRateParts(cfg: any, enemy: any, t: number, n?: number, flar
     const stacks = d.cap === Infinity ? L[k] * win : expMin(L[k] * win, d.cap, (n) => n);
     addTo(dot, d.k * cfg.modBase * (1 + cfg.bonus[k]) * st.critE * stacks * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, k, k === 'Slash', d.armor);
   });
-  if (L.Blast > 0 && t >= BLAST_DELAY) addTo(dot, L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * st.critE * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, 'Blast', false, true);
+  const blastT = S.durOf(cfg, 'Blast');
+  if (L.Blast > 0 && t >= blastT) addTo(dot, L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * st.critE * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, 'Blast', false, true);
   // Cascadia Empowered: extra flat damage on every status proc, matching that proc's damage type (no crit/damage mods; faction once).
   if (cfg.arcFlat > 0) {
     TYPES.forEach((k) => { if (L[k] > 0) addTo(dot, cfg.arcFlat * L[k] * cfg.fm, k, false, true); });
@@ -134,82 +135,320 @@ function engageOnce(cfg: any, enemy: any, env: any = {}) {
   return { ttk: est, rate: 1 / est, progress, capped: true, tOverguard: tO, tShield: tS };
 }
 
-/* Deterministic discrete-shot variant: direct hits land only on real shot times (first shot at 0,
- * firing interval 1/rate and reload gaps after the rounded magazine), while DoTs stay continuous.
- * Used as the final ranking model after the faster continuous search. */
+/* ---------- deterministic discrete-event model (final ranking) ----------
+ * Every hit lands on real shot times (first shot at 0, interval 1/rate, reload gap after the rounded
+ * magazine) and statuses live on the same clock: expected procs are applied at the shot instant,
+ * stacks expire with their own timers (Viral, Corrosive, Cold, Puncture, Magnetic, Tau, Gas, Blast...)
+ * and DoTs tick at the wiki times (Slash/Heat/Toxin at +1..+N s, Electricity/Gas at 0..N-1 s,
+ * Blast detonates after its fuse). Death is returned at the exact shot or tick time. Fractional
+ * expected procs keep the model deterministic while preserving per-pellet and status>100% rules. */
+
+interface StackEntry { amt: number; exp: number; }
+type StackTable = Record<string, StackEntry[]>;
+
+const DISCRETE_CAPS: Record<string, number> = {
+  Cold: 10, Viral: 10, Magnetic: 10, Corrosive: 10, Tau: 10, Gas: 10, Blast: 10, Radiation: 10, Impact: 5,
+};
+
+function stackSum(stacks: StackTable, type: string, t: number) {
+  const a = stacks[type]; if (!a) return 0;
+  let s = 0;
+  for (let i = 0; i < a.length; i++) { const e = a[i]; if (e.exp > t + 1e-12) s += e.amt; }
+  return s;
+}
+function addStacks(stacks: StackTable, type: string, amt: number, t: number, dur: number, cap: number) {
+  if (!(amt > 1e-12)) return;
+  const a = stacks[type] || (stacks[type] = []);
+  for (let i = a.length - 1; i >= 0; i--) if (a[i].exp <= t + 1e-12) a.splice(i, 1);
+  let add = cap < Infinity ? Math.min(amt, cap) : amt;
+  if (!(add > 1e-12)) return;
+  if (cap < Infinity) {
+    let total = 0;
+    for (let i = 0; i < a.length; i++) total += a[i].amt;
+    let over = total + add - cap;
+    while (over > 1e-12 && a.length) {
+      const e = a[0];
+      if (e.amt <= over + 1e-12) { over -= e.amt; a.shift(); }
+      else { e.amt -= over; over = 0; }
+    }
+  }
+  a.push({ amt: add, exp: t + dur });
+}
+
+/* State from discrete expected stacks (same curves as the analytic stateAt, fed by real timers). */
+function discreteState(cfg: any, enemy: any, stacks: StackTable, t: number, arcN: number) {
+  const pMax = cfg.pMax || 5;
+  const pun = stackSum(stacks, 'Puncture', t), cold = stackSum(stacks, 'Cold', t);
+  const viral = stackSum(stacks, 'Viral', t), mag = stackSum(stacks, 'Magnetic', t);
+  const corr = stackSum(stacks, 'Corrosive', t), heat = stackSum(stacks, 'Heat', t);
+  const ePun = C.punctureCC(pun, pMax), eCold = C.coldBonus(cold);
+  const vig = cfg.vigP || 0, wr = cfg.weakRate || 0;
+  const ccBody = cfg.cc + ePun, ccWp = cfg.ccWp + ePun;
+  const critBody = 1 + (S.ccEff(cfg, ccBody) + vig * S.hitCritProb(ccBody, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
+  const critWp = 1 + (S.ccEff(cfg, ccWp) + vig * S.hitCritProb(ccWp, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
+  const critE = (1 - wr) * critBody + wr * critWp;
+  const critDirect = (1 - wr) * critBody + wr * cfg.wpMult * critWp;
+  const viralE = C.viralMult(viral);
+  const magE = C.viralMult(mag);
+  const armE = enemy.armor > 0
+    ? C.armorFactor(enemy.armor * (1 - C.corrStrip(corr)) * (heat > 1e-12 ? 0.5 : 1))
+    : 1;
+  let U = 0;
+  TYPES.forEach((k) => { if (stackSum(stacks, k, t) > 1e-12) U++; });
+  const frozenProb = cold >= 10 - 1e-9 ? 1 : 0;
+  const outMult = (cfg.arcOutputMult || 1) * (cfg.arcFrozenMult ? 1 + (cfg.arcFrozenMult - 1) * frozenProb : 1);
+  const shiverBonus = cfg.arcShiver ? cfg.arcShiver.per * cold : 0;
+  const arcBonus = cfg.arc ? cfg.arc.per * arcN : shiverBonus;
+  let f = 1;
+  if (cfg.sumA > 0) {
+    if (cfg.arcShiver && cfg.arcShiver.mult) f = ((cfg.sumA + cfg.B0 * cfg.gs * U) / cfg.sumA) * (1 + shiverBonus);
+    else f = (cfg.sumA + cfg.B0 * (cfg.gs * U + arcBonus)) / cfg.sumA;
+  }
+  const arcDot = cfg.arcShiver
+    ? (cfg.arcShiver.mult ? (1 + shiverBonus) : Math.max(0, 1 + cfg.dmgB + shiverBonus) / Math.max(1e-9, 1 + cfg.dmgB))
+    : (cfg.arc ? Math.max(0, 1 + cfg.dmgB + arcBonus) / Math.max(1e-9, 1 + cfg.dmgB) : 1);
+  return { critE, critDirect, viralE, magE, armE, U, coldStacks: cold, frozenProb, outMult, f, arcDot };
+}
+
+export function engageDiscrete(cfg: any, enemy: any, env: any = {}) {
+  if (!cfg.arc) return discreteOnce(cfg, enemy, env);
+  if (cfg.arc.weakOnly) return engageWeakPointKills(cfg, enemy, env, discreteOnce);
+  return engageKillStacks(cfg, enemy, env, discreteOnce);
+}
+
 function discreteOnce(cfg: any, enemy: any, env: any = {}) {
   const maxT = env.maxT || 600;
   const total = enemy.overguard + enemy.shield + enemy.health;
-  if (!(cfg.h > 0) || !(cfg.r > 0) || !(cfg.rate > 0) || total <= 0) return { ttk: Infinity, rate: 0, progress: 0 };
+  if (!(cfg.h > 0) || !(cfg.r > 0) || !(cfg.rate > 0) || !(cfg.P > 0) || total <= 0) return { ttk: Infinity, rate: 0, progress: 0 };
   let O = enemy.overguard, Sh = enemy.shield, H = enemy.health, t = 0, tO: number | null = null, tS: number | null = null;
   const interval = 1 / cfg.rate;
-  const perShotScale = 1 / cfg.r;
-  const rateOf = (ttk: number) => ttk > 0 ? 1 / ttk : 1e6;
   const periodic = !!(cfg.mag && cfg.mag > 0 && cfg.reload != null);
-  let shotsInMag = 0, nextShot = 0;
-  function applyPacket(d: any, at: number, span: number): number | null {
+  const rateOf = (ttk: number) => ttk > 0 ? 1 / ttk : 1e6;
+  const arcAt = (time: number) => cfg.arc ? Math.max(0, (env.stack0 || 0) - Math.floor((time + 1e-12) / cfg.arc.dur)) : 0;
+  const stacks: StackTable = {}; TYPES.forEach((k) => { stacks[k] = []; });
+  const heap = new MinHeap<DiscreteEv>((a, b) => a.t - b.t);
+  const pendingBlasts: DiscreteEv[] = [];
+
+  function applyPacket(d: { o: number; s: number; hTox: number; hNon: number }, at: number) {
+    if (!(d.o + d.s + d.hTox + d.hNon > 1e-15)) return false;
     let carry = 1;
     if (O > 0 && d.o > 0) {
       const ro = d.o;
       if (ro <= O) { O -= ro; carry = 0; }
-      else { carry = (ro - O) / ro; O = 0; tO = at + (span > 0 ? span * (1 - carry) : 0); }
+      else { carry = (ro - O) / ro; O = 0; tO = at; }
     }
-    if (carry <= 0) return null;
-    let hd: number;
-    if (Sh > 0) {
-      const rs = carry * d.s, byp = carry * d.hTox;
-      if (rs <= Sh) { Sh -= rs; hd = byp; }
-      else {
-        const c2 = (rs - Sh) / rs;
-        Sh = 0; tS = at + (span > 0 ? span * (1 - c2) : 0);
-        hd = byp + carry * c2 * d.hNon;
+    if (carry > 0) {
+      let hd: number;
+      if (Sh > 0 && d.s > 0) {
+        const rs = carry * d.s, byp = carry * d.hTox;
+        if (rs <= Sh) { Sh -= rs; hd = byp; }
+        else { const c2 = (rs - Sh) / rs; Sh = 0; tS = at; hd = byp + carry * c2 * d.hNon; }
+      } else hd = carry * (d.hTox + d.hNon);
+      if (hd >= H) { H = 0; return true; }
+      H -= hd;
+    }
+    return false;
+  }
+
+  function addRawTo(r: any, raw: number, type: string, tru: boolean, armor: boolean, st: any) {
+    if (!(raw > 0)) return;
+    raw *= (1 + (cfg.arcFlarePct || 0)) * (cfg.arcSurgeMult || 1) * st.outMult;
+    const m = tru ? 1 : mod(enemy, type);
+    r.o += raw * st.magE * (cfg.arcFortifier ? cfg.arcFortifier.mult : 1);
+    const h = raw * m * (armor ? st.armE : 1) * st.viralE;
+    if (type === 'Toxin') r.hTox += h;
+    else { r.s += raw * m * st.magE; r.hNon += h; }
+  }
+  function emptyPacket() { return { o: 0, s: 0, hTox: 0, hNon: 0 }; }
+  function directPacket(st: any, weight: number) {
+    const p = emptyPacket();
+    TYPES.forEach((k) => {
+      if (!(cfg.A[k] > 0)) return;
+      addRawTo(p, weight * cfg.A[k] * st.f * st.critDirect * cfg.fm, k, false, true, st);
+    });
+    return p;
+  }
+  function dotPacket(st: any, rawSnapshot: number, type: string) {
+    const p = emptyPacket();
+    const d = DOT[type];
+    addRawTo(p, rawSnapshot, type, type === 'Slash', d.armor, st);
+    return p;
+  }
+  function flatProcPacket(st: any, type: string, amt: number) {
+    const p = emptyPacket();
+    addRawTo(p, cfg.arcFlat * cfg.fm * amt, type, false, true, st);
+    return p;
+  }
+  function blastRaw(cfg: any, st: any, amt: number) {
+    return amt * BLAST_K * cfg.modBase * (1 + (cfg.bonus.Blast || 0)) * st.critE * cfg.fm * (1 + (cfg.sdmg || 0)) * st.arcDot;
+  }
+  function blastPacket(st: any, rawSnapshot: number) {
+    const p = emptyPacket();
+    addRawTo(p, rawSnapshot, 'Blast', false, true, st);
+    return p;
+  }
+
+  function applyProc(type: string, amt: number, at: number): boolean {
+    if (!(amt > 1e-12)) return false;
+    const stProc = discreteState(cfg, enemy, stacks, at, arcAt(at));
+    const dots = DOT[type];
+    let dotAmt = amt;
+    if (type === 'Gas') dotAmt = Math.max(0, Math.min(amt, 10 - stackSum(stacks, 'Gas', at)));
+    if (type === 'Blast') {
+      const raw = blastRaw(cfg, stProc, amt);
+      const fuse = S.durOf(cfg, 'Blast');
+      const pending = stackSum(stacks, 'Blast', at);
+      if (pending + amt >= 10 - 1e-9) {
+        const stF = discreteState(cfg, enemy, stacks, at, arcAt(at));
+        for (let i = 0; i < pendingBlasts.length; i++) {
+          const b = pendingBlasts[i];
+          if (!b.active) continue;
+          b.active = false;
+          if (applyPacket(blastPacket(stF, b.raw), at)) return true;
+        }
+        pendingBlasts.length = 0;
+        stacks.Blast = [];
+        if (applyPacket(blastPacket(stF, raw), at)) return true;
+      } else {
+        addStacks(stacks, 'Blast', amt, at, fuse, 10);
+        const ev: DiscreteEv = { t: at + fuse, kind: 'blast', raw, active: true };
+        pendingBlasts.push(ev);
+        heap.push(ev);
       }
-    } else hd = carry * (d.hTox + d.hNon);
-    if (hd >= H) {
-      const frac = H > 0 ? H / hd : 1;
-      return at + span * Math.max(0, Math.min(1, frac));
+    } else {
+      const cap = type === 'Puncture' ? (cfg.pMax || 5) : (DISCRETE_CAPS[type] ?? Infinity);
+      addStacks(stacks, type, amt, at, S.durOf(cfg, type), cap);
+      if (dots && dotAmt > 1e-12) {
+        const rawPerProc = dots.k * cfg.modBase * (1 + (cfg.bonus[type] || 0)) * stProc.critE * cfg.fm * (1 + (cfg.sdmg || 0)) * stProc.arcDot;
+        const ticks = S.ticksOf(cfg, type);
+        for (let i = 0; i < ticks; i++) heap.push({ t: at + dots.delay + i, kind: 'dot', type, raw: rawPerProc * dotAmt, active: true });
+      }
     }
-    H -= hd;
+    if (cfg.arcCryo && type === 'Puncture') addStacks(stacks, 'Cold', cfg.arcCryo.stacks * amt, at, S.durOf(cfg, 'Cold'), 10);
+    if (cfg.arcFlat > 0) {
+      const stFlat = discreteState(cfg, enemy, stacks, at, arcAt(at));
+      if (applyPacket(flatProcPacket(stFlat, type, amt), at)) return true;
+    }
+    return false;
+  }
+
+  function processShot(ts: number): number | null {
+    const P = cfg.P, full = Math.floor(P + 1e-9), frac = Math.max(0, P - full);
+    const weights: number[] = [];
+    for (let i = 0; i < full; i++) weights.push(1);
+    if (frac > 1e-9) weights.push(frac);
+    let encProcChance = 0;
+    for (let wi = 0; wi < weights.length; wi++) {
+      const weight = weights[wi];
+      const st = discreteState(cfg, enemy, stacks, ts, arcAt(ts));
+      if (applyPacket(directPacket(st, weight), ts)) return ts;
+      const pEff = cfg.tauActive ? cfg.p * (1 + 0.1 * stackSum(stacks, 'Tau', ts)) : cfg.p;
+      if (wi === 0 && cfg.arcEncumber) encProcChance = S.encumberPerShot(pEff, P, cfg.arcEncumber.chance);
+      const procs: Record<string, number> = {};
+      const add = (k: string, v: number) => { if (v > 1e-12) procs[k] = (procs[k] || 0) + v; };
+      TYPES.forEach((k) => { add(k, weight * pEff * (cfg.w[k] || 0)); });
+      const punCC = C.punctureCC(stackSum(stacks, 'Puncture', ts), cfg.pMax || 5);
+      const wr = cfg.weakRate || 0;
+      const pCrit = (1 - wr) * S.hitCritProb(cfg.cc + punCC, cfg.arcCrit) + wr * S.hitCritProb(cfg.ccWp + punCC, cfg.arcCrit);
+      const forcedKeep: Record<string, number> = {};
+      (cfg.forced || []).forEach((fp: any) => {
+        if (fp.on !== 'crit') return;
+        const pr = clamp(pCrit * fp.chance, 0, 1);
+        forcedKeep[fp.type] = (forcedKeep[fp.type] ?? 1) * (1 - pr);
+      });
+      Object.keys(forcedKeep).forEach((k) => add(k, weight * (1 - forcedKeep[k])));
+      if (cfg.conv && cfg.conv.from && cfg.conv.to && cfg.conv.chance > 0) {
+        const mu = pEff * (cfg.w[cfg.conv.from] || 0);
+        if (mu > 0) {
+          const nf = Math.floor(mu), fr = mu - nf;
+          const pConv = 1 - Math.pow(1 - cfg.conv.chance, nf) * (1 - fr * cfg.conv.chance);
+          add(cfg.conv.to, weight * pConv);
+        }
+      }
+      if (cfg.arcRandom && cfg.arcRandom.chance > 0) {
+        const each = weight * cfg.arcRandom.chance * cfg.arcRandom.statuses / S.RANDOM_STATUS.length;
+        S.RANDOM_STATUS.forEach((k) => add(k, each));
+      }
+      for (let k = 0; k < TYPES.length; k++) {
+        const ty = TYPES[k], amt = procs[ty];
+        if (!(amt > 1e-12)) continue;
+        if (applyProc(ty, amt, ts)) return ts;
+      }
+    }
+    if (cfg.arcEncumber && encProcChance > 0) {
+      const each = encProcChance / S.RANDOM_STATUS.length;
+      for (let i = 0; i < S.RANDOM_STATUS.length; i++) {
+        if (applyProc(S.RANDOM_STATUS[i], each, ts)) return ts;
+      }
+    }
     return null;
   }
-  let events = 0;
-  while (t < maxT && events++ < 200000) {
-    const target = Math.min(nextShot, maxT);
-    if (target > t + 1e-12) {
-      let remain = target - t;
-      while (remain > 1e-12 && t < maxT) {
-        const step = Math.min(remain, 0.25 + 0.05 * t);
-        const tm = t + step / 2;
-        const nStk = cfg.arc ? Math.max(0, (env.stack0 || 0) - Math.floor(tm / cfg.arc.dur)) : 0;
-        const d = layerRateParts(cfg, enemy, tm, nStk, cfg.arcFlarePct || 0).dot;
-        const kill = applyPacket({ o: d.o * step, s: d.s * step, hTox: d.hTox * step, hNon: d.hNon * step }, t, step);
-        if (kill != null) { const ttk = Math.max(t, kill); const rate = rateOf(ttk); return { ttk, rate, progress: 1, tOverguard: tO, tShield: tS }; }
-        t += step; remain -= step;
-      }
-      if (t >= maxT) break;
+
+  function finish(ttk: number, progress: number, capped: boolean) {
+    return { ttk, rate: capped ? 1 / ttk : rateOf(ttk), progress, tOverguard: tO, tShield: tS, ...(capped ? { capped: true } : {}) };
+  }
+
+  let shotsInMag = 0, nextShot = 0, guard = 0;
+  while (guard++ < 1e6) {
+    const top = heap.peek();
+    const nextEv = top ? top.t : Infinity;
+    if (nextEv <= nextShot + 1e-12) {
+      const ev = heap.pop()!;
+      const at = Math.max(t, ev.t);
+      if (at > maxT + 1e-12) break;
+      if (!ev.active) continue;
+      t = at;
+      const st = discreteState(cfg, enemy, stacks, at, arcAt(at));
+      const pkt = ev.kind === 'blast' ? blastPacket(st, ev.raw) : dotPacket(st, ev.raw, ev.type!);
+      if (ev.kind === 'blast') ev.active = false;
+      if (applyPacket(pkt, at)) return finish(at, 1, false);
+      continue;
     }
-    t = Math.max(t, nextShot);
-    if (t >= maxT) break;
-    const direct = layerRateParts(cfg, enemy, t, 0, cfg.arcFlarePct || 0).direct;
-    const kill = applyPacket({
-      o: direct.o * perShotScale, s: direct.s * perShotScale, hTox: direct.hTox * perShotScale, hNon: direct.hNon * perShotScale,
-    }, t, 0);
-    if (kill != null) return { ttk: t, rate: rateOf(t), progress: 1, tOverguard: tO, tShield: tS };
-    if (O + Sh + H <= 0) return { ttk: t, rate: rateOf(t), progress: 1, tOverguard: tO, tShield: tS };
+    if (nextShot > maxT + 1e-12) break;
+    const ts = nextShot;
+    t = Math.max(t, ts);
+    const killed = processShot(ts);
+    if (killed != null) return finish(killed, 1, false);
     shotsInMag++;
-    nextShot = t + interval;
+    nextShot = ts + interval;
     if (periodic && shotsInMag >= cfg.mag) { shotsInMag = 0; nextShot += cfg.reload; }
+    if (nextShot <= ts) break; // guard against zero/negative interval or reload
   }
   const progress = clamp((total - (O + Sh + H)) / total, 1e-9, 1);
   const est = maxT / progress;
-  return { ttk: est, rate: 1 / est, progress, capped: true, tOverguard: tO, tShield: tS };
+  return finish(est, progress, true);
 }
 
-/* Final-ranking wrapper: discrete shot times for normal builds; kill-stack arcanes keep the
- * existing multi-kill cycle model because their stacks persist between fights. */
-export function engageDiscrete(cfg: any, enemy: any, env: any = {}) {
-  if (cfg.arc) return engage(cfg, enemy, env);
-  return discreteOnce(cfg, enemy, env);
+interface DiscreteEv { t: number; kind: 'dot' | 'blast'; type?: string; raw: number; active: boolean; }
+class MinHeap<T> {
+  private a: T[] = [];
+  private cmp: (x: T, y: T) => number;
+  constructor(cmp: (x: T, y: T) => number) { this.cmp = cmp; }
+  peek(): T | undefined { return this.a[0]; }
+  push(v: T) {
+    const a = this.a; a.push(v);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (this.cmp(a[p], a[i]) <= 0) break;
+      const tmp = a[p]; a[p] = a[i]; a[i] = tmp; i = p;
+    }
+  }
+  pop(): T | undefined {
+    const a = this.a; if (!a.length) return undefined;
+    const top = a[0], last = a.pop()!;
+    if (a.length) {
+      a[0] = last; let i = 0;
+      for (;;) {
+        let l = i * 2 + 1, r = l + 1, m = i;
+        if (l < a.length && this.cmp(a[l], a[m]) < 0) m = l;
+        if (r < a.length && this.cmp(a[r], a[m]) < 0) m = r;
+        if (m === i) break;
+        const tmp = a[m]; a[m] = a[i]; a[i] = tmp; i = m;
+      }
+    }
+    return top;
+  }
 }
 
 /* With a kill-stack arcane the damage depends on how recently you killed, and kills depend on damage. */
@@ -220,9 +459,13 @@ function stackAverage(s0: number, ttk: number, dur: number) {
 }
 export function engage(cfg: any, enemy: any, env: any = {}) {
   if (!cfg.arc) return engageOnce(cfg, enemy, env);
-  if (cfg.arc.weakOnly) return engageWeakPointKills(cfg, enemy, env);
+  if (cfg.arc.weakOnly) return engageWeakPointKills(cfg, enemy, env, engageOnce);
+  return engageKillStacks(cfg, enemy, env, engageOnce);
+}
+
+function engageKillStacks(cfg: any, enemy: any, env: any, onceFn: (cfg: any, enemy: any, env: any) => any) {
   const memo: Record<number, any> = {};
-  function one(s0: number) { if (!memo[s0]) memo[s0] = engageOnce(cfg, enemy, Object.assign({}, env, { stack0: s0 })); return memo[s0]; }
+  function one(s0: number) { if (!memo[s0]) memo[s0] = onceFn(cfg, enemy, Object.assign({}, env, { stack0: s0 })); return memo[s0]; }
   let s = 0;
   const hist: Array<{ s: number; ttk: number }> = [];
   for (let k = 0; k < 40; k++) {
@@ -244,10 +487,10 @@ export function engage(cfg: any, enemy: any, env: any = {}) {
 
 /* Weak-point-kill stack arcane (Secondary Deadhead): only a fraction p = weakRate of kills adds a stack.
  * Track the stationary distribution over stack counts instead of assuming every kill adds one. */
-function engageWeakPointKills(cfg: any, enemy: any, env: any = {}) {
+function engageWeakPointKills(cfg: any, enemy: any, env: any, onceFn: (cfg: any, enemy: any, env: any) => any) {
   const max = cfg.arc.max, dur = cfg.arc.dur, p = clamp(cfg.weakRate || 0, 0, 1);
   const memo: Record<number, any> = {};
-  function one(s0: number) { if (!memo[s0]) memo[s0] = engageOnce(cfg, enemy, Object.assign({}, env, { stack0: s0 })); return memo[s0]; }
+  function one(s0: number) { if (!memo[s0]) memo[s0] = onceFn(cfg, enemy, Object.assign({}, env, { stack0: s0 })); return memo[s0]; }
   if (!(p > 0) || !(max > 0)) {
     const res = one(0);
     return Object.assign({}, res, { arcStart: 0, arcAvg: 0 });
@@ -284,9 +527,9 @@ function engageWeakPointKills(cfg: any, enemy: any, env: any = {}) {
   return res;
 }
 
-/* all configurations a mod list can produce, scored for a goal */
-export function scoreOf(cfg: any, ev: any, goal: string) {
-  return goal === 'crit' ? [cfg.baseCritEff, ev.rate] : goal === 'status' ? [cfg.lam, ev.rate] : [ev.rate];
+/* Score of the resulting configuration; Fastest kill ranks by kill rate (1/TTK). */
+export function scoreOf(_cfg: any, ev: any, _goal?: string) {
+  return [ev.rate];
 }
 export function evaluateBuild(base: any, mods: any[], enemy: any, env: any, goal: string, opts: any) {
   let best: any = null;
@@ -431,7 +674,7 @@ export function fightSim(cfg: any, enemy: any, env: any, runs: number, seed?: nu
           const tk = S.ticksOf(cfg, ty), ticks = Math.floor(tk) + (rand() < tk - Math.floor(tk) ? 1 : 0);
           dots.push({ type: ty, t: t + DOT[ty].delay, left: ticks, dmg: DOT[ty].k * cfg.modBase * (1 + cfg.bonus[ty]) * dmgMult });
         }
-      } else if (ty === 'Blast') blasts.push({ t: t + BLAST_DELAY, dmg: BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * dmgMult });
+      } else if (ty === 'Blast') blasts.push({ t: t + S.durOf(cfg, 'Blast'), dmg: BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * dmgMult });
       if (cfg.arcCryo && ty === 'Puncture') addColdStacks(t, cfg.arcCryo.stacks);
       // Cascadia Empowered: extra flat hit matching the proc type (no crit/damage mods; faction once).
       if (cfg.arcFlat && hit(t, cfg.arcFlat * cfg.fm, ty, false, true)) return true;

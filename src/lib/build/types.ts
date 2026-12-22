@@ -2,7 +2,7 @@ import type { Weapon, AttackCalc } from '../catalog';
 import type { EnemyStats } from '../../engines/enemy';
 import type { Mod, WeaponEntry } from '../../types/warframe';
 
-export type Goal = 'dps' | 'crit' | 'status';
+export type Goal = 'dps';
 export type BudgetKey = 'fast' | 'deep' | 'max' | 'all';
 
 export interface RivenState {

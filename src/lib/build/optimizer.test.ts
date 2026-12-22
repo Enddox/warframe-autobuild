@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseBuildState } from './state';
-import { conflicts, context, elemCount, finish, optimize, SLOT_COUNT } from './model';
+import { conflicts, context, elemCount, finish, GOALS, optimize, SLOT_COUNT } from './model';
 
 describe('new beam/pair optimizer', () => {
   it('keeps forced mods conflict-free, fills 8 slots and returns a valid deterministic build', () => {
@@ -21,5 +21,11 @@ describe('new beam/pair optimizer', () => {
     expect(R.built.ev.rate).toBeGreaterThan(R.stock.ev.rate);
     const again = optimize(ctx, ctx.lib, {});
     expect(again.map((m) => m.name).sort()).toEqual(names.slice().sort());
+  });
+
+  it('offers only Fastest kill and maps retired goal URLs to dps', () => {
+    expect(Object.keys(GOALS)).toEqual(['dps']);
+    expect(parseBuildState(new URLSearchParams('weapon=Skana&slot=Melee&goal=crit')).goal).toBe('dps');
+    expect(parseBuildState(new URLSearchParams('weapon=Skana&slot=Melee&goal=status')).goal).toBe('dps');
   });
 });

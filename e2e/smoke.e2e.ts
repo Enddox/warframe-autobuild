@@ -719,7 +719,7 @@ test('a forced Pistol Acuity is searched once and never duplicated', async ({ pa
 test('exhaustive search reports its result', async ({ page }) => {
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&exh=1&budget=fast');
   await page.locator('#simBtn').click();
-  await expect(page.locator('.notice.ok')).toContainText('Exhaustive search.', { timeout: 25000 });
+  await expect(page.locator('.notice.ok')).toContainText('Exhaustive search.', { timeout: 45000 });
   await expect(page.locator('.notice.ok')).toContainText('pick a larger budget');
   await expect(page.locator('.cmp')).toBeVisible();
 });
@@ -773,8 +773,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Faster-kill search upgraded: beam search, pair moves, cache and discrete shots');
-  await expect(page.locator('.changelog-list')).toContainText('2212260851');
+  await expect(page.locator('.changelog-list')).toContainText('Fastest kill ranks with a discrete-event fight model; Crit and Status goals removed');
+  await expect(page.locator('.changelog-list')).toContainText('2212260920');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

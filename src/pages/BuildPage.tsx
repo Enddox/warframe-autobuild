@@ -7,15 +7,14 @@ import { ComboSelect, type ComboOption } from '../components/ComboSelect';
 import { ModSelect } from '../components/ModSelect';
 import { Switch } from '../components/Switch';
 import { WeaponSearch } from '../components/WeaponSearch';
-import { arcaneOptions, autoArcConditionState, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModChoices, forcedModOptions, GOALS, normalizeEnemyConfig, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
+import { arcaneOptions, autoArcConditionState, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModChoices, forcedModOptions, normalizeEnemyConfig, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
 import { buildParams, parseBuildState, setWeapon } from '../lib/build/state';
-import type { BuildResult, BuildState, ExhaustiveHandle, ExhaustiveProgress, Goal, BudgetKey } from '../lib/build/types';
+import type { BuildResult, BuildState, ExhaustiveHandle, ExhaustiveProgress, BudgetKey } from '../lib/build/types';
 import { fmt } from '../lib/format';
 import { useTitle } from '../lib/useTitle';
 import type { Weapon } from '../lib/catalog';
 import { all } from '../lib/catalog';
 
-const GOAL_KEYS: Goal[] = ['dps', 'crit', 'status'];
 const MIN_LOADING_MS = 800;
 const MIN_LOADING_TAIL_MS = 350;
 const LEVEL_CHIPS = [30, 60, 100, 150, 200, 300];
@@ -414,7 +413,6 @@ export function BuildPage() {
   const canArmor = faction.armor !== false;
   const weak: string[] = [], res: string[] = [];
   Object.keys(faction.mods || {}).forEach((k) => { ((faction.mods![k as keyof typeof faction.mods] || 0) > 0 ? weak : res).push(k); });
-  const goalHint = GOALS[state.goal].hint;
   const forcedOpts = state.w ? forcedModOptions(state.w) : [];
   const fmOn = state.forcedMods.length > 0;
   const maxForced = state.rv.on ? SLOT_COUNT - 1 : SLOT_COUNT;
@@ -429,7 +427,7 @@ export function BuildPage() {
       <section className="page-head">
         <p className="eyebrow">Mods</p>
         <h1>Mod autobuild</h1>
-        <p className="lede">Pick a weapon, a goal and define an enemy: its faction and base stats. The autobuild fights that enemy — Overguard, shield, health, armor, faction weaknesses and every status effect — and picks the eight mods that kill it fastest.</p>
+        <p className="lede">Pick a weapon and define an enemy: its faction and base stats. The autobuild fights that enemy — Overguard, shield, health, armor, faction weaknesses and every status effect — and picks the eight mods that kill it fastest.</p>
       </section>
 
       <div className="build-controls">
@@ -453,17 +451,7 @@ export function BuildPage() {
         </div>
 
         <div>
-          <span className="label" id="glabel">2 · Goal</span>
-          <div className="segmented" id="goalSeg" role="group" aria-labelledby="glabel">
-            {GOAL_KEYS.map((g) => (
-              <button key={g} type="button" className="seg" data-goal={g} aria-pressed={state.goal === g} onClick={() => update({ goal: g })}>{GOALS[g].label}</button>
-            ))}
-          </div>
-          <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>{goalHint}</p>
-        </div>
-
-        <div>
-          <span className="label" id="elabel">3 · Enemy</span>
+          <span className="label" id="elabel">2 · Enemy</span>
           <div className="scenario">
             <div className="levelbox">
               <span>Faction</span>

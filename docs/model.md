@@ -80,7 +80,7 @@ Las páginas guardan su estado en la URL con `history.replaceState`, así que lo
 
 - `weapons.html?slot=Melee&q=skana&class=Sword&incarnon=1&advanced=1&sort=expDps&dir=desc`
 - `detail.html?weapon=Soma%20Prime&slot=Primary&attack=1`
-- `build.html?weapon=Lex%20Prime&slot=Secondary&goal=crit`
+- `build.html?weapon=Lex%20Prime&slot=Secondary&goal=dps`
 
 ## Autobuild de mods
 
@@ -108,7 +108,7 @@ Cada pellet tira crítico y estado. Cuando la probabilidad de estado supera el 1
 | Puncture | +5% de probabilidad de crítico por stack, máximo +25% |
 | Impact, Magnetic, Radiation, Void | Sin efecto de daño modelado |
 
-Los ticks de daño heredan el crítico del impacto que los provocó. Galvanized Shot cuenta cuántos tipos de estado distintos hay activos en cada momento.
+Los ticks de daño heredan el crítico del impacto que los provocó. Slash, Heat y Toxin tienen 1 s de retardo (ticks en 1..N s); Electricity y Gas empiezan en 0 s (ticks en 0..N-1 s); Blast detona tras su mecha (1.5 s base). N = `floor(6 × multiplicador de duración de estado)` según la fórmula de la wiki (*Damage over Time*), y la duración de estado también alarga Puncture, Cold, Magnetic, Corrosive, Viral, Radiation y la mecha de Blast. Galvanized Shot cuenta cuántos tipos de estado distintos hay activos en cada momento.
 
 ### Combinación de elementos
 
@@ -147,13 +147,15 @@ Los elementos combinados se usan para repartir los procs, para el daño y para e
 | Escudo | Sin armadura. Toxin lo salta. Magnetic amplifica el daño al escudo y al Overguard (+100%, +25% por stack, máx. +325%) |
 | Vida | Armadura (con Corrosive y Heat quitándola) y Viral aplican. El daño de Slash ignora armadura y debilidades |
 
-**Resultado:** tiempo hasta matar (TTK), muertes por minuto y DPS efectivo contra ese enemigo. La puntuación del optimizador es la velocidad de muerte (1/TTK): el modelo continuo se usa para buscar y el modelo discreto de disparos para rankear a los finalistas.
+**Resultado:** tiempo hasta matar (TTK), muertes por minuto y DPS efectivo contra ese enemigo. La puntuación del optimizador es la velocidad de muerte (1/TTK): el modelo continuo se usa para buscar y el modelo discreto de eventos para rankear a los finalistas.
 
-### Dos motores, una configuración
+### Tres motores, una configuración
 
 1. **Modelo analítico** (`WFFight.engage`). Los procs llegan como un proceso de Poisson y los stacks activos siguen una distribución de Poisson, con los topes promediados de forma exacta. Los stacks empiezan a acumularse **desde que el enemigo reaparece**, así que el efecto de cada estado depende del tiempo transcurrido. Es muy rápido, y sirve para puntuar miles de builds.
-2. **Modelo discreto de disparos** (`WFFight.engageDiscrete`). Se usa para el ranking final de los mejores candidatos: el primer disparo sale en t = 0, los siguientes cada 1 / cadencia y tras el cargador redondeado se espera la recarga; el daño directo se aplica solo en esos instantes. Los DoTs y estados siguen el modelo esperado analítico. Los arcanos de stacks por muerte mantienen el ciclo entre combates del modelo continuo.
+2. **Modelo discreto determinista de eventos** (`WFFight.engageDiscrete`). Se usa para el ranking final de las 4 mejores candidatas. Primer disparo en t = 0, siguientes cada 1 / cadencia y recarga tras el cargador redondeado. Cada disparo aplica el daño directo esperado por perdigón (multishot fraccional incluido) y los procs esperados por perdigón en ese instante, con el reparto de daño, estado >100%, crítico esperado, procs forzados, conversión, Encumber, Cryogenic y Scourge. Los estados viven con sus propios stacks, topes y temporizadores reales (Viral, Corrosive, Cold, Puncture, Magnetic, Tau, Gas, Blast, etc.). Los DoTs aplican ticks en los instantes de la wiki (Slash/Heat/Toxin en +1..+N s, Electricity/Gas en 0..+N-1 s, con N redondeado hacia abajo según duración) y Blast detona tras su mecha; la muerte se registra en el instante exacto del disparo o tick. Los arcanos de stacks por muerte repiten combates discretos para promediar los stacks de inicio (incluido el ciclo de Markov de Deadhead con weak point kills). Los procs son expectativas fraccionales, no tiradas aleatorias: la distribución se comprueba con la simulación.
 3. **Simulación tiro a tiro** (`WFFight.fightSim`). Pellet por pellet: crítico, daño a cada capa, tiradas de estado, duración de cada stack y ticks. **Cuando el enemigo muere reaparece enseguida con stacks nuevos** y la pelea sigue hasta el final de la duración elegida; cuenta las muertes y el TTK. La gráfica muestra las muertes acumuladas frente al modelo.
+
+**Límites del modelo discreto:** al ser determinista usa expectativas fraccionales en vez de la distribución completa de tiradas; el orden dentro de un disparo se procesa perdigón a perdigón con esas expectativas; los stacks de Heat no se refrescan entre sí y el congelado total de Cold (3 s y 3 stacks al descongelar) se aproxima con el tope de 10; el strip de armadura de Heat es inmediato en vez de ramparse en 2 s; la detonación anticipada de Blast a 10 stacks es aproximada. Cascadia Flare, Primary Frostbite/Blight, Conjunction Voltage, Primary Crux, Chipflip, Enervate, Plated Round, Overcharge, Bulwark, Vendetta, Fractalized Reset, Exposure, Retaliation, Longbow Sharpshot y Secondary Duplicate conservan sus valores esperados/estáticos (resueltos en `configure()`) en vez de temporizadores por disparo; los mods Galvanized quedan a pilas completas. La simulación tiro a tiro `fightSim` sigue siendo la que hace las tiradas reales, aunque también simplifica algunas condiciones.
 
 En pruebas, el TTK del modelo y el de la simulación coinciden con un margen de pocos por ciento cuando hay muertes suficientes.
 
@@ -165,12 +167,12 @@ No prueba todas las combinaciones (con ~70 mods activos por familia serían cien
 2. **Relleno completo:** el haz sigue añadiendo mods hasta llenar los slots aunque un mod no mejore por sí solo la puntuación actual; las mejoras que necesitan dos o más mods no se cortan antes de tiempo.
 3. **Pulido de un mod:** las 10 mejores candidatas se reevalúan con el modelo fino y se pulen hasta 4 rondas cambiando un mod por cualquier otro compatible de la biblioteca.
 4. **Movimientos de pareja:** la mejor build pulida prueba a quitar dos slots y rellenarlos con un haz de ancho 2 sobre toda la biblioteca (hasta 2 rondas) y se vuelve a pulir; así se escapan sinergias de dos mods que un solo swap no encuentra.
-5. **Ranking final discreto:** las 4 mejores builds se reevalúan con `engageDiscrete()` (primer disparo, cadencia y recargas reales) y se elige la de menor TTK.
+5. **Ranking final discreto:** las 4 mejores builds se reevalúan con `engageDiscrete()` (primer disparo, cadencia y recargas reales, procs y DoTs en el reloj de disparos, stacks con temporizadores reales, muerte exacta y ciclo multi-muerte para arcanos de stacks por muerte) y se elige la de menor TTK.
 6. **Caché:** las puntuaciones continuas gruesas, finas y discretas se memoizan por conjunto de mods durante la optimización, de modo que las combinaciones repetidas del haz y del pulido no se recalculan.
 
 La búsqueda exhaustiva sigue disponible como modo separado: enumera combinaciones una por una con presupuesto y reevalúa los 80 mejores candidatos con el modelo fino.
 
-**Validación:** la versión anterior (solo voraz + cambios de un mod) se perdía sinergias de tres elementales en Soma Prime (5.009 DPS frente a 17.272 óptimos). La versión actual sustituye el voraz por el haz global con todos los pares, añade movimientos de pareja, reevalúa 32 candidatas finas y usa el modelo discreto para las 4 finalistas; las pruebas de optimización cubren resultados de 8 slots, exclusiones con mods forzados, determinismo y las nuevas métricas discretas. Los valores de ejemplo de E2E se actualizaron a la nueva fórmula de armadura y al nuevo optimizador (Strun Wraith 79.005 DPS y 432% de estado en Incarnon; Lex Prime con Secondary Enervate 21.023).
+**Validación:** la versión anterior (solo voraz + cambios de un mod) se perdía sinergias de tres elementales en Soma Prime (5.009 DPS frente a 17.272 óptimos). La versión actual sustituye el voraz por el haz global con todos los pares, añade movimientos de pareja, reevalúa 32 candidatas finas y usa el modelo discreto para las 4 finalistas; las pruebas de optimización cubren resultados de 8 slots, exclusiones con mods forzados, determinismo y las nuevas métricas discretas. Los valores de ejemplo de E2E se actualizaron a la nueva fórmula de armadura y al nuevo optimizador (Strun Wraith 79.005 DPS y 432% de estado en Incarnon; Lex Prime con Secondary Enervate 21.023); si el ranking discreto cambia la build elegida, se actualizan las cifras de ejemplo.
 
 ### Riven (mod personalizado)
 
@@ -231,7 +233,7 @@ El interruptor **Exhaustive search** de la página prueba las combinaciones una 
 
 La implementación está en `build.js` (`Enumerator` y `startExhaustive`): un enumerador iterativo de combinaciones que cede el control cada ~30 ms para no congelar la página.
 
-Objetivos: `dps` («Fastest kill», menor TTK), `crit` (efectividad crítica y luego DPS) y `status` (procs por segundo y luego DPS).
+Objetivo: solo `dps` («Fastest kill», menor TTK). Los antiguos `crit` (Crit focus) y `status` (Status focus) se retiraron; una URL con `goal=crit` o `goal=status` cae a `dps`.
 
 Escenario ajustable en la página: facción, estadísticas base, nivel y Eximus del enemigo; duración de la pelea simulada (30 s, 1 min, 2 min, 5 min); incluir o no el tiempo de recarga; contar o no los mods condicionales; y el porcentaje de golpes a punto débil (0/25/50/100%). La URL guarda estos valores (`cf` facción, `ch` vida, `cs` escudo, `ca` armadura, `cc` tope de armadura, `cb` nivel base, `level`, `eximus`, `time`, `sp`, `reload`, `cond`, `weak`, `arc`, `arcr`, `goal`). Los enlaces antiguos con `enemy=<nombre>` siguen funcionando: sus estadísticas se usan como valores iniciales.
 
@@ -295,7 +297,7 @@ El estado de los arcanos condicionales vive en `BuildState.arcState`: booleanos 
 
 ### Suposiciones y límites
 
-Un solo enemigo a la vez, efectos de área ignorados, la probabilidad de estado puede superar el 100% (procs garantizados + fracción) pero las conversiones forzadas tipo Hemorrhage siguen limitadas a un proc forzado por tipo y golpe, y los stacks de Heat se tratan como los de otros daños por tiempo. **No se modelan:** shield gate, regeneración de escudo, headshots, habilidades de los enemigos ni la atenuación de daño de enemigos. Las mods condicionales se calculan siempre activas y con los stacks al máximo; los arcanos condicionales tienen controles propios en el slot del arcano (interruptores activados por defecto; Secondary Kinship empieza en 3 buffs y Auto arcanes lo evalúa con 3, aunque manualmente admite hasta 99). No considera capacidad de mods, polaridades ni Rivens; los arcanos modelados se detallan arriba y en [`secondary-arcanes.md`](secondary-arcanes.md) y [`primary-melee-arcanes.md`](primary-melee-arcanes.md), los mods de cargador en [`magazine-capacity-mods.md`](magazine-capacity-mods.md), el árbol primario en [`primary-mods.md`](primary-mods.md) y el árbol melee en [`melee-mods.md`](melee-mods.md). **Es una estimación, no un simulador exacto del juego.**
+Un solo enemigo a la vez, efectos de área ignorados, la probabilidad de estado puede superar el 100% (procs garantizados + fracción) pero las conversiones forzadas tipo Hemorrhage siguen limitadas a un proc forzado por tipo y golpe. En el ranking discreto (determinista) los procs son expectativas fraccionales y no tiradas; los stacks de Heat no se refrescan entre sí y el congelado total de Cold se aproxima con el tope de 10 stacks; el strip de armadura de Heat es inmediato y la detonación anticipada de Blast a 10 stacks es aproximada; los arcanos/mods con stacks resueltos globalmente (Flare, Frostbite/Blight, Voltage, Crux, Chipflip, Enervate, Plated Round, Overcharge, Bulwark, Vendetta, Fractalized Reset, Exposure, Retaliation, Longbow Sharpshot y Secondary Duplicate) conservan su valor esperado/estático y los mods Galvanized quedan a pilas completas. **No se modelan:** shield gate, regeneración de escudo, headshots, habilidades de los enemigos, la atenuación de daño de enemigos, el ramp de 2 s del strip de armadura de Heat ni el estado Frozen de 3 s con 3 stacks al descongelar. Las mods condicionales se calculan siempre activas y con los stacks al máximo; los arcanos condicionales tienen controles propios en el slot del arcano (interruptores activados por defecto; Secondary Kinship empieza en 3 buffs y Auto arcanes lo evalúa con 3, aunque manualmente admite hasta 99). No considera capacidad de mods, polaridades ni Rivens; los arcanos modelados se detallan arriba y en [`secondary-arcanes.md`](secondary-arcanes.md) y [`primary-melee-arcanes.md`](primary-melee-arcanes.md), los mods de cargador en [`magazine-capacity-mods.md`](magazine-capacity-mods.md), el árbol primario en [`primary-mods.md`](primary-mods.md) y el árbol melee en [`melee-mods.md`](melee-mods.md). **Es una estimación, no un simulador exacto del juego.**
 
 **Sobre los datos de enemigos:**
 

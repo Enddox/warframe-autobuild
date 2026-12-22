@@ -7,9 +7,22 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2212260851';
+export const APP_VERSION = '2212260920';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2212260920',
+    date: '22 Dec 2026 · 09:20',
+    title: 'Fastest kill ranks with a discrete-event fight model; Crit and Status goals removed',
+    summary: 'The top candidates are re-ranked on a deterministic shot-by-shot event clock covering statuses, DoTs, ticks, exact death and kill-stack cycles, and the Build page keeps only the Fastest kill goal.',
+    changes: [
+      'Discrete model: engageDiscrete() now runs a deterministic event simulation with real shot intervals (first shot at t = 0, next every 1/rate, reload after the rounded magazine), fractional multishot per pellet, expected procs per shot with status >100%, forced/conversion/Encumber/Cryogenic/Scourge, individual status stack caps and timers (Viral, Corrosive, Cold, Puncture, Magnetic, Tau, Gas, Blast, etc.), DoT ticks at the wiki times (Slash/Heat/Toxin at +1..+N s, Electricity/Gas at 0..+N-1 s), Blast after its fuse and death at the exact shot or tick. Kill-stack arcanes loop discrete fights (Secondary Deadhead keeps its Weak Point Markov cycle) instead of falling back to the continuous model.',
+      'Wiki corrections: DoT tick count is floor(6 × Status Duration) and Status Duration now also lengthens Electricity, Radiation and Blast fuse; Blast detonation follows its fuse. New tests cover tick timing, tick rounding, Blast fuse, Viral expiry, >100% expected procs and the discrete kill-stack loop.',
+      'Goals: Crit focus and Status focus were removed; only Fastest kill remains. Old URLs with goal=crit or goal=status fall back to dps. The goal selector was removed from the Build page and scoreOf() always scores kill rate/DPS.',
+      'UI and docs: /info and How the simulation works describe the discrete-event ranking and its limits (fractional expected procs, Heat stacks not refreshing each other, the Cold full-freeze approximation, immediate Heat armor strip, and expected/static values for Flare, Frostbite/Blight, Voltage, Crux, Chipflip, Enervate, Plated Round, Overcharge, Bulwark, Vendetta, Fractalized Reset, Exposure, Retaliation, Longbow Sharpshot and Secondary Duplicate).',
+      'Tests: Vitest now 123 tests in 12 files; E2E 78 (Playwright chromium + mobile). Version 2212260920.',
+    ],
+  },
   {
     version: '2212260851',
     date: '22 Dec 2026 · 08:51',
