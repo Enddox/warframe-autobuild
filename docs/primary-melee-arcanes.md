@@ -59,3 +59,8 @@ Revisión de las páginas individuales de la WARFRAME Wiki de los **28 arcanos d
 ## Actualización 22-dic-2026 (enemigos infinitos)
 
 `engageDiscrete()` y `fightSim` comparten un ciclo de **enemigos infinitos**: al morir uno aparece otro idéntico de inmediato y los stacks del jugador (Frostbite/Blight, Voltage, Crux, Plated Round, Chipflip, Sharpshot, Duplicate, arcanos de muerte…) se conservan entre muertes; solo se reinician los estados del objetivo. El ranking determinista simula hasta 40 muertes (o 600 s), descarta las 5 primeras como rampa y puntúa por el intervalo medio entre muertes. El test de sensibilidad `src/engines/engineSensitivity.test.ts` vigila la coherencia con `fightSim`.
+
+
+## Actualización 22-dic-2026 (precisión Monte Carlo)
+
+La build final se elige con `raceMonteCarlo()` sobre `fightSim` real tras un cribado determinista rápido; los stacks persistentes y timers de estos arcanos se evalúan con tiradas reales en la decisión final.

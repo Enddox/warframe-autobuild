@@ -6,6 +6,7 @@ import type { ArcaneState } from './types';
 import * as S from '../../engines/sim';
 import * as F from '../../engines/fight';
 import * as EN from '../../engines/enemy';
+import { horizonForRate, raceMonteCarlo } from '../../engines/precision';
 import { calc, type Weapon } from '../catalog';
 import type { BudgetKey, BuildContext, BuildOpts, BuildResult, BuildState, EnemyConfig, ExhaustiveHandle, ExhaustiveInfo, ExhaustiveUi, Goal, RivenState } from './types';
 
@@ -272,8 +273,11 @@ export function without(cfg: any, type: string) {
  *  1. Beam search over the whole eligible library. All single mods and all compatible pairs are
  *     evaluated first, then the beam keeps W partial builds at each slot, so elemental combinations
  *     and multi-mod synergies are not pre-filtered by a fixed baseline build.
- *  2. More finalists are re-scored with the full analytic model, polished with single swaps, then
- *     the best one gets two-slot refills (pair moves) and the top few are ranked by the discrete-shot model.
+ *  2. More finalists are re-scored with the full analytic model, the best 16 (24 thorough) are
+ *     polished with single swaps, and the best gets two-slot refills.
+ *  3. A fast deterministic multi-kill screen (10 kills, all elemental orderings) covers the
+ *     polished builds plus 8 extra fine finalists; the top 8 entries (12 thorough) are decided by
+ *     an adaptive Monte Carlo race with the real fightSim engine (precision-first final arbiter).
  * Evaluations are memoised per mod set and coarse/fine mode for the duration of one optimization. */
 export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { thorough?: boolean } = {}): Mod[] {
   if (!env.T) env.T = ctx.T || 60;
@@ -346,7 +350,9 @@ export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { 
   }
   // Re-score more finalists with the accurate continuous model before polishing.
   const fineScored = beam.slice(0, FINAL_WIDTH).map((c) => ({ mods: c.mods, score: score(c.mods) })).sort(sortStates);
-  const SINGLE_POLISH = Math.min(10, fineScored.length);
+  // Precision-oriented polishing: more finalists (16 default / 24 thorough) instead of 10, so
+  // ramp-dependent builds that the stationary continuous model slightly undervalues can recover.
+  const SINGLE_POLISH = Math.min(flags.thorough ? 24 : 16, fineScored.length);
   const fineKeep = fineScored.slice(0, SINGLE_POLISH);
 
   function polish(input: Mod[], cur: any): { mods: Mod[]; score: any } {
@@ -405,26 +411,46 @@ export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { 
     }
   }
 
-  // Final ranking with the deterministic multi-kill event engine on the best continuous candidates.
-  // Raised from 4 to 12 finalists (16 in thorough) so ramp/dynamic-stack builds that the stationary
-  // continuous score undervalues still get a fair sustained-kill evaluation.
-  function discreteResult(mods: Mod[]) {
+  // Precision final: deterministic multi-kill screen (cheap) across polished and extra fine
+  // finalists and all elemental orderings, then an adaptive Monte Carlo race with the exact
+  // shot-by-shot engine (real Enervate stacks/resets, overkill, proc clumping, shield gate).
+  // Monte Carlo is the final arbiter; the deterministic screen only shortlists and sets a horizon.
+  type DiscEntry = { mods: Mod[]; ord: Mod[]; cfg: any; ev: any; score: any };
+  function discreteEntries(mods: Mod[]) {
     const key = keyOf(mods);
     const hit = memoDiscrete.get(key);
-    if (hit) return hit;
-    let best: any = null;
+    if (hit) return hit as DiscEntry[];
+    const entries: DiscEntry[] = [];
+    const screenEnv = Object.assign({}, env, { maxKills: 10, warmupKills: 5 });
     for (const ord of S.orderings(fixed.concat(mods), base)) {
-      const cfg = S.configure(base, ord, opts), ev = F.engageDiscrete(cfg, enemy, env), sc = F.scoreOf(cfg, ev, goal);
-      if (!best || S.better(sc, best.score)) best = { mods, score: sc };
+      const cfg = S.configure(base, ord, opts), ev = F.engageDiscrete(cfg, enemy, screenEnv), sc = F.scoreOf(cfg, ev, goal);
+      entries.push({ mods, ord, cfg, ev, score: sc });
     }
-    memoDiscrete.set(key, best);
-    return best;
+    entries.sort(sortStates);
+    memoDiscrete.set(key, entries);
+    return entries;
   }
-  const DISCRETE_K = Math.min(flags.thorough ? 16 : 12, polished.length);
-  const discreteFinal = polished.slice(0, DISCRETE_K).map((c) => discreteResult(c.mods));
-  discreteFinal.sort(sortStates);
-  const finalPick = discreteFinal.length ? discreteFinal[0].mods : (polished[0]?.mods || []);
-  return fixed.concat(finalPick);
+  const screenMods: Mod[][] = polished.map((c) => c.mods);
+  const screenedKeys = new Set(screenMods.map(dedupeKey));
+  const extraStop = Math.min(fineScored.length, SINGLE_POLISH + 8);
+  for (const c of fineScored.slice(SINGLE_POLISH, extraStop)) {
+    const k = dedupeKey(c.mods);
+    if (!screenedKeys.has(k)) { screenedKeys.add(k); screenMods.push(c.mods); }
+  }
+  const screenEntries = screenMods.flatMap((m) => discreteEntries(m)).sort(sortStates);
+  let finalOrd: Mod[] = screenEntries.length ? screenEntries[0].ord : fixed.concat(polished[0]?.mods || []);
+  const MC_K = Math.min(flags.thorough ? 12 : 8, screenEntries.length);
+  const picked = screenEntries.slice(0, MC_K);
+  if (picked.length) {
+    const cands = picked.map((e, i) => ({ id: i, cfg: e.cfg, T: horizonForRate(e.ev.rate, 30, 300) }));
+    const race = raceMonteCarlo(cands, {
+      enemy, env, initialRuns: 24, batchRuns: 24, maxRuns: 192, warmupKills: 5, z: 2.5, seed: 1,
+    });
+    const win = race.find((r) => r.finite && r.samples > 0);
+    if (win) finalOrd = picked[win.id as number].ord;
+  }
+  const finalFree = finalOrd.filter((m) => fixed.indexOf(m) < 0);
+  return fixed.concat(finalFree);
 }
 
 /* Incarnon Genesis evolutions (currently modeled for Strun Wraith). */

@@ -121,13 +121,13 @@ test('build can switch to Incarnon Form and applies its status', async ({ page }
   await page.locator('#simBtn').click();
   await expect(page.locator('.cmp')).toBeVisible();
   await expect(page.locator('.cmp')).toContainText('144%');
-  await expect(page.locator('.cmp')).toContainText('432%');
+  await expect(page.locator('.cmp')).toContainText('489.6%');
 });
 
 test('build supports a stack arcane and shows simulation stats', async ({ page }) => {
   await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&arc=Secondary%20Enervate');
   await page.locator('#simBtn').click();
-  await expect(page.locator('.cmp')).toContainText('21,023');
+  await expect(page.locator('.cmp')).toContainText('18,783');
   await expect(page.locator('.stackstats')).toContainText('Secondary Enervate:');
   await expect(page.locator('.stackstats')).toContainText('Galvanized Shot:');
   await expect(page.locator('svg.chart')).toBeVisible();
@@ -796,8 +796,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Endless enemies with persistent stacks, 12 finalists, optional enemy shield gate/recharge, sensitivity guard');
-  await expect(page.locator('.changelog-list')).toContainText('2212262046');
+  await expect(page.locator('.changelog-list')).toContainText('Precision-first Monte Carlo final ranking with adaptive re-sampling');
+  await expect(page.locator('.changelog-list')).toContainText('2212262120');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

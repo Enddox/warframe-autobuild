@@ -7,9 +7,22 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2212262046';
+export const APP_VERSION = '2212262120';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2212262120',
+    date: '22 Dec 2026 · 21:20',
+    title: 'Precision-first Monte Carlo final ranking with adaptive re-sampling',
+    summary: 'The final build is now chosen by an adaptive Monte Carlo race using the real shot-by-shot fightSim engine (real Enervate stacks, overkill, proc clumping and shield gate), after a wider deterministic screen. The deterministic engine and the continuous search remain fast filters.',
+    changes: [
+      'Monte Carlo final arbiter (src/engines/precision.ts): raceMonteCarlo() compares the top 8 deterministic entries (12 in thorough mode) using fightSim with common seeds. It starts with 24 runs per candidate, computes a horizon of 60-300 s to observe about 30 expected kills, discards 5 kills per run and uses per-run steady inter-kill samples (steadyTtk/steadyRate/steadySamples, trace:false in ranking runs). Extra batches of 24 runs go only to the leader and rivals within z=2.5 combined standard errors, up to 192 runs; behaviourally identical candidates (same per-run samples) stop immediately as exact ties.',
+      'Wider candidate coverage: the swap polish now processes 16 candidates (24 in thorough mode) instead of 10, and 8 extra fine finalists join the fast deterministic screen (10 kills, 5 warm-up, all elemental orderings). The deterministic screen is only a cheap shortlist now; the returned mods follow the winning ordering.',
+      'Precision changes real winners: Lex Prime + Secondary Enervate now picks a different build (18,783 analytic DPS vs the previous 21,023) because it wins under real rolls and Enervate stack/reset behaviour; Soma Prime and Strun Wraith vs shielded Corpus also change builds. Benchmark times with the race: Strun Wraith 4.5 s, Lex Prime 1.5 s, Soma Prime 6.2 s, Skana 1.5 s, Soma Prime with Primary Overcharge 6.9 s and the near-tied shielded Corpus stress case 16.6 s (precision is deliberately slower).',
+      'Tests and UI: new src/engines/precisionRanking.test.ts (5 tests) covers adaptive horizon, steady samples, race ordering, exact-tie early stop and run caps. E2E Lex sample updated to 18,783; Playwright timeout raised to 180 s and expect timeout to 20 s to fit the precision race. Model notes, README, docs/model.md, AGENTS.md, todo.md and arcane docs explain that deterministic Enervate cycle average / fractional expectations are now only screening approximations; the final decision uses fightSim itself, while continuous search still uses stationary values.',
+      'Verification: 149 Vitest tests, 80 E2E (Chromium + mobile) and production build. Version 2212262120. Backup before this precision round: branch backup/pre-precision-2212262120, tag backup-2212262120 and ZIP warframe-autobuild-backup-2212262120.zip (previous pre-consistency backup remains backup/pre-consistency-2212262031 / tag backup-2212262031).',
+    ],
+  },
   {
     version: '2212262046',
     date: '22 Dec 2026 · 20:46',

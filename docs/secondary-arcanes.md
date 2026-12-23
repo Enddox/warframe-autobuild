@@ -62,3 +62,8 @@ El ranking determinista (`engageDiscrete`) y `fightSim` comparten ahora `src/eng
 ## Actualización 22-dic-2026 (enemigos infinitos)
 
 `engageDiscrete()` y `fightSim` comparten ahora un ciclo de **enemigos infinitos**: al morir uno aparece otro idéntico de inmediato y los stacks del jugador (Cascadia Flare, Enervate, Voltage, Cryogenic, Shiver, Chipflip, arcanos de muerte…) se conservan entre muertes, mientras los estados del objetivo se reinician. El ranking determinista simula hasta 40 muertes (o 600 s), descarta las 5 primeras como rampa y puntúa por el intervalo medio entre muertes. El test de sensibilidad `src/engines/engineSensitivity.test.ts` vigila que el ranking discreto y la media de `fightSim` no se separen.
+
+
+## Actualización 22-dic-2026 (precisión Monte Carlo)
+
+La decisión final de build ya no la toma el cribado determinista: `optimize()` pasa las mejores candidatas a `raceMonteCarlo()` con `fightSim` real (Enervate con stacks/reseteo reales, sobre-golpe, agrupamiento de procs y shield gate real). El determinista solo criba 10 muertes con el crítico medio de ciclo.

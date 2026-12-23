@@ -1180,7 +1180,9 @@ export function discreteSustained(cfg: any, enemy: any, env: any = {}) {
     const c = s.finishCapped();
     return Object.assign(c, { kills: 0, firstTtk: null as number | null, arcStart: 0, arcAvg: 0 });
   }
-  const skip = ks.length > 10 ? 5 : 0;
+  const warmDefault = ks.length > 10 ? 5 : 0;
+  const warmReq = env.warmupKills != null ? Math.max(0, Math.floor(env.warmupKills)) : warmDefault;
+  const skip = Math.min(warmReq, Math.max(0, ks.length - 2));
   const intervals: number[] = [];
   for (let i = skip; i < ks.length; i++) intervals.push(i === 0 ? ks[0].t : ks[i].t - ks[i - 1].t);
   const use = intervals.slice(-20);
@@ -1206,6 +1208,8 @@ export function discreteSustained(cfg: any, enemy: any, env: any = {}) {
 export interface FightSimResult {
   runs: number; T: number; mean: number[]; p10: number[]; p90: number[];
   kills: number; killsP10: number; killsP90: number; ttk: number | null; firstTtk: number | null; killedRuns: number;
+  /* Precision/steady-state fields: per-run mean interval after discarding env.warmupKills kills. */
+  steadyTtk: number | null; steadyRate: number; steadySamples: number[];
   procs: Record<string, number>; reloadEvents: Array<{ start: number; end: number }>; dmgPerSec: number[];
   changedStats: Record<string, { min: number; max: number }>; trace: any;
 }
@@ -1213,6 +1217,8 @@ export interface FightSimResult {
 export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed = 1): FightSimResult {
   const T = env.T || 60;
   const bins = Math.ceil(T);
+  const warmup = Math.max(0, Math.floor(env.warmupKills || 0));
+  const steadySamples: number[] = [];
   const killsAt: number[][] = [], totalKills: number[] = [], ttks: number[] = [], firsts: number[] = [];
   let traceOut: any = null;
   const procAgg: Record<string, number> = {};
@@ -1222,7 +1228,7 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
   let totalShots = 0, totalCrit = 0, totalHits = 0, totalReloadTime = 0, totalDirect = 0, totalDot = 0, totalArcane = 0, totalMagnetic = 0, totalBlast = 0;
   for (let run = 0; run < runs; run++) {
     const rand = S.rng((seed + run * 7919) >>> 0);
-    const makeTrace = run === 0 ? makeTraceFor(T) : null;
+    const makeTrace = run === 0 && env.trace !== false ? makeTraceFor(T) : null;
     const s = new Session(cfg, enemy, { expected: false, respawn: true, T, rand, trace: makeTrace, shieldMech: !!env.shieldMech });
     const r = s.run();
     const killedAt = s.events.kills.map((k) => k.t);
@@ -1234,6 +1240,12 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
       const prev = i === 0 ? 0 : kills[i - 1];
       ttks.push(kills[i] - prev);
       if (i === 0) firsts.push(kills[i]);
+    }
+    if (kills.length) {
+      const w = Math.min(warmup, Math.max(0, kills.length - 2));
+      let sum = 0, n = 0;
+      for (let i = w; i < kills.length; i++) { sum += kills[i] - (i === 0 ? 0 : kills[i - 1]); n++; }
+      if (n > 0) steadySamples.push(sum / n);
     }
     for (const k of Object.keys(s.procTotals)) procAgg[k] = (procAgg[k] || 0) + s.procTotals[k];
     totalShots += s.shotsFired; totalCrit += s.critHits; totalHits += s.hitCount; totalReloadTime += s.events.reloads.reduce((a, e) => a + (Math.min(T, e.end) - Math.min(T, e.start)), 0);
@@ -1272,11 +1284,13 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
     firstTtk: firsts.length ? firsts.reduce((a, b) => a + b, 0) / firsts.length : null,
     killedRuns: firsts.length / runs,
   };
+  const steadyTtk = steadySamples.length ? steadySamples.reduce((a, b) => a + b, 0) / steadySamples.length : null;
   return {
     runs, T, mean, p10, p90, kills: avgKills, killsP10: pctl(totalKills, 0.1), killsP90: pctl(totalKills, 0.9),
     ttk: ttks.length ? ttks.reduce((a, b) => a + b, 0) / ttks.length : null,
     firstTtk: firsts.length ? firsts.reduce((a, b) => a + b, 0) / firsts.length : null,
     killedRuns: firsts.length / runs, procs,
+    steadyTtk, steadyRate: steadyTtk != null && steadyTtk > 0 ? 1 / steadyTtk : 0, steadySamples,
     reloadEvents: traceOut ? traceOut.reloads : [],
     dmgPerSec: traceOut ? traceOut.dmgPerSec() : new Array(bins).fill(0),
     changedStats, trace: traceOut,
