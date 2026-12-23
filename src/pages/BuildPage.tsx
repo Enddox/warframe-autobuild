@@ -7,7 +7,7 @@ import { ComboSelect, type ComboOption } from '../components/ComboSelect';
 import { ModSelect } from '../components/ModSelect';
 import { Switch } from '../components/Switch';
 import { WeaponSearch } from '../components/WeaponSearch';
-import { arcaneOptions, autoArcConditionState, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModChoices, forcedModOptions, normalizeEnemyConfig, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
+import { arcaneOptions, autoArcConditionState, BUDGETS, cacheKey, context, currentEnemy, disabled, finish, forcedModChoices, forcedModOptions, isAdversaryWeapon, normalizeEnemyConfig, optimize, rvNum, RV_FIELDS, saveDisabled, SLOT_COUNT, startExhaustive } from '../lib/build/model';
 import { buildParams, parseBuildState, setWeapon } from '../lib/build/state';
 import type { BuildResult, BuildState, ExhaustiveHandle, ExhaustiveProgress, BudgetKey } from '../lib/build/types';
 import { fmt } from '../lib/format';
@@ -228,7 +228,7 @@ export function BuildPage() {
         }
         let working = baseState;
         let result: BuildResult | null = null;
-        if (working.autoElem) {
+        if (working.autoElem && working.w && isAdversaryWeapon(working.w.name)) {
           const opts = ['Impact', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Magnetic', 'Radiation'];
           let best: { result: BuildResult; el: string } | null = null;
           let bestRate = -Infinity;

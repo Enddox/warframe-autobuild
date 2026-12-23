@@ -61,6 +61,8 @@ class Session {
   // Optional enemy shield gate / regeneration state.
   shieldAccum = 0; shieldLastHit = -Infinity; shieldLastUpdate: number | null = null;
   gateUntil: number | null = null; rechargeStart: number | null = null;
+  // Continuous beam state (merged multishot tick, per-target damage ramp, infinite Microwave status).
+  beam: any = null; microwave = false; beamRamp = 1; beamLastHit: number | null = null;
   trace: any = null;
   now = 0; endedAt: number | null = null; capped = false;
   O = 0; Sh = 0; H = 0; maxO = 0; maxSh = 0; maxH = 0; tO: number | null = null; tS: number | null = null;
@@ -95,6 +97,8 @@ class Session {
   constructor(cfg: any, enemy: any, o: { expected: boolean; respawn: boolean; T: number; rand?: () => number; trace?: any; stack0?: number; shieldMech?: boolean; maxKills?: number }) {
     this.cfg = cfg; this.enemy = enemy; this.expected = o.expected; this.respawn = o.respawn; this.T = o.T;
     this.shieldMech = !!o.shieldMech; this.maxKills = o.maxKills == null ? Infinity : o.maxKills;
+    this.beam = cfg.beam || null;
+    this.beamRamp = this.beam ? this.beam.rampStart : 1;
     this.rand = o.rand || (() => 0.5);
     this.trace = o.trace || null;
     this.traceDamage = this.trace ? this.trace : null;
@@ -172,6 +176,31 @@ class Session {
     if (regenFrom >= t - EPS) return;
     this.integrateShieldRegen(Math.max(t0, regenFrom), t);
   }
+  /* Advance the per-target continuous beam damage ramp (wiki Continuous Weapon):
+   * starts at rampStart, rises linearly to 100% over rampTime while hitting; after decayDelay
+   * without a hit it decays back to rampStart over decayTime. New targets restart at rampStart. */
+  private takeBeamRamp(t: number) {
+    const b = this.beam;
+    if (!b) return 1;
+    const start = b.rampStart;
+    let f: number;
+    if (this.beamLastHit == null) f = start;
+    else {
+      const gap = t - this.beamLastHit;
+      let cur = this.beamRamp;
+      if (gap > b.decayDelay + EPS) {
+        const dec = Math.min(1, (gap - b.decayDelay) / b.decayTime);
+        cur = Math.max(start, cur - (cur - start) * dec);
+        f = cur; // re-hit starts from the decayed value, then ramps in later ticks
+      } else {
+        const dt = this.cfg.rate > 0 ? Math.min(gap, 1 / this.cfg.rate) : 0;
+        f = Math.min(1, cur + (1 - start) * dt / b.rampTime);
+      }
+    }
+    this.beamLastHit = t;
+    this.beamRamp = f;
+    return f;
+  }
   cleanup(t: number) {
     this.advanceShield(t);
     // Cold freeze end: 3 Cold stacks remain (wiki Damage/Cold).
@@ -206,6 +235,7 @@ class Session {
   private heatActive(t: number) { return this.heat != null && t <= this.heat.expiry + EPS; }
   private uniqueStatusCount(t: number) {
     let U = 0;
+    if (this.microwave) U++; // Nukor/Kuva Nukor unique status, infinite duration
     for (const k of TYPES) {
       if (k === 'Heat') { if (this.heatActive(t)) U++; }
       else if (k === 'Cold') { if (this.isFrozen(t) || this.active(this.status, 'Cold', t) > EPS) U++; }
@@ -295,7 +325,7 @@ class Session {
     return {
       P: Math.max(0, P), ccBody, ccWp, cm, coldBonus, coldStacks, frozen: this.isFrozen(t), shiverBonus, multShiver,
       additive, multShiverExpected: multShiver, sc, p: sc, gs, chip,
-      ammoCost: Math.max(0.25, 1 - ammoEff), reload,
+      ammoCost: (cfg.ammoBase || 1) * Math.max(0.25, 1 - ammoEff), reload,
     };
   }
   private multiplierDot(p: any) {
@@ -487,6 +517,9 @@ class Session {
     this.gasInstances = []; this.blasts = [];
     this.shieldAccum = 0; this.shieldLastHit = -Infinity; this.gateUntil = null; this.rechargeStart = null;
     this.shieldLastUpdate = t;
+    this.microwave = false;
+    this.beamRamp = this.beam ? this.beam.rampStart : 1;
+    this.beamLastHit = null;
     // old dot events remain in heap but are ignored through gen
   }
   private layerSnapshot(t: number) {
@@ -494,10 +527,10 @@ class Session {
   }
 
   /* ---------- statuses / procs ---------- */
-  private addHeatProc(amt: number, t: number, critMult: number, p: any) {
+  private addHeatProc(amt: number, t: number, critMult: number, p: any, procScale = 1) {
     if (!(amt > EPS)) return;
     const cfg = this.cfg;
-    const rawSnap = DOT.Heat.k * cfg.modBase * (1 + ((cfg.procBonus && cfg.procBonus.Heat) || 0)) * critMult
+    const rawSnap = DOT.Heat.k * cfg.modBase * procScale * (1 + ((cfg.procBonus && cfg.procBonus.Heat) || 0)) * critMult
       * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * this.multiplierDot(p) * amt;
     const wasActive = this.heatActive(t);
     if (!wasActive) {
@@ -529,11 +562,11 @@ class Session {
     }
     return false;
   }
-  private scheduleDotInstance(type: string, amt: number, t: number, critMult: number, p: any) {
+  private scheduleDotInstance(type: string, amt: number, t: number, critMult: number, p: any, procScale = 1) {
     if (!(amt > EPS)) return;
     const cfg = this.cfg;
     const d = DOT[type]; if (!d) return;
-    const rawSnap = d.k * cfg.modBase * (1 + ((cfg.procBonus && cfg.procBonus[type]) || 0)) * critMult
+    const rawSnap = d.k * cfg.modBase * procScale * (1 + ((cfg.procBonus && cfg.procBonus[type]) || 0)) * critMult
       * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * this.multiplierDot(p) * amt;
     const N = ticksOf(cfg, type);
     if (type === 'Gas') {
@@ -555,10 +588,10 @@ class Session {
       this.heap.push(ev);
     }
   }
-  private addBlastProc(amt: number, t: number, critMult: number, p: any) {
+  private addBlastProc(amt: number, t: number, critMult: number, p: any, procScale = 1) {
     if (!(amt > EPS)) return;
     const cfg = this.cfg;
-    const raw = BLAST_K * cfg.modBase * (1 + ((cfg.procBonus && cfg.procBonus.Blast) || 0)) * critMult
+    const raw = BLAST_K * cfg.modBase * procScale * (1 + ((cfg.procBonus && cfg.procBonus.Blast) || 0)) * critMult
       * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * this.multiplierDot(p) * amt;
     const pending = this.blasts.filter((b) => b.ev.active);
     const pendingAmt = pending.reduce((s, b) => s + b.amt, 0);
@@ -590,20 +623,21 @@ class Session {
       this.coldFreezeUntil = t + 3 * (this.cfg.durMult || 1);
     }
   }
-  private applyStatus(type: string, amt: number, t: number, critMult: number, p: any, meta: { critTier?: number; noArcane?: boolean; gasFrom?: boolean } = {}): boolean {
+  private applyStatus(type: string, amt: number, t: number, critMult: number, p: any, meta: { critTier?: number; noArcane?: boolean; gasFrom?: boolean; procScale?: number } = {}): boolean {
     if (!(amt > EPS)) return false;
     this.advanceShield(t);
     const cfg = this.cfg;
+    const procScale = meta.procScale == null ? 1 : meta.procScale;
     if (type === 'Cold') {
       if (this.isFrozen(t)) return false;
       this.addColdStacks(amt, t);
     } else if (type === 'Heat') {
-      this.addHeatProc(amt, t, critMult, p);
+      this.addHeatProc(amt, t, critMult, p, procScale);
     } else if (type === 'Blast') {
-      this.addBlastProc(amt, t, critMult, p);
+      this.addBlastProc(amt, t, critMult, p, procScale);
     } else if (DOT[type]) {
       this.addStack(this.status, type, amt, t, durOf(cfg, type), TYPES_CAP[type] || Infinity);
-      this.scheduleDotInstance(type, amt, t, critMult, p);
+      this.scheduleDotInstance(type, amt, t, critMult, p, procScale);
       if (type === 'Toxin') {
         // Toxin status has no extra non-dot stack; handled as dot instance
       }
@@ -642,6 +676,7 @@ class Session {
   }
   statusSnapshot(t: number) {
     const out: Record<string, number> = {};
+    if (this.microwave) out.Microwave = 1;
     for (const k of TYPES) {
       let v = 0;
       if (k === 'Heat') v = this.heatActive(t) ? Math.max(1, this.heat!.stacks) : 0;
@@ -743,23 +778,31 @@ class Session {
     this.flareThisShot = false;
     const cfg = this.cfg;
     if (cfg.arcFlare) {
-      // Expected value of "at least one Heat proc in this shot" from base status procs (exact per-shot formula).
+      // Expected value of "at least one Heat proc in this shot/tick" from base status procs.
       const p = this.playerStats(t);
       const wHeat = cfg.w || {};
       const pEff = cfg.tauActive ? p.p * (1 + 0.1 * Math.min(10, this.active(this.status, 'Tau', t))) : p.p;
-      const pPellet = 1 - (() => {
-        const w = wHeat.Heat || 0; const nf = Math.floor(pEff + EPS), fr = pEff - nf;
-        const no = Math.pow(1 - w, nf) * (1 - fr * w);
-        // Weak point doesn't alter base status proc type odds; forced procs not included
-        return no;
-      })();
-      const P = p.P; const nB = Math.floor(P + EPS), nF = P - nB;
-      let noShot = Math.pow(1 - pPellet, nB) * (1 - nF * pPellet);
+      const P = p.P;
+      let noShot: number;
+      if (cfg.beam) {
+        const w = wHeat.Heat || 0;
+        const noForK = (K: number) => { const q = K * pEff, nf = Math.floor(q + EPS), fr = q - nf; return Math.pow(1 - w, nf) * (1 - fr * w); };
+        const nB = Math.floor(P + EPS), nF = P - nB;
+        noShot = (1 - nF) * noForK(nB) + nF * noForK(nB + 1);
+      } else {
+        const pPellet = 1 - (() => {
+          const w = wHeat.Heat || 0; const nf = Math.floor(pEff + EPS), fr = pEff - nf;
+          return Math.pow(1 - w, nf) * (1 - fr * w);
+        })();
+        const nB = Math.floor(P + EPS), nF = P - nB;
+        noShot = Math.pow(1 - pPellet, nB) * (1 - nF * pPellet);
+      }
       this.flareShotChance = this.expected ? 1 - noShot : 0;
     }
   }
   private processShot(t: number) {
     const cfg = this.cfg;
+    if (cfg.beam) return this.processBeamShot(t);
     const p = this.playerStats(t);
     // Number/weights of pellets for this shot (multishot sampled at fire time)
     const weights: number[] = [];
@@ -1031,6 +1074,194 @@ class Session {
       this.prevWeakProb = anyW; this.prevWeak = !!anyWeakThisShot;
     }
     // Track trace/state
+    this.shotsFired++;
+    if (this.trace) this.trace.shot(t, pktSafe(this.lastPacket));
+    return false;
+  }
+  /* Continuous / beam weapon tick (wiki Continuous Weapon + Multishot#Continuous Weapons).
+   * One damage tick every 1/rate: multishot beams hitting this target merge into one tick
+   * (damage and status chance summed, critical chance stays single-beam), damage follows the
+   * per-target ramp, regular damaging status procs use the merged tick damage (double multishot),
+   * and forced procs happen at most once per tick. */
+  private processBeamShot(t: number): boolean {
+    const cfg = this.cfg;
+    const wr = cfg.weakRate || 0;
+    const p0 = this.playerStats(t), st0 = this.targetState(t, p0);
+    if (!(p0.P > 0)) return false;
+    const ramp = this.takeBeamRamp(t);
+    const P = p0.P;
+    let shotOut = 1;
+    if (cfg.arcNextShot) shotOut = this.expected
+      ? 1 + cfg.arcNextShot.bonus * this.prevWeakProb
+      : 1 + cfg.arcNextShot.bonus * (this.prevWeak ? 1 : 0);
+    let directDead = false, procDead = false;
+    let chipHeadsHits = 0, chipTailsHits = 0;
+    let shotEnHit = false, shotEnBig = false;
+    let anyWeakThisShot = false, encShotProcs = 0;
+    const pEffAt = (pr: any) => cfg.tauActive ? pr.p * (1 + 0.1 * Math.min(10, this.active(this.status, 'Tau', t))) : pr.p;
+    if (this.expected) {
+      const critDirect = st0.critDirect;
+      const weakShare = wr > 0 && critDirect > EPS ? (wr * (cfg.wpMult || 1) * st0.ccWpEff.mult) / critDirect : 0;
+      const pkt = this.directPacket(p0, t, st0, { weight: P * ramp, critMult: critDirect, shotOut });
+      this.recordDirectDamage(t, pkt, P * ramp, p0, st0);
+      directDead = this.applyPacket(pkt, t, { weak: false, gated: true, gateBypass: weakShare, source: 'direct' });
+      if (directDead && !this.respawn) return this.finishShot(t, true);
+      if (!directDead && cfg.microwave) this.microwave = true;
+      if (!directDead) {
+        const procScale = P * ramp;
+        const pEff = pEffAt(p0);
+        // Regular status procs: merged status chance = P * per-beam status chance; proc amount is the
+        // expected number of procs and procScale makes their damaging ticks use the merged damage.
+        for (const k of TYPES) {
+          const amt = P * pEff * (cfg.w[k] || 0);
+          if (!(amt > EPS)) continue;
+          const px = this.playerStats(t), stx = this.targetState(t, px);
+          if (this.applyProc(k, amt, t, stx.critE, px, { procScale })) {
+            if (!this.respawn) return this.finishShot(t, true);
+            procDead = true; break;
+          }
+        }
+        if (!procDead) {
+          // Forced procs (Hunter Munitions etc.): single merged crit roll per tick, applied once.
+          const pCrit = (1 - wr) * S.hitCritProb(st0.ccBodyRaw, cfg.arcCrit) + wr * S.hitCritProb(st0.ccWpRaw, cfg.arcCrit);
+          const forceKeep: Record<string, number> = {};
+          (cfg.forced || []).forEach((fp: any) => {
+            if (fp.on !== 'crit') return;
+            const pr = clamp(pCrit * fp.chance, 0, 1);
+            forceKeep[fp.type] = (forceKeep[fp.type] ?? 1) * (1 - pr);
+          });
+          for (const k of Object.keys(forceKeep)) {
+            const amt = 1 - forceKeep[k];
+            if (amt > EPS && this.applyProc(k, amt, t, st0.critE, this.playerStats(t), { procScale })) {
+              if (!this.respawn) return this.finishShot(t, true);
+              procDead = true; break;
+            }
+          }
+        }
+        if (!procDead && cfg.conv && cfg.conv.from && cfg.conv.to && cfg.conv.chance > 0) {
+          const muConv = P * pEff * (cfg.w[cfg.conv.from] || 0);
+          if (muConv > 0) {
+            const nf = Math.floor(muConv), fr = muConv - nf;
+            const pConv = 1 - Math.pow(1 - cfg.conv.chance, nf) * (1 - fr * cfg.conv.chance);
+            if (pConv > EPS && this.applyProc(cfg.conv.to, pConv, t, st0.critE, this.playerStats(t), { procScale })) {
+              if (!this.respawn) return this.finishShot(t, true);
+              procDead = true;
+            }
+          }
+        }
+        if (!procDead && cfg.arcCrux && wr > 0) this.addShared('crux', wr, t);
+        if (!procDead && cfg.arcEncumber && cfg.arcEncumber.chance > 0) {
+          const chance = S.encumberPerShot(P * pEff, 1, cfg.arcEncumber.chance);
+          if (chance > 0) {
+            const each = chance / S.RANDOM_STATUS.length;
+            for (const k of S.RANDOM_STATUS) {
+              if (this.applyProc(k, each, t, st0.critE, this.playerStats(t), { procScale })) {
+                if (!this.respawn) return this.finishShot(t, true);
+                break;
+              }
+            }
+          }
+        }
+      }
+    } else {
+      const K = Math.floor(P + EPS) + (this.rand() < P - Math.floor(P + EPS) ? 1 : 0);
+      const isWp = wr > 0 && this.rand() < wr;
+      if (isWp) anyWeakThisShot = true;
+      shotEnHit = true;
+      const ccRaw = isWp ? st0.ccWpRaw : st0.ccBodyRaw;
+      const tier = this.rollCritTier(ccRaw, t);
+      const cmEff = st0.cm - 1 + st0.coldBonus;
+      const critMult = 1 + tier * cmEff;
+      if (tier >= 1) this.critHits += 1;
+      this.hitCount += 1;
+      if (tier >= 2) shotEnBig = true;
+      const procScale = K * ramp;
+      const pkt = this.directPacket(p0, t, st0, { weight: K * ramp, critMult, isWp, wp: cfg.wpMult, shotOut });
+      this.recordDirectDamage(t, pkt, K * ramp, p0, st0);
+      directDead = this.applyPacket(pkt, t, { weak: isWp, gated: true, source: 'direct' });
+      if (directDead) {
+        if (!this.respawn) return this.finishShot(t, true);
+      } else {
+        if (cfg.microwave) this.microwave = true;
+        if (cfg.arcCrux && isWp) this.addShared('crux', 1, t);
+        const pEff = pEffAt(p0);
+        const nProcChance = K * pEff;
+        let nProc = Math.floor(nProcChance + EPS) + (this.rand() < nProcChance - Math.floor(nProcChance + EPS) ? 1 : 0);
+        const types = cfg._types || (cfg._types = TYPES.filter((k: string) => (cfg.w[k] || 0) > 0));
+        const cum: number[] = []; let acc = 0;
+        for (const k of types) { acc += cfg.w[k]; cum.push(acc); }
+        const forcedTypes: Record<string, boolean> = {};
+        for (let pi = 0; pi < nProc && types.length && !procDead; pi++) {
+          const u = this.rand(); let k2 = 0; while (k2 < cum.length - 1 && u > cum[k2]) k2++;
+          const ty = types[k2]; encShotProcs++;
+          if (this.applyProc(ty, 1, t, critMult, p0, { procScale })) procDead = true;
+          if (cfg.conv && ty === cfg.conv.from && this.rand() < cfg.conv.chance) forcedTypes[cfg.conv.to] = true;
+        }
+        if (!procDead) {
+          if (cfg.forced) for (const fp of cfg.forced) {
+            if (fp.on === 'crit' && tier >= 1 && this.rand() < fp.chance) forcedTypes[fp.type] = true;
+          }
+          for (const ft of Object.keys(forcedTypes)) {
+            encShotProcs++;
+            if (this.applyProc(ft, 1, t, critMult, p0, { procScale })) { procDead = true; break; }
+          }
+        }
+        if (procDead) {
+          if (!this.respawn) return this.finishShot(t, true);
+        } else if (cfg.arcRandom && cfg.arcRandom.chance > 0) {
+          if (this.rand() < cfg.arcRandom.chance) {
+            for (let ri = 0; ri < cfg.arcRandom.statuses; ri++) {
+              const rty = S.RANDOM_STATUS[Math.floor(this.rand() * S.RANDOM_STATUS.length)];
+              encShotProcs++;
+              if (this.applyProc(rty, 1, t, critMult, p0, { procScale })) break;
+            }
+          }
+        }
+        // Chipflip counts beams, not merged tick as one
+        if (isWp) chipHeadsHits += K; else chipTailsHits += K;
+        if (cfg.arcEncumber && cfg.arcEncumber.chance > 0 && encShotProcs > 0) {
+          const chance = 1 - Math.pow(1 - cfg.arcEncumber.chance, encShotProcs);
+          if (this.rand() < chance) {
+            const rty = S.RANDOM_STATUS[Math.floor(this.rand() * S.RANDOM_STATUS.length)];
+            if (this.applyProc(rty, 1, t, critMult, this.playerStats(t), { procScale })) {
+              if (!this.respawn) return this.finishShot(t, true);
+            }
+          }
+        }
+      }
+      if (directDead && isWp) chipHeadsHits += K; else if (directDead) chipTailsHits += K;
+    }
+    // Chipflip buffs (same timers as standard; expected uses the per-shot binomial with P/wr).
+    if (cfg.arcChip) {
+      if (!this.expected) {
+        if (chipHeadsHits >= cfg.arcChip.pellets) this.chipHeadsUntil = t + cfg.arcChip.dur;
+        if (chipTailsHits >= cfg.arcChip.pellets) this.chipTailsUntil = t + cfg.arcChip.dur;
+      } else {
+        const pShot = this.playerStats(t);
+        const nBase = Math.floor(pShot.P + EPS), nFrac = pShot.P - nBase;
+        const binom = (n: number, k: number) => { let v = 1; for (let i = 1; i <= k; i++) v = v * (n - k + i) / i; return v; };
+        const ge3 = (n: number, p0: number) => { let s = 0; for (let x = 3; x <= n; x++) s += binom(n, x) * Math.pow(p0, x) * Math.pow(1 - p0, n - x); return s; };
+        const trig = (p0: number) => (1 - nFrac) * ge3(nBase, p0) + nFrac * ge3(nBase + 1, p0);
+        const pH = trig(wr), pT = trig(1 - wr);
+        this.chipHistory.push({ t, pH, pT });
+        if (this.chipHistory.length > 64) this.chipHistory.shift();
+      }
+    }
+    // Enervate stochastic: one activation per tick (merged beam hit), 30/s cap.
+    if (cfg.arcCrit && !this.expected && shotEnHit) {
+      if (t - this.enervate.lastInc >= 1 / 30 - EPS) {
+        this.enervate.lastInc = t;
+        this.enervate.n++;
+        if (shotEnBig) {
+          this.enervate.big++;
+          if (this.enervate.big >= cfg.arcCrit.reset) { this.enervate.n = 0; this.enervate.big = 0; }
+        }
+      }
+    }
+    if (cfg.arcNextShot) {
+      const anyW = this.expected ? wr : (anyWeakThisShot ? 1 : 0);
+      this.prevWeakProb = anyW; this.prevWeak = !!anyWeakThisShot;
+    }
     this.shotsFired++;
     if (this.trace) this.trace.shot(t, pktSafe(this.lastPacket));
     return false;

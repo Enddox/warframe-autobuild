@@ -7,6 +7,7 @@
  */
 import * as S from './sim';
 import { discreteOnce as evDiscreteOnce, discreteSustained as evDiscreteSustained, runFightSim } from './combat';
+import { beamRampAt } from './beam';
 import { shieldGateMultiplier, shieldRechargeDelay, shieldRechargeIntegral, shieldRechargePctPerSec } from './shield';
 
 const TYPES = S.TYPES, DOT = S.DOT, C = S.curves, expMin = S.expMin;
@@ -44,6 +45,7 @@ function stateAt(cfg: any, enemy: any, t: number) {
   const armE = armorExpect(enemy.armor, L.Corrosive * Math.min(t, S.durOf(cfg, 'Corrosive')), 1 - Math.exp(-L.Heat * Math.min(t, S.durOf(cfg, 'Heat'))));
   let U = 0;
   if (cfg.gs) TYPES.forEach((k) => { if (L[k] > 0) U += 1 - Math.exp(-L[k] * Math.min(t, S.durOf(cfg, k))); });
+  if (cfg.microwave && t > 0) U += 1; // Nukor / Kuva Nukor invisible Microwave status (infinite duration)
   return { critE, critDirect, viralE, magE, armE, U, coldStacks, frozenProb };
 }
 
@@ -62,7 +64,12 @@ function engageOnceShield(cfg: any, enemy: any, env: any = {}) {
     const dt = coarse ? clamp(0.3 + 0.2 * t, 0.3, 10) : clamp(0.1 + 0.08 * t, 0.1, 5);
     const tm = t + dt / 2, nStk = cfg.arc ? Math.max(0, (env.stack0 || 0) - Math.floor(tm / cfg.arc.dur)) : 0;
     const parts = layerRateParts(cfg, enemy, tm, nStk, cfg.arcFlarePct || 0);
+    const beamRamp = cfg.beam ? beamRampAt(cfg.beam, tm) : 1;
     const p = parts.direct, d = parts.dot;
+    if (beamRamp !== 1) {
+      p.o *= beamRamp; p.s *= beamRamp; p.hTox *= beamRamp; p.hNon *= beamRamp;
+      d.o *= beamRamp; d.s *= beamRamp; d.hTox *= beamRamp; d.hNon *= beamRamp;
+    }
     const L = S.ratesAt(cfg, tm);
     const st = stateAt(cfg, enemy, tm);
     const bypassFrac = st.critDirect > 1e-12 ? clamp(1 - st.critE / st.critDirect, 0, 1) : 0;
@@ -202,10 +209,11 @@ export function layerRateParts(cfg: any, enemy: any, t: number, n?: number, flar
     const d = DOT[k], win = clamp(t - d.delay, 0, S.ticksOf(cfg, k));
     const stacks = d.cap === Infinity ? L[k] * win : expMin(L[k] * win, d.cap, (n) => n);
     // Status ticks double-dip faction bonuses (wiki Damage/Heat, Gas, Blast...); type bonus uses the proc rule.
-    addTo(dot, d.k * cfg.modBase * (1 + (procBonus[k] || 0)) * st.critE * stacks * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, k, k === 'Slash', d.armor);
+    const dotMult = cfg.dotMult || 1;
+    addTo(dot, d.k * cfg.modBase * dotMult * (1 + (procBonus[k] || 0)) * st.critE * stacks * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, k, k === 'Slash', d.armor);
   });
   const blastT = S.durOf(cfg, 'Blast');
-  if (L.Blast > 0 && t >= blastT) addTo(dot, L.Blast * BLAST_K * cfg.modBase * (1 + (procBonus.Blast || 0)) * st.critE * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, 'Blast', false, true);
+  if (L.Blast > 0 && t >= blastT) addTo(dot, L.Blast * BLAST_K * cfg.modBase * (cfg.dotMult || 1) * (1 + (procBonus.Blast || 0)) * st.critE * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, 'Blast', false, true);
   // Cascadia Empowered: extra flat damage on every status proc, matching that proc's damage type (no crit/damage mods; faction once).
   if (cfg.arcFlat > 0) {
     TYPES.forEach((k) => { if (L[k] > 0) addTo(dot, cfg.arcFlat * L[k] * cfg.fm, k, false, true); });
@@ -233,6 +241,8 @@ function engageOnce(cfg: any, enemy: any, env: any = {}) {
     const dt = coarse ? clamp(0.3 + 0.2 * t, 0.3, 10) : clamp(0.1 + 0.08 * t, 0.1, 5);
     const tm = t + dt / 2, nStk = cfg.arc ? Math.max(0, (env.stack0 || 0) - Math.floor(tm / cfg.arc.dur)) : 0;
     const r = layerRates(cfg, enemy, tm, nStk, cfg.arcFlarePct || 0);
+    const beamRamp = cfg.beam ? beamRampAt(cfg.beam, tm) : 1;
+    if (beamRamp !== 1) { r.o *= beamRamp; r.s *= beamRamp; r.hTox *= beamRamp; r.hNon *= beamRamp; }
     let carry = 1;
     if (O > 0) {
       const ro = r.o * dt;

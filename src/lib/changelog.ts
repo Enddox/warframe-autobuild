@@ -7,9 +7,23 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2312261453';
+export const APP_VERSION = '2312261626';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2312261626',
+    date: '23 Dec 2026 · 16:26',
+    title: 'Precise continuous/beam weapons: merged multishot, damage ramp, ammo ticks, Microwave and Progenitor bonus',
+    summary: 'Beam weapons now follow the wiki continuous-weapon rules (ramp/decay, merged multishot tick, single crit roll, double-scaled damaging procs, forced once per tick, 0.5 ammo per tick and battery recharge timing). Nukor and Kuva Nukor apply the infinite Microwave status, and the Kuva/Coda/Tenet progenitor element panel is restricted, explained and renamed.',
+    changes: [
+      'New src/engines/beam.ts profile table for Held + Hit-Scan attacks: ramp start per weapon page (Phantasma 15%; Ignis/Wraith/Atomos 35%; Amprex/Quanta family/Nukor/Kuva Nukor/Cycron/Tenet Cycron/Synoid Gammacor/Glaxion Vandal 30%; Flux Rifle/Gammacor/Spectra 25%; Embolist 45%; Phage 70%; Convectrix 60% primary/80% alt; Basmu 20% over 0.5 s; default 20% over 0.6 s), decay 0.8 s delay + 2 s decay, ammo 0.5/tick with Kuva Nukor page override 0.5 and Basmu 1, and Microwave for Nukor/Kuva Nukor.',
+      'Continuous weapon engine: multishot beams hitting the same target merge into one damage tick (damage and status chance summed; critical chance stays single-beam; forced procs such as Hunter Munitions apply once per tick; damaging DoTs use merged tick damage, so multishot affects them twice). The analytic model adds dotMult, once-per-tick forced rate and ramp; combat.ts adds processBeamShot for deterministic and stochastic engines with per-target ramp/decay and target reset on respawn. Ammo consumption uses ammoBase: Kuva Nukor 77 rounds = 154 ticks per magazine; battery weapons use their listed recharge window.',
+      'Kuva Nukor / Nukor Microwave: infinite invisible status applied on touching the enemy, shown in trace data and counted as an extra unique status type for Condition Overload, Galvanized Aptitude, Galvanized Savvy and Galvanized Shot.',
+      'Progenitor Elemental Bonus: panel renamed to "Progenitor Elemental Bonus (Kuva / Coda / Tenet)", only shown and applied for Kuva/Tenet/Coda weapons (including Dual Coda), auto progenitor only on those, and note added that the wiki range is 25%-60% of base damage while the calculator uses the 60% maximum as extra base damage of the selected element.',
+      'Tests: new beamWeapons.test.ts (6 tests: profiles, ammo/ticks, ramp/decay numbers, merged multishot/crit/forced/DoT double dip, Microwave, Kuva Nukor reload cadence) and progenitor.test.ts (2). 162 Vitest tests and 80 E2E. Docs /info, README, docs/model.md, AGENTS.md and todo.md updated. Limits left documented: chaining to extra enemies, Onos Incarnon special charge beam, Gammacor extension visuals, partial battery regen while firing.',
+      'Backup before this beam round: branch backup/pre-beam-2312261626, tag backup-2312261626 and ZIP warframe-autobuild-backup-2312261626.zip. Version 2312261626.',
+    ],
+  },
   {
     version: '2312261453',
     date: '23 Dec 2026 · 14:53',

@@ -799,8 +799,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Clear mod descriptions: every conditional mod shows its activation condition');
-  await expect(page.locator('.changelog-list')).toContainText('2312261453');
+  await expect(page.locator('.changelog-list')).toContainText('Precise continuous/beam weapons: merged multishot, damage ramp, ammo ticks, Microwave and Progenitor bonus');
+  await expect(page.locator('.changelog-list')).toContainText('2312261626');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

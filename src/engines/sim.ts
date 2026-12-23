@@ -9,6 +9,7 @@
  * Ported from the vanilla sim.js for the React rewrite; numeric behaviour is kept identical.
  */
 
+import { beamProfile } from './beam';
 export const TYPES = ['Impact', 'Puncture', 'Slash', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Blast', 'Radiation', 'Gas', 'Magnetic', 'Viral', 'Corrosive', 'Void', 'Tau', 'Bind', 'Marrow', 'Rend'];
 const PHYS = ['Impact', 'Puncture', 'Slash'];
 const COMBO: Record<string, string> = { 'Cold+Heat': 'Blast', 'Electricity+Heat': 'Radiation', 'Heat+Toxin': 'Gas', 'Cold+Electricity': 'Magnetic', 'Cold+Toxin': 'Viral', 'Electricity+Toxin': 'Corrosive' };
@@ -182,9 +183,11 @@ export function prepare(entry: Record<string, unknown>, m: { baseShot: number; m
   Object.keys(t).forEach((k) => { share[k] = t[k] / sum; });
   const ms0 = m.ms || 1;
   const name = String(entry.Name || ''), cls = String(entry.Class || '');
+  const beam = beamProfile(entry);
   return { B0: m.baseShot / ms0, share, ms0, cc0: m.cc, cm0: m.cm, sc0: m.sc, rate0: m.rate,
     mag0: m.mag, reload0: m.reload, melee: slot === 'Melee', primary: slot === 'Primary', isBow: cls === 'Bow',
     battery: entry.AmmoType === 'None',
+    beam, ammoBase: beam ? beam.ammoPerTick : 1,
     // Magazine capacity bonuses do not apply to Bows, Epitaph/Epitaph Prime or Incarnon forms (wiki: Magazine Capacity).
     noMagBonus: cls === 'Bow' || name === 'Epitaph' || name === 'Epitaph Prime' || /incarnon/i.test(String(entry.AttackName || '')) };
 }
@@ -412,10 +415,11 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   const w: Record<string, number> = {}; TYPES.forEach((k) => { w[k] = sumA > 0 ? A[k] / sumA : 0; });
 
   const rate = Math.max(0, base.rate0 * (1 + b.fr));
+  const ammoBase = base.ammoBase || 1;
   const computeCycle = (extraRl: number, ammoEff = arcAmmoEff) => {
     let m: number | null = null, rel: number | null = null, eff = rate;
     if (!base.melee && opts.reload !== false && base.mag0 && rate > 0) {
-      const ammoCost = Math.max(0.25, 1 - ammoEff);
+      const ammoCost = ammoBase * Math.max(0.25, 1 - ammoEff);
       const effectiveMag = base.mag0 * (1 + b.mag) / ammoCost;
       m = Math.max(1, Math.round(effectiveMag));
       rel = (base.reload0 || 0) / Math.max(0.05, 1 + b.rl + extraRl);
@@ -513,6 +517,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     arcDuplicateFactor = 1 + arcDuplicateChance * ((1 - wr) * pTier1(cc) + wr * pTier1(ccWp));
   }
   const arcOutputMult = arcDuplicateFactor * arcNextFactor;
+  const dotMult = base.beam ? P : 1; // continuous beams merge multishot into one tick; damaging procs scale twice
   const pMax = 5 + Math.max(0, Math.floor(b.puncMax || 0)), h = r * P, lamT: Record<string, number> = {};
   let lam = h * p;
   TYPES.forEach((k) => { lamT[k] = lam * w[k]; });
@@ -529,13 +534,15 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   const srcByType: Record<string, number[]> = {};
   function addSrc(t: string, perHit: number) { (srcByType[t] = srcByType[t] || []).push(perHit); }
   if (conv && convChance > 0 && h > 0) {
-    const muConv = lamT[conv.from] / h, nFloor = Math.floor(muConv), nFrac = muConv - nFloor;
+    const convUnit = base.beam ? r : h;
+    const muConv = lamT[conv.from] / convUnit, nFloor = Math.floor(muConv), nFrac = muConv - nFloor;
     addSrc(conv.to, 1 - Math.pow(1 - convChance, nFloor) * (1 - nFrac * convChance));
   }
   forced.forEach((fp) => { if (fp.on === 'crit') addSrc(fp.type, pCrit * fp.chance); });
   Object.keys(srcByType).forEach((t) => {
     let keep = 1; srcByType[t].forEach((pr) => { keep *= 1 - clamp(pr, 0, 1); });
-    const extra = h * (1 - keep); lamT[t] += extra; lam += extra;
+    const srcRate = base.beam ? r : h; // continuous: forced procs once per merged tick, not per beam
+    const extra = srcRate * (1 - keep); lamT[t] += extra; lam += extra;
   });
   // Melee Scourge: 15% chance per melee hit to apply 7 random status effects (uniform over the 13 standard statuses).
   if (arcRandom && base.melee) {
@@ -545,7 +552,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   // Secondary Encumber: exact per-shot trigger chance from status procs per pellet and fractional multishot,
   // at most one extra random status per shot.
   if (arcEncumber) {
-    const perShot = encumberPerShot(p, P, arcEncumber.chance);
+    const perShot = base.beam ? encumberPerShot(p * P, 1, arcEncumber.chance) : encumberPerShot(p, P, arcEncumber.chance);
     if (perShot > 0 && r > 0) {
       const extra = r * perShot, per = extra / RANDOM_STATUS.length;
       RANDOM_STATUS.forEach((t) => { lamT[t] += per; });
@@ -566,9 +573,17 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   const tauActive = !!(lamNat.Tau > 0);
   // Cascadia Flare: Heat procs add stacks on a shared 10 s timer, capped at 40, at most one stack per shot.
   if (arcFlare) {
-    const wHeat = w.Heat || 0, nFloor = Math.floor(p), nFrac = p - nFloor;
-    const pNoHeatPellet = Math.pow(1 - wHeat, nFloor) * (1 - nFrac * wHeat);
-    const pHeatShot = 1 - Math.pow(pNoHeatPellet, P);
+    const wHeat = w.Heat || 0;
+    let pHeatShot: number;
+    if (base.beam) {
+      const noForK = (K: number) => { const q = K * p, nf = Math.floor(q + 1e-9), fr = q - nf; return Math.pow(1 - wHeat, nf) * (1 - fr * wHeat); };
+      const nB = Math.floor(P + 1e-9), nF = P - nB;
+      pHeatShot = 1 - ((1 - nF) * noForK(nB) + nF * noForK(nB + 1));
+    } else {
+      const nFloor = Math.floor(p + 1e-9), nFrac = p - nFloor;
+      const pNoHeatPellet = Math.pow(1 - wHeat, nFloor) * (1 - nFrac * wHeat);
+      pHeatShot = 1 - Math.pow(pNoHeatPellet, P);
+    }
     arcFlare.triggerRate = r * pHeatShot;
     const heatStacks = sharedStacks(arcFlare.triggerRate, arcFlare.dur, arcFlare.max);
     arcFlarePct = heatStacks * arcFlare.per;
@@ -637,6 +652,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     scPerGalv: galvScRule ? galvScRule.per : 0, gsPerGalv: galvGsRule ? galvGsRule.per : 0,
     msPerGalv: galvMsRule ? galvMsRule.per : 0,
     reloadDenomBase: 1 + b.rl, reloadBase: base.reload0 || 0,
+    ammoBase, beam: base.beam || null,
     magCapacity: base.mag0 != null ? Math.max(1, Math.round(base.mag0 * (1 + b.mag))) : null,
     ammoEffStatic: staticAmmoEff,
     dmgBBase: b.dmg, modBaseBase: B0 * Math.max(0, 1 + b.dmg),
@@ -655,7 +671,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   return { A, sumA, w, B0, modBase: B0 * Math.max(0, 1 + b.dmg), bonus, procBonus, rawElBonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc, arcFlare, dmgB: b.dmg, forced: forced.map((fp) => ({ type: fp.type, chance: fp.chance, on: fp.on })), pCrit,
     weakRate: opts.weakRate || 0, wpMult, ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
     cc, cm, sc, p, P, rate, r, mag, reload, h, lam, lamT, lamNat, lamExtra, pMax, tauActive, arcRandom, arcChip, arcFlat, arcFlarePct, arcCryo, arcEncumber, arcShiver, arcFortifier, arcSurgeMult, arcHeadshotBonus, arcVoltage, arcProcSet, arcCrux, arcNextShot, arcPlated, arcArmorBonus, arcDoughty: doughtyBonus, arcDuplicated: arcDuplicateFactor, arcOutputMult, arcFrozenMult,
-    vigP, dyn: dynamic,
+    vigP, dyn: dynamic, beam: base.beam || null, microwave: !!(base.beam && base.beam.microwave), dotMult, ammoBase,
     baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1) + vigP * hitCritProb(cc, arcCrit) * (cm - 1), arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff, mods, elemResult,
     gsStacks, gsPer, gsDur, gcStacks, gcPer, gcDur, gdStacks, gdPer, gdDur };
 }
@@ -687,6 +703,7 @@ function stateAt(cfg: any, env: any, t: number) {
   const armE = armorExpect(A, muCorr, pHeat);
   let U = 0;
   if (cfg.gs) TYPES.forEach((k) => { if (L[k] > 0) U += 1 - Math.exp(-L[k] * Math.min(t, durOf(cfg, k))); });
+  if (cfg.microwave && t > 0) U += 1;
   return { critE, viralE, armE, U, ePun, eCold, pHeat, coldStacks, frozenProb, eCorr: expMin(muCorr, 10, corrStrip), tauMult: cfg.tauActive ? tauMultAt(cfg, t) : 1 };
 }
 function dpsAt(cfg: any, env: any, t: number, out?: any) {
@@ -704,6 +721,7 @@ function dpsAt(cfg: any, env: any, t: number, out?: any) {
     ? (1 + shiverBonus)
     : (additive > 0 ? Math.max(0, 1 + cfg.dmgB + additive) / Math.max(1e-9, 1 + cfg.dmgB) : 1);
   const procBonus = cfg.procBonus || cfg.bonus;
+  const dotBase = cfg.modBase * (cfg.dotMult || 1);
   let direct = cfg.h * cfg.sumA * fAt * s.critE * cfg.fm * s.armE * s.viralE * surgeMult * outMult, dot = 0;
   const perType: any = out ? {} : null;
   Object.keys(DOT).forEach((k) => {
@@ -711,12 +729,12 @@ function dpsAt(cfg: any, env: any, t: number, out?: any) {
     if (!(L[k] > 0)) return;
     const win = clamp(t - d.delay, 0, ticksOf(cfg, k));
     const stacks = d.cap === Infinity ? L[k] * win : expMin(L[k] * win, d.cap, (n) => n);
-    const v = d.k * cfg.modBase * (1 + (procBonus[k] || 0)) * s.critE * cfg.fm * cfg.fm * s.viralE * (d.armor ? s.armE : 1) * stacks * surgeMult * arcDot * outMult;
+    const v = d.k * dotBase * (1 + (procBonus[k] || 0)) * s.critE * cfg.fm * cfg.fm * s.viralE * (d.armor ? s.armE : 1) * stacks * surgeMult * arcDot * outMult;
     dot += v;
     if (out) perType[k] = { dps: v, stacks: d.cap === Infinity ? L[k] * Math.min(t, durOf(cfg, k)) : expMin(L[k] * Math.min(t, durOf(cfg, k)), d.cap, (n) => n) };
   });
   if (L.Blast > 0 && t >= durOf(cfg, 'Blast')) {
-    const bv = L.Blast * BLAST_K * cfg.modBase * (1 + (procBonus.Blast || 0)) * s.critE * cfg.fm * cfg.fm * s.armE * s.viralE * surgeMult * arcDot * outMult;
+    const bv = L.Blast * BLAST_K * dotBase * (1 + (procBonus.Blast || 0)) * s.critE * cfg.fm * cfg.fm * s.armE * s.viralE * surgeMult * arcDot * outMult;
     dot += bv; if (out) perType.Blast = { dps: bv, stacks: L.Blast * DUR.Blast };
   }
   if (cfg.sdmg) dot *= (1 + cfg.sdmg);

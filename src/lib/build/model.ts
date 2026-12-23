@@ -529,10 +529,15 @@ export function currentEnemy(state: BuildState) {
   return EN.build(def, faction, state.level, state.eximus, state.sp);
 }
 
+/* Kuva, Tenet and Coda weapons can roll a 25%-60% progenitor elemental bonus (wiki Kuva/Tenet/Coda Weapons). */
+export function isAdversaryWeapon(name: string) {
+  return /^(Kuva|Tenet|Coda)\s+\S/.test(name || '') || /^Dual Coda\s+\S/.test(name || '');
+}
+
 export function context(w: Weapon, idx: number, state: BuildState): BuildContext {
   let e: WeaponEntry = w.entries[idx] || w.entries[0];
-  // Elemental Bonus (Kuva/Coda/Tenet): +60% of base damage of a chosen element, applied as base damage.
-  if (state.elemBonus) {
+  // Progenitor Elemental Bonus (Kuva/Coda/Tenet): 25%-60% of base damage; use the 60% maximum as chosen element.
+  if (state.elemBonus && isAdversaryWeapon(w.name)) {
     const eb: WeaponEntry = Object.assign({}, e);
     const baseDmg = parseFloat(e.BaseDamage || '') || 0;
     const cur = parseFloat(eb[state.elemBonus] || '') || 0;

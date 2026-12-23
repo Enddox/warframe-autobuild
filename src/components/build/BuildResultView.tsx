@@ -4,7 +4,7 @@ import * as F from '../../engines/fight';
 import * as S from '../../engines/sim';
 import { ARCANES_DATA, ENEMIES_DATA, MODS_DATA } from '../../data';
 import { fmt, pct } from '../../lib/format';
-import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, setSummary, ARC_KINSHIP_MAX_BUFFS, ARC_OVERCHARGE_ENERGY_MAX, ARC_WARFRAME_ARMOR_MAX, ARC_EXPOSURE_MAX_STACKS, ARC_RETALIATION_SHIELDS_MAX, ARC_RETALIATION_OVERSHIELDS_MAX } from '../../lib/build/model';
+import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, isAdversaryWeapon, setSummary, ARC_KINSHIP_MAX_BUFFS, ARC_OVERCHARGE_ENERGY_MAX, ARC_WARFRAME_ARMOR_MAX, ARC_EXPOSURE_MAX_STACKS, ARC_RETALIATION_SHIELDS_MAX, ARC_RETALIATION_OVERSHIELDS_MAX } from '../../lib/build/model';
 import type { BuildResult, BuildState, ExhaustiveInfo } from '../../lib/build/types';
 import type { Mod } from '../../types/warframe';
 import { WeaponBadges } from '../WeaponBadges';
@@ -162,6 +162,7 @@ function HowItWorks() {
         <li>Damage hits Overguard first, then shields, then health. Armor only reduces health damage (90% × √(armor / 2700) up to 2700 armor); Toxin skips shields; Slash status damage ignores armor and weaknesses; Magnetic boosts shield and Overguard damage; Viral boosts health damage.</li>
         <li>Every pellet rolls crit and status. The status type is chosen by each damage type’s share of the modded damage, so a mostly-Heat weapon mostly procs Heat.</li>
         <li>Heat procs merge into one combined DoT (new Heat procs add their tick damage and refresh the timer); Bleed, Poison, Shock and Gas are separate DoTs. Bleed/Burn/Poison tick after 1 s, Shock/Gas from 0 s; tick counts are floor(6 × duration). Cold stacks up to 10 and freezes for 3 s at 10 (3 stacks remain after thaw); Blast detonates after its fuse and all 10 stacks detonate at once; Corrosive strips armor; Heat strips armor over 2 s; Puncture adds crit chance; Magnetic boosts Shield/Overguard damage and discharges Electricity when they break.</li>
+        <li>Continuous (beam) weapons: Held + Hit-Scan attacks tick once per 1 / modded fire rate; multishot beams on the same target merge into one damage tick (damage and status chance summed, critical chance single-beam, forced procs once per tick; damaging procs use merged tick damage, so multishot affects them twice). Damage ramps per target from the wiki start % to 100% over 0.6 s (Basmu 0.5 s; exceptions on the model notes page) and decays after 0.8 s off target over 2 s. Ammo is 0.5 per tick (Basmu 1; Kuva Nukor page override 0.5) with the listed battery recharge times. Nukor / Kuva Nukor apply the infinite Microwave status as an extra unique status for Condition Overload / Galvanized mods. Chaining and Onos Incarnon charge behavior are not modeled.</li>
         <li>Elements combine like in the game: mods are read left to right, top to bottom; only the first mod of each element sets its position; the weapon’s innate elements count as a 9th slot; the distinct elements then combine in pairs (1st + 2nd, 3rd + 4th). Direct combined mods (Corrosive, Magnetic, Radiation…) are added without pairing.</li>
         <li>Tau works alongside normal elements: Tau mods add Tau damage, and if an Impact/Puncture/Slash mod is also equipped on a weapon that has that physical type in its base damage, Tau combines with the first modded physical type (in mod order) into Bind, Marrow or Rend. Tau stacks give +10% Status Chance Vulnerability per stack (max 10 = ×2), each lasting 8 s; forced procs are not multiplied.</li>
         <li>Puncture gives +5% critical chance per stack (normally max 5); Bore adds +1 max Puncture stack. Status effects Bind, Marrow and Rend have no solo damage effect here, so they only count as active status types for mods like Galvanized Shot.</li>
@@ -552,17 +553,18 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
       <EnemyPanel result={R} state={snapState} />
 
       <div className="build-layout one">
+        {isAdversaryWeapon(w.name) ? (
         <section className="panel">
-          <h3>Elemental Bonus (Kuva/Coda/Tenet)</h3>
+          <h3>Progenitor Elemental Bonus (Kuva / Coda / Tenet)</h3>
           <div className="scenario">
             <div className="levelbox">
-              <span>Element</span>
+              <span>Progenitor element</span>
               <ComboSelect
                 id="elemBonusSel"
-                label="Elemental bonus"
+                label="Progenitor elemental bonus"
                 value={liveState.elemBonus}
                 options={[
-                  { value: '', label: '— None —' },
+                  { value: '', label: '- None -' },
                   ...['Impact', 'Heat', 'Cold', 'Electricity', 'Toxin', 'Magnetic', 'Radiation'].map((el) => ({ value: el, label: el })),
                 ]}
                 itemNoun="elements"
@@ -572,11 +574,13 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
             </div>
             <label className="switch">
               <input type="checkbox" id="autoElemChk" checked={liveState.autoElem} onChange={(ev2) => onAutoElemChange(ev2.target.checked)} />
-              <span className="track" /> Auto elemental bonus
+              <span className="track" /> Auto progenitor bonus
             </label>
             {liveState.elemBonus || liveState.autoElem ? <span className="muted" style={{ fontSize: '.78rem' }}>({ebPct >= 0 ? '+' : ''}{ebPctStr}% DPS)</span> : null}
           </div>
+          <p className="muted" style={{ margin: '8px 0 0', fontSize: '.84rem' }}>Kuva / Coda / Tenet weapons roll a 25%–60% progenitor bonus of one element based on the weapon's base damage. This calculator uses the maximum 60% as extra base damage of the selected element.</p>
         </section>
+        ) : null}
 
         <section className="panel">
           <h3>Recommended mods · Fastest kill</h3>
