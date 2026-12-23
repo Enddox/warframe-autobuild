@@ -54,3 +54,8 @@ Revisión de las páginas individuales de la WARFRAME Wiki de los **28 arcanos d
 ## Actualización 22-dic-2026: motor de eventos unificado
 
 `src/engines/combat.ts` comparte reglas y temporizadores entre `engageDiscrete` y `fightSim`. **Primary Frostbite/Blight** (40 stacks, 12 s compartidos, daño crítico y multishot por stack), **Conjunction Voltage** (recarga y multishot), **Primary Crux** (golpes a punto débil, 10 s, probabilidad de estado y ammo efficiency), **Primary Plated Round** (bonus de 10 s al completar la recarga, aditivo con mods de daño base), **Longbow Sharpshot** (siguiente disparo tras punto débil), **Melee Duplicate** (golpe extra que rerollea crítico y estado) y los mods **Galvanized** llevan pilas y temporizadores reales en ambos motores. El modelo analítico continuo mantiene sus valores esperados estacionarios para la búsqueda rápida.
+
+
+## Actualización 22-dic-2026 (enemigos infinitos)
+
+`engageDiscrete()` y `fightSim` comparten un ciclo de **enemigos infinitos**: al morir uno aparece otro idéntico de inmediato y los stacks del jugador (Frostbite/Blight, Voltage, Crux, Plated Round, Chipflip, Sharpshot, Duplicate, arcanos de muerte…) se conservan entre muertes; solo se reinician los estados del objetivo. El ranking determinista simula hasta 40 muertes (o 600 s), descarta las 5 primeras como rampa y puntúa por el intervalo medio entre muertes. El test de sensibilidad `src/engines/engineSensitivity.test.ts` vigila la coherencia con `fightSim`.

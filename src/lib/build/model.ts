@@ -279,6 +279,7 @@ export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { 
   if (!env.T) env.T = ctx.T || 60;
   const fixed = ctx.fixed || [], slotsFree = Math.max(0, SLOT_COUNT - fixed.length), maxEl = Math.max(0, MAX_ELEMENTS - elemCount(fixed));
   const base = ctx.base, goal = ctx.goal, enemy = ctx.enemy, opts = ctx.opts;
+  if (env.shieldMech == null) env.shieldMech = !!ctx.shieldMech;
   const libPool = lib.filter((m) => !fixed.some((f) => conflicts(m, [f])));
   const memoCoarse = new Map<string, number[]>(), memoFine = new Map<string, number[]>(), memoDiscrete = new Map<string, any>();
   function keyOf(mods: Mod[]) {
@@ -404,7 +405,9 @@ export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { 
     }
   }
 
-  // Final ranking with real shot timings on the best few continuous candidates.
+  // Final ranking with the deterministic multi-kill event engine on the best continuous candidates.
+  // Raised from 4 to 12 finalists (16 in thorough) so ramp/dynamic-stack builds that the stationary
+  // continuous score undervalues still get a fair sustained-kill evaluation.
   function discreteResult(mods: Mod[]) {
     const key = keyOf(mods);
     const hit = memoDiscrete.get(key);
@@ -417,7 +420,7 @@ export function optimize(ctx: BuildContext, lib: Mod[], env: any = {}, flags: { 
     memoDiscrete.set(key, best);
     return best;
   }
-  const DISCRETE_K = Math.min(4, polished.length);
+  const DISCRETE_K = Math.min(flags.thorough ? 16 : 12, polished.length);
   const discreteFinal = polished.slice(0, DISCRETE_K).map((c) => discreteResult(c.mods));
   discreteFinal.sort(sortStates);
   const finalPick = discreteFinal.length ? discreteFinal[0].mods : (polished[0]?.mods || []);
@@ -525,11 +528,11 @@ export function context(w: Weapon, idx: number, state: BuildState): BuildContext
   const lib = eligible.filter((x) => !fixedNames.has(x.name));
   const passive = state.cond ? WEAPON_PASSIVES[w.name] || null : null;
   const opts: BuildOpts = { reload: state.reload, weakRate: state.weak / 100, evoRl: inc.evoRl || 0, arcane: currentArcane(w, state.arc, state.arcState), passive, cond: state.cond };
-  return { w, e, m, base, fam, modelled, lib, fixed, opts, enemy: currentEnemy(state), goal: state.goal, T: state.T || 60 };
+  return { w, e, m, base, fam, modelled, lib, fixed, opts, enemy: currentEnemy(state), goal: state.goal, T: state.T || 60, shieldMech: !!state.shieldMech };
 }
 
 export function finish(ctx: BuildContext, chosen: Mod[], exh: ExhaustiveInfo | null = null): BuildResult {
-  const base = ctx.base, opts = ctx.opts, enemy = ctx.enemy, env = { T: ctx.T || 60 };
+  const base = ctx.base, opts = ctx.opts, enemy = ctx.enemy, env = { T: ctx.T || 60, shieldMech: !!ctx.shieldMech };
   const built = F.evaluateBuild(base, chosen, enemy, env, ctx.goal, opts);
   const stockOpts = Object.assign({}, opts, { arcane: null });
   const stock = F.evaluateBuild(base, [], enemy, env, ctx.goal, stockOpts);
@@ -665,7 +668,7 @@ export function startExhaustive(ctx: BuildContext, heurAll: Mod[], budget: Budge
 export function rivenKey(state: BuildState) { return state.rv.on ? JSON.stringify([state.rv.el, state.rv.fac, state.rv.stats]) : ''; }
 export function cacheKey(state: BuildState) {
   const c = state.custom;
-  return [rivenKey(state), state.w ? state.w.key : '', state.idx, state.goal, state.T, state.reload, state.weak, state.cond, state.arc, JSON.stringify(state.arcState), state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','), state.exilus,
+  return [rivenKey(state), state.w ? state.w.key : '', state.idx, state.goal, state.T, state.shieldMech, state.reload, state.weak, state.cond, state.arc, JSON.stringify(state.arcState), state.autoArc, state.elemBonus, state.autoElem, state.exh ? state.budget : 'quick', state.level, state.eximus, state.sp, state.inc.join(','), state.exilus,
     state.forcedMods.join(','), [c.faction, c.health, c.shield, c.armor, c.cap, c.base].join(','), Array.from(disabled).sort().join('|')].join('#');
 }
 

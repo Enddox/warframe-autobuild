@@ -476,6 +476,7 @@ export function BuildPage() {
             <NumberField label="Enemy level" value={state.level} min={1} max={9999} onChange={(v) => update({ level: v })} />
             <Switch id="eximusSwitch" checked={state.eximus} onChange={(v) => update({ eximus: v })}>Eximus</Switch>
             <Switch id="spSwitch" checked={state.sp} onChange={(v) => update({ sp: v })}>Steel Path (+100 levels, ×2.5 health and shields)</Switch>
+            <Switch id="shieldMechSwitch" checked={state.shieldMech} onChange={(v) => update({ shieldMech: v })}>Enemy shield gate &amp; recharge (approx.)</Switch>
           </div>
           <div className="chips" id="levelChips" style={{ marginTop: 12 }}>
             {LEVEL_CHIPS.map((l) => <button key={l} type="button" className="chip" data-level={l} aria-pressed={state.level === l} onClick={() => update({ level: l })}>Level {l}</button>)}
@@ -510,7 +511,7 @@ export function BuildPage() {
             </div>
           </div>
           <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>“Conditional mods” (Galvanized, on-kill, while-aiming, Leaded Gas) are counted as always active at full stacks; turn this off to leave them out. Vesper 77’s aiming bonus also follows this switch. Arcane conditions are separate switches inside the arcane slot. Weak point hits matter for mods like Pistol Acuity and Vesper 77’s Leaded Gas, which needs more than 0%.</p>
-          <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>The simulated fight runs for this long. When the enemy dies it respawns at once with fresh stacks, and we count kills.</p>
+          <p className="muted" style={{ marginTop: 10, fontSize: '.92rem' }}>The simulated fight runs for this long and, when the enemy dies, another identical enemy appears at once. All player stacks (Galvanized mods, kill-stack arcanes, Flare…) carry over between enemies; target statuses reset. <strong>Enemy shield gate &amp; recharge</strong> is off by default: when on, enemy shields get the wiki&apos;s 0.1 s gate (5% direct damage leaks to health, weak-point hits and Toxin bypass it, DoTs ignore it) and shield regeneration (up to 3 s delay, level-scaled accelerating recharge, blocked by Magnetic). The enemy damage-reduction floor/maximum (2700 armor) and the optional per-unit armor cap above apply either way.</p>
           <div className="scenario" style={{ marginTop: 14 }}>
             <Switch id="exhSwitch" checked={state.exh} onChange={(v) => update({ exh: v })}>Exhaustive search</Switch>
             <div className="levelbox" hidden={!state.exh}>

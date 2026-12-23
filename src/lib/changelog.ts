@@ -7,9 +7,23 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2212262014';
+export const APP_VERSION = '2212262046';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2212262046',
+    date: '22 Dec 2026 · 20:46',
+    title: 'Endless enemies with persistent stacks, 12 finalists, optional enemy shield gate/recharge, sensitivity guard',
+    summary: 'The deterministic ranking now fights endless respawning enemies and keeps every player stack between kills like the game does; more finalists reach it, an optional switch adds the wiki shield gate and recharge, and a sensitivity test guards the ranking against drifting from fightSim.',
+    changes: [
+      'Persistent stacks across enemies: engageDiscrete() now runs a sustained multi-kill sequence (up to 40 kills or 600 s), resets target statuses/shields/health on respawn, keeps ALL player stacks between kills (Galvanized mods, kill-stack arcanes, Cascadia Flare, Frostbite/Blight, Voltage, Crux, Chipflip, Sharpshot, Duplicate, Plated Round), discards the first 5 kills as ramp-up and scores by mean time between kills. engageDiscreteOnce() remains for single-target diagnostics and exact timing tests.',
+      'More finalists through the accurate ranking: raised from 4 to 12 candidates (16 in thorough mode). Benchmarked on five real builds: total optimizer time 13.08 s → 13.22 s and a changed winner for Strun Wraith vs level-60 Corpus with shields (Primed Chilling Grasp + Primed Tactical Pump: 157.7 simulated kills in 60 s vs 128.8 for the old 4-finalist pick).',
+      'Sensitivity test: src/engines/engineSensitivity.test.ts compares the deterministic ranking rate with the mean inter-kill rate of fightSim on Strun Wraith, Lex Prime + Secondary Enervate, Soma Prime, Skana and a shielded Corpus stress case. Measured ratios are ~1.14–1.36× (random overkill/proc clumping makes fightSim slightly slower) and ~1.76× in the shielded stress case; the guard also checks both engines rank two Soma Prime variants the same way and both slow down when the shield switch is on.',
+      'Optional enemy shield gate & recharge (off by default, URL sg=1): wiki Shield#Shield Gating (0.1 s gate, only 5% of direct damage leaks to health, weak-point hits and Toxin bypass it, DoTs ignore it) and enemy shield regeneration (delay up to 3 s, breaking counts as 200% damage, level-scaled accelerating rate with a jump after level 80, blocked by Magnetic). Unpublished numeric constants (1 s minimum delay, base rate 4% + 0.05%/level up to 80 + 0.15%/level above, +25%/s acceleration capped at 3×) are explicit approximations isolated in src/engines/shield.ts. Implemented in the analytic model, deterministic ranking and fightSim, with a new Toggle in the Enemy section and trace support.',
+      'Armor caps verified in all engines: global 2700 cap and optional per-unit Armor cap field (URL cc, e.g. Butcher 360) applied before Corrosive/Heat stripping; added tests. Docs (/info, README, docs/model.md, AGENTS.md, todo.md) now list what is intentionally not touched yet: external stacks/Heat inheritance, partial Plated Round reloads, external conditional arcanes, stationary continuous search values, fractional expected procs/Enervate cycle average, enemy abilities/area/punch-through/ammo, Archguns, remaining Incarnon and heavy melee.',
+      'Tests: 144 Vitest (added 12: engineSensitivity 7, shieldMechanics 4, discrete persistent-stack coverage) and 80 E2E. Version 2212262046. Backup before this round: branch backup/pre-consistency-2212262031 and tag backup-2212262031 (ZIP warframe-autobuild-backup-2212262031.zip).',
+    ],
+  },
   {
     version: '2212262014',
     date: '22 Dec 2026 · 20:14',

@@ -6,6 +6,7 @@
  * Verified against the WARFRAME Wiki pages listed in docs/model.md.
  */
 import * as S from './sim';
+import { SHIELD_GATE_DURATION, shieldGateMultiplier, shieldRechargeDelay, shieldRechargePctPerSec, shieldRechargeIntegral } from './shield';
 
 const TYPES = S.TYPES, DOT = S.DOT, C = S.curves;
 const durOf = S.durOf, ticksOf = S.ticksOf;
@@ -56,6 +57,10 @@ class MinHeap<T> {
 /* ---------------- runtime state ---------------- */
 class Session {
   cfg: any; enemy: any; expected: boolean; respawn: boolean; T: number; rand: () => number;
+  shieldMech = false; maxKills = Infinity;
+  // Optional enemy shield gate / regeneration state.
+  shieldAccum = 0; shieldLastHit = -Infinity; shieldLastUpdate: number | null = null;
+  gateUntil: number | null = null; rechargeStart: number | null = null;
   trace: any = null;
   now = 0; endedAt: number | null = null; capped = false;
   O = 0; Sh = 0; H = 0; maxO = 0; maxSh = 0; maxH = 0; tO: number | null = null; tS: number | null = null;
@@ -87,8 +92,9 @@ class Session {
   critHits = 0; hitCount = 0; shotsFired = 0; reloadTime = 0;
   traceDamage: any = null;
 
-  constructor(cfg: any, enemy: any, o: { expected: boolean; respawn: boolean; T: number; rand?: () => number; trace?: any; stack0?: number }) {
+  constructor(cfg: any, enemy: any, o: { expected: boolean; respawn: boolean; T: number; rand?: () => number; trace?: any; stack0?: number; shieldMech?: boolean; maxKills?: number }) {
     this.cfg = cfg; this.enemy = enemy; this.expected = o.expected; this.respawn = o.respawn; this.T = o.T;
+    this.shieldMech = !!o.shieldMech; this.maxKills = o.maxKills == null ? Infinity : o.maxKills;
     this.rand = o.rand || (() => 0.5);
     this.trace = o.trace || null;
     this.traceDamage = this.trace ? this.trace : null;
@@ -139,7 +145,35 @@ class Session {
   }
   private coldCap() { return this.O > 0 ? 4 : 10; }
   private isFrozen(t: number) { return this.coldFreezeUntil != null && t < this.coldFreezeUntil - EPS; }
+
+  /* ---------- optional enemy shield gate / regeneration (wiki Shield#Shield Gating) ---------- */
+  private shieldGateActive(t: number) { return this.gateUntil != null && t < this.gateUntil - EPS; }
+  private integrateShieldRegen(from: number, to: number) {
+    if (!(to > from + EPS) || !(this.maxSh > 0)) return;
+    if (this.rechargeStart == null) this.rechargeStart = from;
+    const e0 = Math.max(0, from - this.rechargeStart), e1 = Math.max(0, to - this.rechargeStart);
+    const pct = shieldRechargePctPerSec(this.enemy.level || 1);
+    const gain = this.maxSh * pct * shieldRechargeIntegral(e0, e1);
+    this.Sh = Math.min(this.maxSh, this.Sh + gain);
+    if (this.Sh >= this.maxSh - EPS) { this.Sh = this.maxSh; this.shieldAccum = 0; this.rechargeStart = null; }
+  }
+  private advanceShield(t: number) {
+    if (!this.shieldMech) return;
+    if (this.shieldLastUpdate == null) { this.shieldLastUpdate = t; return; }
+    const t0 = this.shieldLastUpdate, dt = t - t0;
+    this.shieldLastUpdate = t;
+    if (!(dt > EPS) || !(this.maxSh > 0)) return;
+    if (this.Sh >= this.maxSh - EPS) { this.Sh = this.maxSh; this.shieldAccum = 0; this.rechargeStart = null; return; }
+    if (this.Sh < 0) this.Sh = 0;
+    // Magnetic status prevents shield regeneration for its duration (wiki Shield).
+    if (this.active(this.status, 'Magnetic', t0) > EPS) return;
+    const delay = shieldRechargeDelay(this.shieldAccum);
+    const regenFrom = this.shieldLastHit + delay;
+    if (regenFrom >= t - EPS) return;
+    this.integrateShieldRegen(Math.max(t0, regenFrom), t);
+  }
   cleanup(t: number) {
+    this.advanceShield(t);
     // Cold freeze end: 3 Cold stacks remain (wiki Damage/Cold).
     if (this.coldFreezeUntil != null && t >= this.coldFreezeUntil - EPS) {
       this.status.Cold = [{ amt: 3, exp: t + durOf(this.cfg, 'Cold') }];
@@ -341,7 +375,8 @@ class Session {
     this.damageTotals[source] = (this.damageTotals[source] || 0) + dealt;
     if (this.trace) this.trace.damage(t, source, dealt);
   }
-  private applyPacket(pkt: any, t: number, meta: { weak?: boolean; layerBreak?: boolean; source?: string } = {}): boolean {
+  private applyPacket(pkt: any, t: number, meta: { weak?: boolean; gateBypass?: number; gated?: boolean; layerBreak?: boolean; source?: string } = {}): boolean {
+    this.advanceShield(t);
     const before = this.O + this.Sh + this.H;
     let carry = 1;
     const brokePools: number[] = [];
@@ -354,16 +389,42 @@ class Session {
       }
     }
     if (carry > 0) {
+      const byp = carry * pkt.hTox, nonTox = carry * pkt.hNon;
+      const gated = !!meta.gated && this.shieldMech && this.maxSh > 0;
+      const bypassFrac = meta.weak ? 1 : (meta.gateBypass != null ? meta.gateBypass : 0);
+      const gateMult = shieldGateMultiplier(bypassFrac);
       let hd: number;
       if (this.Sh > 0 && pkt.s > 0) {
-        const rs = carry * pkt.s, byp = carry * pkt.hTox;
-        if (rs <= this.Sh + EPS) { this.Sh = Math.max(0, this.Sh - rs); hd = byp; if (this.Sh <= EPS) { this.Sh = 0; if (this.maxSh > 0) brokePools.push(this.maxSh); } }
-        else {
-          if (this.Sh > EPS) brokePools.push(this.maxSh);
-          const c2 = (rs - this.Sh) / rs; this.Sh = 0; this.tS = t;
-          hd = byp + carry * c2 * pkt.hNon;
+        const rs = carry * pkt.s;
+        if (rs <= this.Sh + EPS) {
+          this.Sh = Math.max(0, this.Sh - rs);
+          this.shieldAccum = Math.min(2, this.shieldAccum + rs / this.maxSh);
+          this.shieldLastHit = t; this.rechargeStart = null;
+          hd = byp;
+          if (this.Sh <= EPS) {
+            this.Sh = 0; this.shieldAccum = Math.max(2, this.shieldAccum);
+            if (this.maxSh > 0) {
+              brokePools.push(this.maxSh);
+              if (gated) this.gateUntil = Math.max(this.gateUntil ?? -Infinity, t + SHIELD_GATE_DURATION);
+            }
+          }
+        } else {
+          const absorbed = this.Sh, c2 = (rs - absorbed) / rs;
+          if (absorbed > 0 && this.maxSh > 0) {
+            this.shieldAccum = Math.min(2, this.shieldAccum + absorbed / this.maxSh);
+            this.shieldLastHit = t; this.rechargeStart = null;
+          }
+          this.Sh = 0; this.tS = t; this.shieldAccum = Math.max(2, this.shieldAccum);
+          if (this.maxSh > 0) brokePools.push(this.maxSh);
+          let mult = 1;
+          if (gated) { this.gateUntil = Math.max(this.gateUntil ?? -Infinity, t + SHIELD_GATE_DURATION); mult = gateMult; }
+          hd = byp + nonTox * c2 * mult;
         }
-      } else hd = carry * (pkt.hTox + pkt.hNon);
+      } else {
+        // No shield absorption (shields already down, or pure bypass damage): gate direct hits while active.
+        const mult = gated && this.shieldGateActive(t) ? gateMult : 1;
+        hd = byp + nonTox * mult;
+      }
       if (hd >= this.H - EPS) {
         this.H = 0;
         this.recordDamage(t, meta.source || 'direct', before - (this.O + this.Sh));
@@ -418,12 +479,14 @@ class Session {
     if (this.respawn) this.spawnTarget(t);
     else { this.endedAt = t; this.capped = false; }
   }
-  private spawnTarget(_t: number) {
+  private spawnTarget(t: number) {
     this.gen++;
     this.O = this.maxO; this.Sh = this.maxSh; this.H = this.maxH; this.tO = null; this.tS = null;
     this.status = {}; this.mk = {};
     this.coldFreezeUntil = null; this.heat = null; this.heatExpiredAt = null;
     this.gasInstances = []; this.blasts = [];
+    this.shieldAccum = 0; this.shieldLastHit = -Infinity; this.gateUntil = null; this.rechargeStart = null;
+    this.shieldLastUpdate = t;
     // old dot events remain in heap but are ignored through gen
   }
   private layerSnapshot(t: number) {
@@ -529,6 +592,7 @@ class Session {
   }
   private applyStatus(type: string, amt: number, t: number, critMult: number, p: any, meta: { critTier?: number; noArcane?: boolean; gasFrom?: boolean } = {}): boolean {
     if (!(amt > EPS)) return false;
+    this.advanceShield(t);
     const cfg = this.cfg;
     if (type === 'Cold') {
       if (this.isFrozen(t)) return false;
@@ -735,10 +799,16 @@ class Session {
       let targetDied = false;
       if (this.expected) {
         // expected direct (includes weak-point share), plus fractional duplicate if Melee Duplicate
+        const weakShare = wr > 0 && st0.critDirect > EPS ? (wr * (cfg.wpMult || 1) * st0.ccWpEff.mult) / st0.critDirect : 0;
         const pkt = this.directPacket(p0, t, st0, { weight, critMult: st0.critDirect, shotOut });
         this.recordDirectDamage(t, pkt, weight, p0, st0);
-        targetDied = this.applyPacket(pkt, t, { weak: false, source: 'direct' });
-        if (targetDied) { if (!this.respawn || this.expected) return this.finishShot(t, true); }
+        targetDied = this.applyPacket(pkt, t, { weak: false, gated: true, gateBypass: weakShare, source: 'direct' });
+        if (targetDied) {
+          if (!this.respawn) return this.finishShot(t, true);
+          // Killing pellet: its procs/duplicate are skipped; surviving stacks persist to the next enemy.
+          if (cfg.arcCrux && wr > 0) this.addShared('crux', weight * wr, t);
+          continue;
+        }
         // Melee Duplicate: probability a variant tier1 crit; extra independent hit (rerolled crit/status)
         if (cfg.arcDuplicateChance) {
           const effCc = (1 - wr) * st0.ccBodyEff.eff + wr * st0.ccWpEff.eff;
@@ -749,10 +819,15 @@ class Session {
             const p1 = this.playerStats(t), s1 = this.targetState(t, p1);
             const pkt2 = this.directPacket(p1, t, s1, { weight: dupP, critMult: s1.critDirect, shotOut });
             this.recordDirectDamage(t, pkt2, dupP, p1, s1);
-            if (this.applyPacket(pkt2, t, { weak: false, source: 'direct' })) { if (!this.respawn || this.expected) return this.finishShot(t, true); }
-            // procs from duplicate are handled in expected pellet proc block below via weight multiplier
+            if (this.applyPacket(pkt2, t, { weak: false, gated: true, gateBypass: weakShare, source: 'direct' })) {
+              if (!this.respawn) return this.finishShot(t, true);
+              if (cfg.arcCrux && wr > 0) this.addShared('crux', weight * wr, t);
+              continue;
+            }
           }
         }
+        // Crux stack from expected weak point hit weight*wr (after direct; not for DoT/procs)
+        if (cfg.arcCrux && wr > 0) this.addShared('crux', weight * wr, t);
         // Procs expectation for this pellet
         const pEff = cfg.tauActive ? p0.p * (1 + 0.1 * Math.min(10, this.active(this.status, 'Tau', t))) : p0.p;
         const procs: Record<string, number> = {};
@@ -793,11 +868,10 @@ class Session {
           const amt = procs[k]; if (!(amt > EPS)) continue;
           const px = this.playerStats(t), stx = this.targetState(t, px);
           if (this.applyProc(k, amt, t, stx.critE, px)) {
-            if (!this.respawn || this.expected) return this.finishShot(t, true);
+            if (!this.respawn) return this.finishShot(t, true);
+            break; // killed by a proc: remaining expected procs of this pellet are skipped
           }
         }
-        // Crux stack from expected weak point hit weight*wr (after direct; not for DoT/procs)
-        if (cfg.arcCrux && wr > 0) this.addShared('crux', weight * wr, t);
         // First pellet crit for encumber expectation; approximate with expected critE
         if (wi === 0) shotCritFirst = st0.critE;
         encShotProcs += Object.keys(procs).reduce((s, k) => s + (procs[k] || 0), 0);
@@ -821,7 +895,7 @@ class Session {
         // Direct damage packet: actual crit, weak multiplier separate
         const pkt = this.directPacket(pr, t, st, { critMult: critMultActual, isWp, wp: cfg.wpMult, shotOut });
         this.recordDirectDamage(t, pkt, 1, pr, st);
-        targetDied = this.applyPacket(pkt, t, { weak: isWp, source: 'direct' });
+        targetDied = this.applyPacket(pkt, t, { weak: isWp, gated: true, source: 'direct' });
         if (targetDied) {
           if (!this.respawn || this.expected) return this.finishShot(t, true);
           if (cfg.arcCrux && isWp) this.addShared('crux', 1, t);
@@ -842,7 +916,7 @@ class Session {
             if (tier2 >= 2) shotEnBig = true;
             const pkt2 = this.directPacket(pr2, t, st2, { critMult: crit2, isWp, wp: cfg.wpMult, shotOut });
             this.recordDirectDamage(t, pkt2, 1, pr2, st2);
-            if (this.applyPacket(pkt2, t, { weak: isWp, source: 'direct' })) {
+            if (this.applyPacket(pkt2, t, { weak: isWp, gated: true, source: 'direct' })) {
               if (!this.respawn || this.expected) return this.finishShot(t, true);
             } else {
               // duplicate hit rerolls crit tier and status chance (forced procs included)
@@ -924,6 +998,7 @@ class Session {
           for (const k of S.RANDOM_STATUS) {
             if (this.applyProc(k, each, t, shotCritFirst, this.playerStats(t), { noArcane: false })) {
               if (!this.respawn) return this.finishShot(t, true);
+              break;
             }
           }
         }
@@ -1011,6 +1086,7 @@ class Session {
     // State events happen at times; ordering: events <= nextShot before shot
     while (guard++ < 2_000_000) {
       if (this.endedAt != null) { return { killed: true, ttk: this.endedAt, capped: false }; }
+      if (this.events.kills.length >= this.maxKills) break;
       const nextEv = this.heap.peek();
       const evT = nextEv ? nextEv.t : Infinity;
       const shotT = this.nextShot;
@@ -1075,7 +1151,7 @@ export function discreteOnce(cfg: any, enemy: any, env: any = {}) {
   const T = env.maxT || 600;
   const total = enemy.overguard + enemy.shield + enemy.health;
   if (!(cfg.h > 0) || !(cfg.r > 0) || !(cfg.rate > 0) || !(cfg.P > 0) || total <= 0) return { ttk: Infinity, rate: 0, progress: 0 };
-  const s = new Session(cfg, enemy, { expected: true, respawn: false, T, stack0: env.stack0 || 0 });
+  const s = new Session(cfg, enemy, { expected: true, respawn: false, T, stack0: env.stack0 || 0, shieldMech: !!env.shieldMech });
   const r = s.run();
   if (r.ttk != null) {
     const ttk = Math.max(0, r.ttk);
@@ -1083,6 +1159,48 @@ export function discreteOnce(cfg: any, enemy: any, env: any = {}) {
     return { ttk, rate, progress: 1, tOverguard: s.tO, tShield: s.tS };
   }
   return s.finishCapped();
+}
+
+/* Deterministic expected-value ranking under the game's actual set-up: an endless sequence of
+ * identical enemies that respawn immediately on death. ALL player stacks persist between kills
+ * (Galvanized mods, kill-stack arcanes, Flare/Frostbite/Voltage/Crux/Chipflip/Plated Round, etc.),
+ * while statuses and shield/health reset with the new target. We run up to 40 kills (or 600 s),
+ * discard the first 5 kills as ramp-up when there are enough kills and return the mean interval
+ * between kills, i.e. sustained time per enemy = 1 / kill rate. */
+export function discreteSustained(cfg: any, enemy: any, env: any = {}) {
+  const T = env.maxT || 600, maxKills = env.maxKills || 40;
+  const total = enemy.overguard + enemy.shield + enemy.health;
+  if (!(cfg.h > 0) || !(cfg.r > 0) || !(cfg.rate > 0) || !(cfg.P > 0) || total <= 0) {
+    return { ttk: Infinity, rate: 0, progress: 0, kills: 0, firstTtk: null as number | null, capped: false, arcStart: 0, arcAvg: 0 };
+  }
+  const s = new Session(cfg, enemy, { expected: true, respawn: true, T, stack0: env.stack0 || 0, shieldMech: !!env.shieldMech, maxKills });
+  s.run();
+  const ks = s.events.kills;
+  if (!ks.length) {
+    const c = s.finishCapped();
+    return Object.assign(c, { kills: 0, firstTtk: null as number | null, arcStart: 0, arcAvg: 0 });
+  }
+  const skip = ks.length > 10 ? 5 : 0;
+  const intervals: number[] = [];
+  for (let i = skip; i < ks.length; i++) intervals.push(i === 0 ? ks[0].t : ks[i].t - ks[i - 1].t);
+  const use = intervals.slice(-20);
+  let ttk = 0; for (const x of use) ttk += x; ttk /= Math.max(1, use.length);
+  const arcDur = cfg.arc && cfg.arc.dur ? cfg.arc.dur : 1;
+  let arcStart = 0, arcAvg = 0, n = 0;
+  for (let i = Math.max(1, skip); i < ks.length; i++) {
+    const s0 = ks[i].arcN || 0, iv = Math.max(1e-9, ks[i].t - ks[i - 1].t);
+    arcStart += s0; n++;
+    if (s0 > 0) {
+      let area = 0;
+      for (let j = 0; j < s0; j++) area += (s0 - j) * Math.max(0, Math.min(arcDur, iv - j * arcDur));
+      arcAvg += area / iv;
+    }
+  }
+  if (n) { arcStart /= n; arcAvg /= n; }
+  return {
+    ttk, rate: ttk > 0 ? 1 / ttk : (ttk === 0 ? 1e6 : 0), progress: 1, kills: ks.length,
+    firstTtk: ks[0].t, capped: false, arcStart, arcAvg,
+  };
 }
 
 export interface FightSimResult {
@@ -1105,7 +1223,7 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
   for (let run = 0; run < runs; run++) {
     const rand = S.rng((seed + run * 7919) >>> 0);
     const makeTrace = run === 0 ? makeTraceFor(T) : null;
-    const s = new Session(cfg, enemy, { expected: false, respawn: true, T, rand, trace: makeTrace });
+    const s = new Session(cfg, enemy, { expected: false, respawn: true, T, rand, trace: makeTrace, shieldMech: !!env.shieldMech });
     const r = s.run();
     const killedAt = s.events.kills.map((k) => k.t);
     const kills = killedAt;

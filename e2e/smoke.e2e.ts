@@ -139,6 +139,23 @@ test('build supports a stack arcane and shows simulation stats', async ({ page }
   await expect(page.locator('.legend')).toContainText('Secondary Enervate');
 });
 
+test('enemy shield gate switch is optional, updates the URL and drives the simulation', async ({ page }) => {
+  await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&cf=Corpus&ch=300&cs=500&ca=0&cb=8&level=60');
+  const sw = page.locator('#shieldMechSwitch');
+  await expect(sw).not.toBeChecked();
+  await expect(page).not.toHaveURL(/sg=1/);
+  await page.getByText('Enemy shield gate & recharge (approx.)', { exact: true }).click();
+  await expect(sw).toBeChecked();
+  await expect(page).toHaveURL(/sg=1/);
+  await page.locator('#simBtn').click();
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('.cmp')).toBeVisible();
+  const panel = page.locator('.panel').filter({ hasText: 'Fight simulation' });
+  await expect(panel).toContainText('shield gate and recharge switch is on', { timeout: 45000 });
+  await page.reload();
+  await expect(page.locator('#shieldMechSwitch')).toBeChecked();
+});
+
 test('Simular shows Cargando... while working and returns to normal', async ({ page }) => {
   await page.goto('/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0');
   const btn = page.locator('#simBtn');
@@ -433,7 +450,7 @@ test('new conditional arcanes start on and at max, and the URL stores only devia
   await expect(page.locator('#arcPrimaryOverchargeChk')).toBeChecked();
   await expect(page.locator('.arcane-slot .fx')).toContainText('+175% Multishot');
   await page.locator('#simBtn').click();
-  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
+  await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/, { timeout: 15000 });
   await expect(page.locator('.cmp')).toBeVisible();
 
   await openBuild(page, 'weapon=Soma%20Prime&slot=Primary&arc=Primary%20Bulwark');
@@ -779,8 +796,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Unified event engine, dynamic arcane and status timers, detailed fight timeline');
-  await expect(page.locator('.changelog-list')).toContainText('2212262014');
+  await expect(page.locator('.changelog-list')).toContainText('Endless enemies with persistent stacks, 12 finalists, optional enemy shield gate/recharge, sensitivity guard');
+  await expect(page.locator('.changelog-list')).toContainText('2212262046');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

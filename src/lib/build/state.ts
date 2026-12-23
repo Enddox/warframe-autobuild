@@ -89,6 +89,7 @@ export function parseBuildState(params: URLSearchParams): BuildState {
     level: intParam(params, 'level', 60, 1, 9999),
     eximus: params.get('eximus') === '1',
     sp: params.get('sp') === '1',
+    shieldMech: params.get('sg') === '1',
     custom,
     rv,
     forcedMods,
@@ -100,6 +101,7 @@ export function buildParams(state: BuildState) {
   const p = new URLSearchParams({ weapon: state.w.name, slot: state.w.slot, goal: state.goal, time: String(state.T), level: String(state.level) });
   if (state.eximus) p.set('eximus', '1');
   if (state.sp) p.set('sp', '1');
+  if (state.shieldMech) p.set('sg', '1');
   const c = state.custom;
   p.set('cf', c.faction); p.set('ch', String(c.health)); p.set('cs', String(c.shield)); p.set('ca', String(c.armor));
   if (c.cap) p.set('cc', String(c.cap));

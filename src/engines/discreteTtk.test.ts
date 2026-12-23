@@ -20,24 +20,33 @@ function simple(share: string, o: Record<string, unknown> = {}, opts: any = {}) 
 describe('discrete-shot TTK model', () => {
   it('kills on the first shot at t=0 instead of smearing damage over the fire interval', () => {
     const cfg = S.configure(base(), [], {});
-    const one = F.engageDiscrete(cfg, enemy({ health: 50 }), { T: 60 });
+    const one = F.engageDiscreteOnce(cfg, enemy({ health: 50 }), { T: 60 });
     expect(one.ttk).toBe(0);
     expect(one.rate).toBeGreaterThan(1000);
-    const two = F.engageDiscrete(cfg, enemy({ health: 150 }), { T: 60 });
+    const two = F.engageDiscreteOnce(cfg, enemy({ health: 150 }), { T: 60 });
     expect(two.ttk).toBeCloseTo(1, 12);
+    // Under endless respawns the same build kills every 4 s (two magazines per enemy, each shot
+    // interval + reload); the first kill is still 1 s.
+    const sust = F.engageDiscrete(cfg, enemy({ health: 150 }), { T: 60 });
+    expect(sust.ttk).toBeCloseTo(4, 12);
+    expect(sust.firstTtk).toBeCloseTo(1, 12);
     expect(F.engage(cfg, enemy({ health: 150 }), { T: 60 }).ttk).toBeCloseTo(3, 2);
   });
 
   it('waits a magazine reload after the last shot of the magazine', () => {
     const cfg = S.configure(base(), [], {});
-    const three = F.engageDiscrete(cfg, enemy({ health: 250 }), { T: 60 });
+    const three = F.engageDiscreteOnce(cfg, enemy({ health: 250 }), { T: 60 });
     // Shots at t=0 and t=1; after the 2nd shot: +1 s shot delay + 2 s reload -> shot at t=4.
     expect(three.ttk).toBeCloseTo(4, 12);
+    // Endless enemies that need 3 shots with a 2-round magazine alternate 5 s / 7 s kills -> 6 s mean.
+    const sust = F.engageDiscrete(cfg, enemy({ health: 250 }), { T: 60 });
+    expect(sust.ttk).toBeCloseTo(6, 12);
   });
 
   it('uses real attack intervals for melee too', () => {
     const cfg = S.configure(base({ rate0: 2, mag0: null, reload0: null, melee: true, primary: false }), [], {});
-    expect(F.engageDiscrete(cfg, enemy({ health: 150 }), { T: 60 }).ttk).toBeCloseTo(0.5, 12);
+    expect(F.engageDiscreteOnce(cfg, enemy({ health: 150 }), { T: 60 }).ttk).toBeCloseTo(0.5, 12);
+    expect(F.engageDiscrete(cfg, enemy({ health: 150 }), { T: 60 }).ttk).toBeCloseTo(1, 12);
   });
 
   it('keeps the wiki square-root armor reduction formula', () => {
@@ -52,10 +61,10 @@ describe('discrete-shot TTK model', () => {
   it('applies Slash ticks at +1..+6 s and Electricity ticks at 0..+5 s', () => {
     const slash = simple('Slash', { rate0: 0.1 }), elec = simple('Electricity', { rate0: 0.1 });
     // 1 direct damage + 0.35 per Slash tick. Health 2.0 dies on the third tick at t = 3 s.
-    expect(F.engageDiscrete(slash, enemy({ health: 2 }), { T: 60 }).ttk).toBeCloseTo(3, 12);
+    expect(F.engageDiscreteOnce(slash, enemy({ health: 2 }), { T: 60 }).ttk).toBeCloseTo(3, 12);
     // Electricity's first tick lands at t = 0: 1 direct + 0.5 tick kills 1.4 immediately.
-    expect(F.engageDiscrete(elec, enemy({ health: 1.4 }), { T: 60 }).ttk).toBe(0);
-    expect(F.engageDiscrete(elec, enemy({ health: 1.75 }), { T: 60 }).ttk).toBeCloseTo(1, 12);
+    expect(F.engageDiscreteOnce(elec, enemy({ health: 1.4 }), { T: 60 }).ttk).toBe(0);
+    expect(F.engageDiscreteOnce(elec, enemy({ health: 1.75 }), { T: 60 }).ttk).toBeCloseTo(1, 12);
   });
 
   it('rounds DoT ticks down with status duration (wiki formula)', () => {
@@ -63,37 +72,55 @@ describe('discrete-shot TTK model', () => {
     slash.durMult = 1.3;
     expect(S.ticksOf(slash, 'Slash')).toBe(7);
     // 1 direct + 6.5 ticks of 0.35 = 3.275 before the 7th tick at t = 7 s (3.625 after it).
-    expect(F.engageDiscrete(slash, enemy({ health: 3.4 }), { T: 60 }).ttk).toBeCloseTo(7, 12);
+    expect(F.engageDiscreteOnce(slash, enemy({ health: 3.4 }), { T: 60 }).ttk).toBeCloseTo(7, 12);
   });
 
   it('detonates Blast after its 1.5 s fuse', () => {
     const blast = simple('Blast', { rate0: 0.1 });
     // Direct hit 1 at t = 0; 0.3 Blast damage at t = 1.5 kills the remaining 0.2.
-    expect(F.engageDiscrete(blast, enemy({ health: 1.2 }), { T: 60 }).ttk).toBeCloseTo(1.5, 12);
+    expect(F.engageDiscreteOnce(blast, enemy({ health: 1.2 }), { T: 60 }).ttk).toBeCloseTo(1.5, 12);
   });
 
   it('expires Viral stacks when their 6 s timer ends', () => {
     const slow = simple('Viral', { rate0: 0.25 }); // 4 s between shots
-    expect(F.engageDiscrete(slow, enemy({ health: 2.5 }), { T: 60 }).ttk).toBeCloseTo(4, 12);
+    expect(F.engageDiscreteOnce(slow, enemy({ health: 2.5 }), { T: 60 }).ttk).toBeCloseTo(4, 12);
     const slower = simple('Viral', { rate0: 1 / 7 }); // shot 2 after Viral expired at 6 s
-    expect(F.engageDiscrete(slower, enemy({ health: 2.5 }), { T: 60 }).ttk).toBeCloseTo(14, 12);
+    expect(F.engageDiscreteOnce(slower, enemy({ health: 2.5 }), { T: 60 }).ttk).toBeCloseTo(14, 12);
   });
 
   it('applies expected procs above 100% status chance on the same shot', () => {
     const slash = simple('Slash', { sc0: 2, rate0: 0.1 });
     // Two expected Slash procs per shot: 0.7 per tick; 1 direct + 4.2 over six ticks = 5.2 total.
-    expect(F.engageDiscrete(slash, enemy({ health: 5.2 }), { T: 60 }).ttk).toBeCloseTo(6, 12);
+    expect(F.engageDiscreteOnce(slash, enemy({ health: 5.2 }), { T: 60 }).ttk).toBeCloseTo(6, 12);
   });
 
-  it('loops kill-stack arcanes with the discrete shot engine', () => {
+  it('loops kill-stack arcanes with persistent stacks across endless enemies', () => {
     const cfg = simple('Impact', { sc0: 0, B0: 100 }, { arcane: { kind: 'killStacks', per: 0.05, max: 3, dur: 4 } });
     expect(cfg.arc).toBeTruthy();
     const ev = F.engageDiscrete(cfg, enemy({ health: 150 }), { T: 60 });
     expect(ev.ttk).toBeGreaterThan(0);
     expect(ev.rate).toBeGreaterThan(0);
     expect(ev.arcStart).toBeGreaterThan(0);
-    // 150 HP with 100 per shot: two shots -> exact second shot time 1 s (not smeared over 1.5 s).
-    expect(ev.ttk).toBeCloseTo(1, 12);
+    expect(ev.firstTtk).toBeCloseTo(1, 12);
+    // Even at max stacks (115 damage) each 150 HP enemy still needs two shots, 2 s per kill.
+    expect(ev.ttk).toBeCloseTo(2, 12);
+  });
+
+  it('carries Galvanized kill stacks into the next enemy in the deterministic engine', () => {
+    const b = base({ B0: 100, ms0: 1, rate0: 1, mag0: null, reload0: null });
+    const plain = S.configure(b, [], {});
+    const gd = S.configure(b, [{ name: 'Galvanized Diffusion', ms: 1.2 }], {});
+    const e = enemy({ health: 150 });
+    const p = F.engageDiscrete(plain, e, { T: 60 });
+    const g = F.engageDiscrete(gd, e, { T: 60 });
+    expect(g.firstTtk).toBeCloseTo(1, 12); // no stacks yet on the first enemy
+    expect(p.rate).toBeCloseTo(0.5, 12); // one kill every 2 s
+    expect(g.rate).toBeGreaterThan(p.rate * 1.3); // stacks persist and ramp multishot across kills
+    expect(g.ttk).toBeLessThan(p.ttk);
+    // fightSim agrees: Galvanized Diffusion reaches max 4 stacks by killing four enemies.
+    const sim = F.fightSim(gd, e, { T: 10 }, 1, 3);
+    expect(sim.changedStats.gdN?.max).toBe(4);
+    expect(sim.kills).toBeGreaterThanOrEqual(5);
   });
 
   it('Cascadia Flare is additive with base damage mods (wiki Cascadia Flare)', () => {
@@ -111,7 +138,7 @@ describe('discrete-shot TTK model', () => {
   it('detonates Blast immediately at 10 expected stacks (single-target damage)', () => {
     const blast = simple('Blast', { sc0: 10, rate0: 0.1 });
     // 1 direct + 10 Blast procs * 0.3 = 4 total damage at t = 0.
-    expect(F.engageDiscrete(blast, enemy({ health: 3.5 }), { T: 60 }).ttk).toBe(0);
+    expect(F.engageDiscreteOnce(blast, enemy({ health: 3.5 }), { T: 60 }).ttk).toBe(0);
   });
 
   it('freezes Cold at 10 stacks for 3 s and leaves 3 stacks after thaw', () => {

@@ -59,6 +59,7 @@ export interface BuildState {
   level: number;
   eximus: boolean;
   sp: boolean;
+  shieldMech: boolean;
   custom: EnemyConfig;
   rv: RivenState;
   forcedMods: string[];
@@ -86,6 +87,7 @@ export interface BuildContext {
   enemy: EnemyStats;
   goal: Goal;
   T: number;
+  shieldMech?: boolean;
 }
 
 export interface ExhaustiveInfo {

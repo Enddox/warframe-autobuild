@@ -57,3 +57,8 @@ Revisión de la página completa de la wiki **Arcane Enhancement** y de las pág
 ## Actualización 22-dic-2026: motor de eventos unificado
 
 El ranking determinista (`engageDiscrete`) y `fightSim` comparten ahora `src/engines/combat.ts`. En ambos motores los stacks de **Cascadia Flare** (aditivo con mods de daño base, un stack por disparo, 10 s compartidos), **Secondary Enervate** (la simulación lleva stacks y reseteo reales; el ranking y el analítico usan el crítico medio de ciclo), **Conjunction Voltage** (recarga y multishot por stack), **Secondary Cryogenic** (3 stacks reales de Cold por Puncture) y **Secondary Shiver** (stacks reales de Cold) se actualizan por disparo/proc con sus topes y caducidades. **Shotgun Chipflip** usa temporizadores reales de 5 s en la simulación y probabilidades de activación de disparos previos en el ranking determinista; el analítico conserva el uptime estacionario exacto. **Secondary Encumber** usa la fórmula exacta por disparo en analítico y ranking, y cuenta procs forzados en la simulación.
+
+
+## Actualización 22-dic-2026 (enemigos infinitos)
+
+`engageDiscrete()` y `fightSim` comparten ahora un ciclo de **enemigos infinitos**: al morir uno aparece otro idéntico de inmediato y los stacks del jugador (Cascadia Flare, Enervate, Voltage, Cryogenic, Shiver, Chipflip, arcanos de muerte…) se conservan entre muertes, mientras los estados del objetivo se reinician. El ranking determinista simula hasta 40 muertes (o 600 s), descarta las 5 primeras como rampa y puntúa por el intervalo medio entre muertes. El test de sensibilidad `src/engines/engineSensitivity.test.ts` vigila que el ranking discreto y la media de `fightSim` no se separen.

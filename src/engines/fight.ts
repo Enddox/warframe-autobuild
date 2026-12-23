@@ -6,7 +6,8 @@
  * Ported from vanilla fight.js; numeric behaviour is kept identical.
  */
 import * as S from './sim';
-import { discreteOnce as evDiscreteOnce, runFightSim } from './combat';
+import { discreteOnce as evDiscreteOnce, discreteSustained as evDiscreteSustained, runFightSim } from './combat';
+import { shieldGateMultiplier, shieldRechargeDelay, shieldRechargeIntegral, shieldRechargePctPerSec } from './shield';
 
 const TYPES = S.TYPES, DOT = S.DOT, C = S.curves, expMin = S.expMin;
 const BLAST_K = S.BLAST_K, armorExpect = S.armorExpect, clamp = S.clamp;
@@ -44,6 +45,123 @@ function stateAt(cfg: any, enemy: any, t: number) {
   let U = 0;
   if (cfg.gs) TYPES.forEach((k) => { if (L[k] > 0) U += 1 - Math.exp(-L[k] * Math.min(t, S.durOf(cfg, k))); });
   return { critE, critDirect, viralE, magE, armE, U, coldStacks, frozenProb };
+}
+
+/* Approximate analytic treatment of the optional enemy shield toggle. The discrete event engine
+ * and fightSim model the gate, weak-point bypass, delay and level-scaled recharge on real hits;
+ * this fast pass integrates direct vs DoT rates and applies the same 0.1 s / 5% gate leak and
+ * shield recharge delays (using the expected Magnetic uptime to pause regeneration). */
+function engageOnceShield(cfg: any, enemy: any, env: any = {}) {
+  const maxT = env.maxT || 600;
+  let O = enemy.overguard, Sh = enemy.shield, H = enemy.health, t = 0, tO: number | null = null, tS: number | null = null;
+  const total = O + Sh + H, coarse = !!env.coarse;
+  if (!(cfg.h > 0) || total <= 0) return { ttk: Infinity, rate: 0, progress: 0 };
+  const maxSh = enemy.shield || 0, level = enemy.level || 1;
+  let shieldAccum = 0, shieldLastHit = -Infinity, gateUntil = -Infinity, rechargeStart: number | null = null;
+  while (t < maxT) {
+    const dt = coarse ? clamp(0.3 + 0.2 * t, 0.3, 10) : clamp(0.1 + 0.08 * t, 0.1, 5);
+    const tm = t + dt / 2, nStk = cfg.arc ? Math.max(0, (env.stack0 || 0) - Math.floor(tm / cfg.arc.dur)) : 0;
+    const parts = layerRateParts(cfg, enemy, tm, nStk, cfg.arcFlarePct || 0);
+    const p = parts.direct, d = parts.dot;
+    const L = S.ratesAt(cfg, tm);
+    const st = stateAt(cfg, enemy, tm);
+    const bypassFrac = st.critDirect > 1e-12 ? clamp(1 - st.critE / st.critDirect, 0, 1) : 0;
+    const leakMult = shieldGateMultiplier(bypassFrac);
+    const pMag = L.Magnetic > 0 ? 1 - Math.exp(-L.Magnetic * Math.min(tm, S.durOf(cfg, 'Magnetic'))) : 0;
+    let rem = dt, cur = t, leftO = O, leftSh = Sh, leftH = H, killedAt: number | null = null;
+
+    // 1) natural regeneration at the start of the step (paused partially by expected Magnetic uptime)
+    if (maxSh > 0 && leftSh < maxSh - 1e-9) {
+      const delay = shieldRechargeDelay(shieldAccum);
+      if (cur >= shieldLastHit + delay - 1e-9) {
+        if (rechargeStart == null) rechargeStart = cur;
+        const e0 = Math.max(0, cur - rechargeStart), e1 = Math.max(0, cur + dt - rechargeStart);
+        const gain = maxSh * shieldRechargePctPerSec(level) * shieldRechargeIntegral(e0, e1) * (1 - pMag);
+        leftSh = Math.min(maxSh, leftSh + gain);
+        if (leftSh >= maxSh - 1e-9) { leftSh = maxSh; shieldAccum = 0; rechargeStart = null; }
+      }
+    }
+
+    // 2) Overguard layer (blocks everything while active)
+    if (leftO > 0) {
+      const oRate = p.o + d.o;
+      if (oRate > 0) {
+        const toBreak = leftO / oRate;
+        if (toBreak >= rem) { leftO -= oRate * rem; rem = 0; }
+        else { leftO = 0; tO = cur + toBreak; cur += toBreak; rem -= toBreak; }
+      }
+    }
+
+    // 3) Shield layer: Toxin bypasses it; direct/dot shield damage is absorbed until break.
+    if (rem > 0 && leftSh > 0) {
+      const sRate = p.s + d.s;
+      const toxRate = p.hTox + d.hTox;
+      if (sRate > 0) {
+        const toBreak = leftSh / sRate;
+        if (toBreak >= rem) {
+          const absorbed = sRate * rem;
+          leftSh = Math.max(0, leftSh - absorbed);
+          shieldAccum = Math.min(2, shieldAccum + absorbed / maxSh);
+          shieldLastHit = cur + rem; rechargeStart = null;
+          if (leftSh <= 1e-9) {
+            leftSh = 0; shieldAccum = Math.max(2, shieldAccum); tS = cur + rem;
+            gateUntil = Math.max(gateUntil, cur + rem + 0.1);
+          }
+          // Toxin bypass continues to health during the shield phase.
+          if (toxRate > 0) {
+            const hd = toxRate * rem;
+            if (hd >= leftH) { killedAt = cur + rem * (leftH / hd); leftH = 0; rem = 0; }
+            else { leftH -= hd; rem = 0; cur += rem; }
+          } else { cur += rem; rem = 0; }
+        } else {
+          const absorbed = leftSh;
+          leftSh = 0; tS = cur + toBreak;
+          shieldAccum = Math.max(2, shieldAccum + absorbed / maxSh);
+          shieldLastHit = cur + toBreak; rechargeStart = null;
+          gateUntil = Math.max(gateUntil, cur + toBreak + 0.1);
+          if (toxRate > 0) {
+            const hdT = toxRate * toBreak;
+            if (hdT >= leftH) { killedAt = cur + toBreak * (leftH / hdT); leftH = 0; }
+            else leftH -= hdT;
+          }
+          if (killedAt == null) { cur += toBreak; rem -= toBreak; }
+          else rem = 0;
+        }
+      } else if (toxRate > 0) {
+        const hd = toxRate * rem;
+        if (hd >= leftH) { killedAt = cur + rem * (leftH / hd); leftH = 0; } else leftH -= hd;
+        rem = 0;
+      } else { cur += rem; rem = 0; }
+    }
+
+    // 4) Health layer with the shield gate: direct non-Toxin damage is reduced to the 5% leak
+    // (with weak-point share bypassing it) while the gate is active; DoTs and Toxin bypass.
+    if (killedAt == null && rem > 0) {
+      const dirRate = p.hNon, dotRate = d.hNon, toxRate = p.hTox + d.hTox;
+      const gateSpan = gateUntil > cur ? Math.min(rem, gateUntil - cur) : 0;
+      const h1 = toxRate * gateSpan + dirRate * gateSpan * leakMult + dotRate * gateSpan;
+      const h2 = (toxRate + dirRate + dotRate) * (rem - gateSpan);
+      if (h1 + h2 >= leftH) {
+        if (h1 >= leftH && h1 > 0) killedAt = cur + gateSpan * (leftH / h1);
+        else killedAt = cur + gateSpan + (rem - gateSpan) * ((leftH - h1) / Math.max(1e-12, h2));
+        leftH = 0;
+      } else leftH -= h1 + h2;
+    }
+
+    if (killedAt != null) {
+      const ttk = killedAt;
+      return { ttk, rate: ttk > 0 ? 1 / ttk : 1e6, progress: 1, tOverguard: tO, tShield: tS };
+    }
+    O = leftO; Sh = leftSh; H = leftH;
+    t += dt;
+    if (H <= 1e-9) {
+      const ttk = t;
+      return { ttk, rate: 1 / ttk, progress: 1, tOverguard: tO, tShield: tS };
+    }
+  }
+  const progress = clamp((total - (O + Sh + H)) / total, 1e-9, 1);
+  const est = maxT / progress;
+  return { ttk: est, rate: 1 / est, progress, capped: true, tOverguard: tO, tShield: tS };
 }
 
 /* damage rates onto each layer (in that layer's HP) for a given time since spawn.
@@ -106,6 +224,7 @@ export function layerRates(cfg: any, enemy: any, t: number, n?: number, flarePct
 
 /* time to kill one freshly spawned enemy */
 function engageOnce(cfg: any, enemy: any, env: any = {}) {
+  if (env.shieldMech) return engageOnceShield(cfg, enemy, env);
   const maxT = env.maxT || 600;
   let O = enemy.overguard, Sh = enemy.shield, H = enemy.health, t = 0, tO: number | null = null, tS: number | null = null;
   const total = O + Sh + H, coarse = !!env.coarse;
@@ -140,9 +259,12 @@ function engageOnce(cfg: any, enemy: any, env: any = {}) {
 }
 
 export function engageDiscrete(cfg: any, enemy: any, env: any = {}) {
-  if (!cfg.arc) return evDiscreteOnce(cfg, enemy, env);
-  if (cfg.arc.weakOnly) return engageWeakPointKills(cfg, enemy, env, evDiscreteOnce);
-  return engageKillStacks(cfg, enemy, env, evDiscreteOnce);
+  // Endless respawning enemies with all player stacks carried between kills (see combat.ts).
+  return evDiscreteSustained(cfg, enemy, env);
+}
+export function engageDiscreteOnce(cfg: any, enemy: any, env: any = {}) {
+  // Single target from full health to death (diagnostics/tests; not used for ranking).
+  return evDiscreteOnce(cfg, enemy, env);
 }
 
 /* With a kill-stack arcane the damage depends on how recently you killed, and kills depend on damage. */
