@@ -705,25 +705,25 @@ export function fxText(m: Mod, melee = false, kinboundActive = false, sacrificia
   const sac2 = sacrificialActive && m.set === 'Sacrificial';
   const scale = kin2 || sac2 ? 1.25 : 1;
   const fdmg = kin2 && m.faction === 'Sentient' ? 0.70 : sac2 && m.faction === 'Sentient' ? 0.4125 : m.fdmg;
-  add(m.dmg ? Number(m.dmg) * scale : 0, 'damage');
+  add(m.dmg ? Number(m.dmg) * scale : 0, 'base damage');
   if (m.elem) {
     const el = m.element ? String(m.element) : 'Elemental';
     p.push((Number(m.elem) > 0 ? '+' : '−') + Math.abs(Math.round(Number(m.elem) * 100)) + '% ' + el + ' damage');
   }
-  add(m.impact, 'impact'); add(m.puncture, 'puncture'); add(m.slash, 'slash');
+  add(m.impact, 'Impact damage'); add(m.puncture, 'Puncture damage'); add(m.slash, 'Slash damage');
   if (m.punctureStacks) p.push('+' + m.punctureStacks + ' max Puncture stacks');
   add(m.dmgPerStatus, 'direct damage per unique status type');
-  add(m.cc ? Number(m.cc) * scale : 0, 'crit chance'); add(m.cd, 'crit damage');
+  add(m.cc ? Number(m.cc) * scale : 0, 'critical chance'); add(m.cd, 'critical damage');
   add(m.sc, 'status chance'); add(m.sdmg || m.statusDamage, 'status damage'); add(m.dur, 'status duration');
   add(m.ms, 'multishot');
   add(m.fr ? Number(m.fr) * scale : 0, melee ? 'attack speed' : 'fire rate');
-  add(m.mag, 'magazine'); add(m.rl, 'reload speed');
-  add(m.wpd, 'weak point damage'); add(m.wpcc, 'weak point crit chance');
+  add(m.mag, 'magazine capacity'); add(m.rl, 'reload speed');
+  add(m.wpd, 'weak point damage'); add(m.wpcc, 'weak point critical chance');
   if (fdmg && m.faction) p.push('×' + (1 + Number(fdmg)).toFixed(2) + ' damage to ' + m.faction);
   if (m.forceProc) p.push(Math.round(m.forceProc.chance * 100) + '% chance on each ' + (m.forceProc.on === 'crit' ? 'critical hit' : 'hit') + ' to force a ' + m.forceProc.type + ' status');
-  if (m.procConvert) p.push(Math.round(m.procConvert.chance * 100) + '% of ' + m.procConvert.from + ' procs also proc ' + m.procConvert.to + (m.procConvert.slowChance ? ' (' + Math.round(m.procConvert.slowChance * 100) + '% below ' + m.procConvert.slowBelow + ' fire rate)' : ''));
-  (m.locks || []).forEach((l) => { p.push(l === 'fr' ? 'fire rate locked' : l === 'ms' ? 'multishot locked' : l + ' locked'); });
+  if (m.procConvert) p.push(Math.round(m.procConvert.chance * 100) + '% of ' + m.procConvert.from + ' status procs also apply ' + m.procConvert.to + (m.procConvert.slowChance ? ' (' + Math.round(m.procConvert.slowChance * 100) + '% below ' + m.procConvert.slowBelow + ' fire rate)' : ''));
+  (m.locks || []).forEach((l) => { p.push(l === 'fr' ? 'fire rate cannot be modified' : l === 'ms' ? 'multishot cannot be modified' : l + ' cannot be modified'); });
+  if (m.condition) p.push('Condition: ' + m.condition);
   return p.join(' · ');
 }
-
 export { ARC, INC, LIB };

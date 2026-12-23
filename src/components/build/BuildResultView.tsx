@@ -236,7 +236,7 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
         ) : c ? (
           <>
             <span className="name">{c.wiki ? <a className="wiki-link" href={c.wiki} target="_blank" rel="noopener noreferrer" title={`${c.name} on WARFRAME Wiki`}>{c.name}</a> : c.name}{c.verified ? '' : <span className="muted" title="Value not re-checked against the wiki"> ≈</span>}{p != null ? <span className="muted" style={{ fontSize: '.78rem' }}> ({p >= 0 ? '+' : ''}{ps}% DPS)</span> : null}</span>
-            <span className="fx">{fxText(c, melee, kinboundActive, sacrificialActive)}</span>
+            <span className="fx" title={c.note || undefined}>{fxText(c, melee, kinboundActive, sacrificialActive)}</span>
             {disabled.has(c.name)
               ? <button type="button" className="own-btn on" onClick={() => onToggleOwned(c.name, true)}>I have it now</button>
               : <button type="button" className="own-btn" onClick={() => onToggleOwned(c.name, false)}>I don’t have this</button>}

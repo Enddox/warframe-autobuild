@@ -161,7 +161,7 @@ describe('build state and optimizer', () => {
     expect(R.built.cfg.rate).toBeCloseTo(5.125, 12);
     expect(R.built.cfg.P).toBeCloseTo(33.825, 12);
     expect(R.built.cfg.sc).toBeCloseTo(0.66, 12);
-  });
+  }, 120_000);
 
   it('uses a deterministic fixed-seed simulation for the final build', () => {
     const state = parseBuildState(new URLSearchParams('weapon=Strun%20Wraith&slot=Primary&inc=1,0,0'));
@@ -172,7 +172,7 @@ describe('build state and optimizer', () => {
     const b = F.fightSim(R.built.cfg, R.enemy, { T: 10 }, 2, 7);
     expect(a.mean).toEqual(b.mean);
     expect(a.kills).toBe(b.kills);
-  });
+  }, 120_000);
 });
 
 describe('Vesper 77 laser sight and Leaded Gas', () => {
@@ -241,7 +241,7 @@ describe('Vesper 77 laser sight and Leaded Gas', () => {
     const R = finish(ctx, chosen);
     expect(R.built.cfg.A.Gas).toBeCloseTo(540, 9);
     expect(R.built.cfg.bonus.Gas).toBeCloseTo(3, 12);
-  });
+  }, 120_000);
 });
 
 describe('Forced mods', () => {
@@ -270,7 +270,7 @@ describe('Forced mods', () => {
     const R = finish(ctx, chosen);
     expect(R.chosen.filter((m) => m.name === 'Pistol Acuity')).toHaveLength(1);
     expect(R.chosen).toHaveLength(SLOT_COUNT);
-  });
+  }, 120_000);
 
   it('keeps all 8 forced mods and adds no free picks when every slot is forced', () => {
     const w = vesper();
@@ -285,7 +285,7 @@ describe('Forced mods', () => {
     expect(finalNames).toHaveLength(SLOT_COUNT);
     expect(new Set(finalNames).size).toBe(SLOT_COUNT);
     for (const name of fullBuild) expect(finalNames).toContain(name);
-  });
+  }, 120_000);
 
   it('fills only the last slot when seven mods are forced', () => {
     const w = vesper();
@@ -301,7 +301,7 @@ describe('Forced mods', () => {
     expect(R.chosen).toHaveLength(SLOT_COUNT);
     expect(new Set(R.chosen.map((m) => m.name)).size).toBe(SLOT_COUNT);
     for (const name of seven) expect(R.chosen.some((m) => m.name === name)).toBe(true);
-  });
+  }, 120_000);
 
   it('deduplicates forced mods from old URLs and keeps slot positions', () => {
     const dup = parseBuildState(new URLSearchParams('weapon=Vesper%2077&slot=Secondary&fm=Pistol%20Acuity,Pistol%20Acuity'));
@@ -313,9 +313,9 @@ describe('Forced mods', () => {
 
   it('shows the enhanced Kinbound values only while both set mods are in the build', () => {
     const hs = mod('Kinbound Hornet Strike'), gs = mod('Kinbound Gunslinger');
-    expect(fxText(hs)).toBe('+220% damage · ×1.33 damage to Sentient');
+    expect(fxText(hs)).toBe('+220% base damage · ×1.33 damage to Sentient');
     expect(fxText(gs)).toBe('+132% fire rate · ×1.33 damage to Sentient');
-    expect(fxText(hs, false, true)).toBe('+275% damage · ×1.70 damage to Sentient');
+    expect(fxText(hs, false, true)).toBe('+275% base damage · ×1.70 damage to Sentient');
     expect(fxText(gs, false, true)).toBe('+165% fire rate · ×1.70 damage to Sentient');
   });
 

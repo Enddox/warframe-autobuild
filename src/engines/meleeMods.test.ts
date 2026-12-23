@@ -215,10 +215,10 @@ describe('melee mod mechanics', () => {
     expect(both.cc).toBeCloseTo(0.2 * (1 + 2.75), 10);
     expect(both.fm).toBeCloseTo(1 + 0.4125 * 2, 10);
     const prefix = fxText(mod('Sacrificial Steel'));
-    expect(prefix).toContain('+220% crit chance');
+    expect(prefix).toContain('+220% critical chance');
     expect(prefix).toContain('×1.33 damage to Sentient');
     const full = fxText(mod('Sacrificial Steel'), true, false, true);
-    expect(full).toContain('+275% crit chance');
+    expect(full).toContain('+275% critical chance');
     expect(full).toContain('×1.41 damage to Sentient');
   });
 

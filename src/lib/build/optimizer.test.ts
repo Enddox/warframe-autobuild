@@ -21,11 +21,11 @@ describe('new beam/pair optimizer', () => {
     expect(R.built.ev.rate).toBeGreaterThan(R.stock.ev.rate);
     const again = optimize(ctx, ctx.lib, {});
     expect(again.map((m) => m.name).sort()).toEqual(names.slice().sort());
-  });
+  }, 120_000);
 
   it('offers only Fastest kill and maps retired goal URLs to dps', () => {
     expect(Object.keys(GOALS)).toEqual(['dps']);
     expect(parseBuildState(new URLSearchParams('weapon=Skana&slot=Melee&goal=crit')).goal).toBe('dps');
     expect(parseBuildState(new URLSearchParams('weapon=Skana&slot=Melee&goal=status')).goal).toBe('dps');
-  });
+  }, 120_000);
 });

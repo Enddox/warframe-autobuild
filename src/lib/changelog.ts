@@ -7,9 +7,22 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2212262120';
+export const APP_VERSION = '2312261453';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2312261453',
+    date: '23 Dec 2026 · 14:53',
+    title: 'Clear mod descriptions: every conditional mod shows its activation condition',
+    summary: 'Mod slot and library text now states the exact condition/trigger on all conditional mods and restrictions, with clearer stat labels (base damage, critical chance/damage, weak point critical chance, etc.).',
+    changes: [
+      'Added an explicit condition field to 88 mods: all 35 conditional mods (Argon Scope, Galvanized family, Proton Jet, Aero Agility, Split Flights, Leaded Gas, Berserker Fury, Blood Rush, Condition Overload, Galvanized Steel/Elementalist, Strain Infection, etc.) plus trigger/weapon/class/weak-point restrictions such as Semi-Auto Cannonades, Acuity, Tainted Mag, Target Acquired, Charged Chamber, Split Flights and melee class mods.',
+      'Galvanized Diffusion now reads "+230% multishot · Condition: On Kill: +30% multishot for 20 s, stacks up to 4x (counted at full stacks); +110% multishot is always active." The same treatment covers every Galvanized mod and all other timed, on-kill, weak-point, aiming, ability-cast, aim-glide, wall-latch, combo and weapon-specific mods; slot text also carries the full note as a tooltip.',
+      'fxText labels are clearer: "base damage" instead of "damage", "critical chance/damage" instead of "crit", "magazine capacity", "weak point critical chance", "Impact/Puncture/Slash damage", and "fire rate/multishot cannot be modified" instead of vague "locked" text. Proc-conversion and forced-proc descriptions say what triggers them. Every mod now has either stat text or a note describing its effect.',
+      'Tests: new modText.test.ts (5 tests) verifies every one of the 409 mods has a description, all conditional mods have visible condition text, restriction mods state their trigger/weapon/weak-point requirements and the clearer labels. E2E checks Galvanized Diffusion and Galvanized Shot conditions in the Lex Prime slot list; unit/E2E expectations updated for the new labels. 154 Vitest tests and 80 E2E.',
+      'Backup before this description pass: branch backup/pre-modtext-2312261450, tag backup-2312261450 and ZIP warframe-autobuild-backup-2312261450.zip. Version 2312261453.',
+    ],
+  },
   {
     version: '2212262120',
     date: '22 Dec 2026 · 21:20',

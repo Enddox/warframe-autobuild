@@ -128,6 +128,9 @@ test('build supports a stack arcane and shows simulation stats', async ({ page }
   await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&arc=Secondary%20Enervate');
   await page.locator('#simBtn').click();
   await expect(page.locator('.cmp')).toContainText('18,783');
+  await expect(page.locator('.slots')).toContainText('Condition: On Kill: +30% multishot for 20 s, stacks up to 4x');
+  await expect(page.locator('.slots')).toContainText('+110% multishot is always active');
+  await expect(page.locator('.slots')).toContainText('Condition: On Kill: +40% direct damage per unique status type for 14 s');
   await expect(page.locator('.stackstats')).toContainText('Secondary Enervate:');
   await expect(page.locator('.stackstats')).toContainText('Galvanized Shot:');
   await expect(page.locator('svg.chart')).toBeVisible();
@@ -260,7 +263,7 @@ test('Kinbound set shows its enhanced values on both mods', async ({ page }) => 
   const slots = page.locator('.slots');
   const hs = slots.locator('.slot').filter({ hasText: 'Kinbound Hornet Strike' });
   const gs = slots.locator('.slot').filter({ hasText: 'Kinbound Gunslinger' });
-  await expect(hs).toContainText('+275% damage');
+  await expect(hs).toContainText('+275% base damage');
   await expect(hs).toContainText('×1.70 damage to Sentient');
   await expect(gs).toContainText('+165% fire rate');
   await expect(gs).toContainText('×1.70 damage to Sentient');
@@ -596,12 +599,12 @@ test('melee mod tree is in the library and Exilus slot', async ({ page }) => {
   await expect(co).toContainText('+80% direct damage per unique status type');
   const steel = rowByHref(lib, 'https://wiki.warframe.com/w/Sacrificial_Steel');
   await expect(steel).not.toHaveClass(/row-disabled/);
-  await expect(steel).toContainText('+220% crit chance');
+  await expect(steel).toContainText('+220% critical chance');
   await expect(steel).toContainText('×1.33 damage to Sentient');
   const blood = rowByHref(lib, 'https://wiki.warframe.com/w/Blood_Rush');
   await expect(blood).not.toHaveClass(/row-disabled/);
-  await expect(blood).toContainText('+440% crit chance');
-  await expect(blood).toContainText('12x melee combo');
+  await expect(blood).toContainText('+440% critical chance');
+  await expect(blood).toContainText('12x Melee Combo');
   const reach = rowByHref(lib, 'https://wiki.warframe.com/w/Reach');
   await expect(reach).toHaveClass(/row-disabled/);
   await expect(reach).toContainText('Range does not change single-target time to kill');
@@ -623,8 +626,8 @@ test('melee mod tree is in the library and Exilus slot', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   await openBuild(page, 'weapon=Skana&slot=Melee&fm=' + encodeURIComponent('Sacrificial Pressure,Sacrificial Steel'));
-  await expect(page.locator('.slots')).toContainText('+138% damage');
-  await expect(page.locator('.slots')).toContainText('+275% crit chance');
+  await expect(page.locator('.slots')).toContainText('+138% base damage');
+  await expect(page.locator('.slots')).toContainText('+275% critical chance');
   await expect(page.locator('.slots')).toContainText('×1.41 damage to Sentient');
   await expect(page.locator('section.panel').filter({ hasText: 'Sacrificial set' })).toContainText('2 of 2 pieces on this weapon');
   await expect(page.locator('section.panel').filter({ hasText: 'Sacrificial set' })).toContainText('This bonus is included in the calculation');
@@ -796,8 +799,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Precision-first Monte Carlo final ranking with adaptive re-sampling');
-  await expect(page.locator('.changelog-list')).toContainText('2212262120');
+  await expect(page.locator('.changelog-list')).toContainText('Clear mod descriptions: every conditional mod shows its activation condition');
+  await expect(page.locator('.changelog-list')).toContainText('2312261453');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

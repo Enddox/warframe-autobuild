@@ -137,7 +137,8 @@
           "element": "Electricity",
           "note": "+180% Weak Point Damage and +60% Electricity at rank 5. Weak Point Damage raises the weak point multiplier only when Weak point hits is above 0%.",
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Focus_Fire"
+          "wiki": "https://wiki.warframe.com/w/Focus_Fire",
+          "condition": "Only matters when Weak point hits is above 0%."
         },
         {
           "name": "Exploitation",
@@ -146,7 +147,8 @@
           "modeled": false,
           "note": "+300% Weak Point Damage against enemies open to Mercy Kills at rank 3. Not modeled: requires a Mercy-open enemy state.",
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Exploitation"
+          "wiki": "https://wiki.warframe.com/w/Exploitation",
+          "condition": "Only against enemies open to Mercy Kills and with Weak point hits above 0%."
         },
         {
           "name": "Caustic Induction",
@@ -204,7 +206,8 @@
           ],
           "note": "+66% magazine capacity and −33% reload speed at rank 10 (reloads take longer). Fits assault rifles, launchers and semi-auto rifles, not Bows, Crossbows or Sniper Rifles.",
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Tainted_Mag"
+          "wiki": "https://wiki.warframe.com/w/Tainted_Mag",
+          "condition": "Cannot be equipped on Bows, Crossbows or Sniper Rifles."
         },
         {
           "name": "Magnetic Capacity",
@@ -336,7 +339,8 @@
           "excludes": [
             "Galvanized Scope"
           ],
-          "note": "Condition counted as active while aiming after a weak point hit: +135% critical chance for 9 s at rank 5. Additive with critical chance mods; the trigger and timer are not simulated."
+          "note": "Condition counted as active while aiming after a weak point hit: +135% critical chance for 9 s at rank 5. Additive with critical chance mods; the trigger and timer are not simulated.",
+          "condition": "While aiming after a Weak Point Hit: +135% critical chance for 9 s (counted as active)."
         },
         {
           "name": "Bane of Corpus",
@@ -465,7 +469,8 @@
           "category": "Critical · Multiplier",
           "cd": 1.2,
           "conditional": true,
-          "note": "Condition counted as active while aiming after a kill: +120% critical damage for 9 s at rank 5. Additive with critical damage mods; the trigger and timer are not simulated."
+          "note": "Condition counted as active while aiming after a kill: +120% critical damage for 9 s at rank 5. Additive with critical damage mods; the trigger and timer are not simulated.",
+          "condition": "While aiming after a kill: +120% critical damage for 9 s (counted as active)."
         },
         {
           "name": "Catalyzer Link",
@@ -474,7 +479,8 @@
           "category": "Status · Chance",
           "sc": 0.6,
           "conditional": true,
-          "note": "Condition counted as active while aiming after casting an ability: +60% status chance for 9 s at rank 5. Additive with status mods; ability casts and timer are not simulated."
+          "note": "Condition counted as active while aiming after casting an ability: +60% status chance for 9 s at rank 5. Additive with status mods; ability casts and timer are not simulated.",
+          "condition": "While aiming after casting an ability: +60% status chance for 9 s (counted as active)."
         },
         {
           "name": "Cautious Shot",
@@ -565,7 +571,8 @@
           "excludes": [
             "Rifle Aptitude"
           ],
-          "note": "Counted at full stacks: +80% status chance, plus 2 kill stacks of +40% direct damage per unique status type on the target (+80% per unique status type). Applies to hits after a status is applied. Cannot be equipped with Rifle Aptitude."
+          "note": "Counted at full stacks: +80% status chance, plus 2 kill stacks of +40% direct damage per unique status type on the target (+80% per unique status type). Applies to hits after a status is applied. Cannot be equipped with Rifle Aptitude.",
+          "condition": "On Kill: +40% direct damage per unique status type for 20 s, stacks up to 2x (counted at full stacks); +80% status chance is always active."
         },
         {
           "name": "Galvanized Chamber",
@@ -578,7 +585,8 @@
             "Split Chamber",
             "Split Flights"
           ],
-          "note": "Counted at full stacks: +80% multishot, plus 5 kill stacks of +30% (+230% total). Cannot be equipped with Split Chamber or Split Flights."
+          "note": "Counted at full stacks: +80% multishot, plus 5 kill stacks of +30% (+230% total). Cannot be equipped with Split Chamber or Split Flights.",
+          "condition": "On Kill: +30% multishot for 20 s, stacks up to 5x (counted at full stacks); +80% multishot is always active."
         },
         {
           "name": "Galvanized Scope",
@@ -590,7 +598,8 @@
           "excludes": [
             "Argon Scope"
           ],
-          "note": "Counted at full stacks while aiming: +120% critical chance after a weak point hit, plus 5 kill stacks of +40% (+320% total). Additive with crit mods. Cannot be equipped with Argon Scope."
+          "note": "Counted at full stacks while aiming: +120% critical chance after a weak point hit, plus 5 kill stacks of +40% (+320% total). Additive with crit mods. Cannot be equipped with Argon Scope.",
+          "condition": "While aiming after a Weak Point Hit: +120% critical chance for 12 s; Weak Point Kills add +40% for 12 s, stacks up to 5x (counted at full stacks)."
         },
         {
           "name": "Hammer Shot",
@@ -689,7 +698,8 @@
           "locks": [
             "ms"
           ],
-          "note": "+350% weak point damage and +350% weak point critical chance at rank 10. Multishot cannot be modified: every multishot bonus and penalty is ignored. Only matters when the Weak point hits setting is above 0%."
+          "note": "+350% weak point damage and +350% weak point critical chance at rank 10. Multishot cannot be modified: every multishot bonus and penalty is ignored. Only matters when the Weak point hits setting is above 0%.",
+          "condition": "Only matters when Weak point hits is above 0%; multishot cannot be modified."
         },
         {
           "name": "Primed Cryo Rounds",
@@ -758,7 +768,8 @@
           "cc": 1.2,
           "sc": 1.2,
           "conditional": true,
-          "note": "Set mod (Proton). Condition counted as active while wall latched: +120% critical chance and +120% status chance at rank 3. Both bonuses are additive with mods; wall latch and timer are not simulated."
+          "note": "Set mod (Proton). Condition counted as active while wall latched: +120% critical chance and +120% status chance at rank 3. Both bonuses are additive with mods; wall latch and timer are not simulated.",
+          "condition": "While Wall Latching: +120% critical chance and +120% status chance (counted as active; Wall Latch is not simulated)."
         },
         {
           "name": "Radiated Reload",
@@ -816,7 +827,8 @@
           "locks": [
             "fr"
           ],
-          "note": "+240% base damage at rank 5. Semi-auto trigger only; fire rate cannot be modified (every fire rate bonus and penalty is ignored). The +1.5 m punch through is not modeled."
+          "note": "+240% base damage at rank 5. Semi-auto trigger only; fire rate cannot be modified (every fire rate bonus and penalty is ignored). The +1.5 m punch through is not modeled.",
+          "condition": "Semi-Auto trigger only; fire rate cannot be modified."
         },
         {
           "name": "Shred",
@@ -837,7 +849,8 @@
           "category": "Damage · Base",
           "dmg": 3.3,
           "conditional": true,
-          "note": "Condition counted as active while invisible: +330% base damage at rank 10. The simulator does not track player invisibility; turn off Count conditional mods to leave it out."
+          "note": "Condition counted as active while invisible: +330% base damage at rank 10. The simulator does not track player invisibility; turn off Count conditional mods to leave it out.",
+          "condition": "While Invisible: +330% base damage (counted as active; invisibility is not simulated)."
         },
         {
           "name": "Stabilizer",
@@ -909,7 +922,8 @@
           "onlyClasses": [
             "Sniper Rifle"
           ],
-          "note": "Set mod (Aero). Condition counted as active during Aim Glide: +100% reload speed at rank 3, additive with reload mods. Aim Glide and timer are not simulated."
+          "note": "Set mod (Aero). Condition counted as active during Aim Glide: +100% reload speed at rank 3, additive with reload mods. Aim Glide and timer are not simulated.",
+          "condition": "While Aim Gliding: +100% reload speed (counted as active; Aim Glide is not simulated). Sniper Rifle only."
         },
         {
           "name": "Charged Chamber",
@@ -920,7 +934,8 @@
           "onlyClasses": [
             "Sniper Rifle"
           ],
-          "note": "Only applies to the first shot from a full magazine: +40% damage at rank 3. The simulator does not track shot position inside the magazine."
+          "note": "Only applies to the first shot from a full magazine: +40% damage at rank 3. The simulator does not track shot position inside the magazine.",
+          "condition": "Sniper Rifles only; only applies to the first shot from a full magazine."
         },
         {
           "name": "Depleted Reload",
@@ -932,7 +947,8 @@
           "onlyClasses": [
             "Sniper Rifle"
           ],
-          "note": "−60% magazine capacity and +48% reload speed at rank 5. Magazine size is rounded to the nearest whole round and never drops below 1."
+          "note": "−60% magazine capacity and +48% reload speed at rank 5. Magazine size is rounded to the nearest whole round and never drops below 1.",
+          "condition": "Sniper Rifle only."
         },
         {
           "name": "Harkonar Scope",
@@ -943,7 +959,8 @@
           "onlyClasses": [
             "Sniper Rifle"
           ],
-          "note": "Adds +12 s to sniper rifle combo duration while aiming at rank 5. Sniper combo is not modeled."
+          "note": "Adds +12 s to sniper rifle combo duration while aiming at rank 5. Sniper combo is not modeled.",
+          "condition": "Sniper Rifle only."
         },
         {
           "name": "Primed Chamber",
@@ -954,7 +971,8 @@
           "onlyClasses": [
             "Sniper Rifle"
           ],
-          "note": "Only applies to the first shot from a full magazine: +100% damage at rank 3. The simulator does not track shot position inside the magazine."
+          "note": "Only applies to the first shot from a full magazine: +100% damage at rank 3. The simulator does not track shot position inside the magazine.",
+          "condition": "Sniper Rifles only; only applies to the first shot from a full magazine."
         },
         {
           "name": "Primed Sniper Ammo Mutation",
@@ -969,7 +987,8 @@
           "excludes": [
             "Sniper Ammo Mutation"
           ],
-          "note": "Exilus. Converts unused ammo into sniper ammo; ammo conversion does not change single-target damage. Cannot be equipped with Sniper Ammo Mutation."
+          "note": "Exilus. Converts unused ammo into sniper ammo; ammo conversion does not change single-target damage. Cannot be equipped with Sniper Ammo Mutation.",
+          "condition": "Sniper Rifle only."
         },
         {
           "name": "Sharpshooter",
@@ -980,7 +999,8 @@
           "onlyClasses": [
             "Sniper Rifle"
           ],
-          "note": "Restores +15 energy on a weak point kill at rank 10. Energy economy does not change single-target damage or time to kill."
+          "note": "Restores +15 energy on a weak point kill at rank 10. Energy economy does not change single-target damage or time to kill.",
+          "condition": "Sniper Rifle only."
         },
         {
           "name": "Sniper Ammo Mutation",
@@ -995,7 +1015,8 @@
           "excludes": [
             "Primed Sniper Ammo Mutation"
           ],
-          "note": "Exilus. Converts unused ammo into sniper ammo; ammo conversion does not change single-target damage. Cannot be equipped with Primed Sniper Ammo Mutation."
+          "note": "Exilus. Converts unused ammo into sniper ammo; ammo conversion does not change single-target damage. Cannot be equipped with Primed Sniper Ammo Mutation.",
+          "condition": "Sniper Rifle only."
         },
         {
           "name": "Target Acquired",
@@ -1006,7 +1027,8 @@
           "onlyClasses": [
             "Sniper Rifle"
           ],
-          "note": "+60% headshot multiplier at rank 5, additive with other headshot and weak point bonuses. Only matters when Weak point hits is above 0%; scope-specific bonuses are not modeled."
+          "note": "+60% headshot multiplier at rank 5, additive with other headshot and weak point bonuses. Only matters when Weak point hits is above 0%; scope-specific bonuses are not modeled.",
+          "condition": "Sniper Rifles only; only matters when Weak point hits is above 0%."
         },
         {
           "name": "Amalgam Daikyu Target Acquired",
@@ -1021,7 +1043,8 @@
             "Daikyu",
             "Daikyu Prime"
           ],
-          "note": "Daikyu and Daikyu Prime only. +75% headshot multiplier at rank 5, additive with other headshot and weak point bonuses. The Nikana lifesteal and arrow recovery are not modeled."
+          "note": "Daikyu and Daikyu Prime only. +75% headshot multiplier at rank 5, additive with other headshot and weak point bonuses. The Nikana lifesteal and arrow recovery are not modeled.",
+          "condition": "Daikyu and Daikyu Prime only; only matters when Weak point hits is above 0%."
         },
         {
           "name": "Arrow Mutation",
@@ -1033,7 +1056,8 @@
           "onlyClasses": [
             "Bow"
           ],
-          "note": "Exilus. Converts unused ammo into arrows; ammo conversion does not change single-target damage."
+          "note": "Exilus. Converts unused ammo into arrows; ammo conversion does not change single-target damage.",
+          "condition": "Bow only."
         },
         {
           "name": "Split Flights",
@@ -1063,7 +1087,8 @@
             "Zhuge",
             "Zhuge Prime"
           ],
-          "note": "Counted at full 4 stacks: +100% multishot at rank 5. Each hit adds a stack for 2 s; all stacks expire together. Added spread is not modeled. Cannot be equipped with Split Chamber or Galvanized Chamber, or on the wiki-listed incompatible bows."
+          "note": "Counted at full 4 stacks: +100% multishot at rank 5. Each hit adds a stack for 2 s; all stacks expire together. Added spread is not modeled. Cannot be equipped with Split Chamber or Galvanized Chamber, or on the wiki-listed incompatible bows.",
+          "condition": "On Hit: +25% multishot per stack for 2 s, up to 4 stacks (counted at full stacks); all stacks expire together. Bow only, not for the incompatible bows listed in the note."
         },
         {
           "name": "Spring-Loaded Broadhead",
@@ -1078,7 +1103,8 @@
             "Daikyu",
             "Daikyu Prime"
           ],
-          "note": "Daikyu and Daikyu Prime only. Deals +40% damage to targets 15 m or farther at rank 5. Distance-dependent damage is not modeled."
+          "note": "Daikyu and Daikyu Prime only. Deals +40% damage to targets 15 m or farther at rank 5. Distance-dependent damage is not modeled.",
+          "condition": "Daikyu and Daikyu Prime only; applies only to targets 15 m or farther."
         },
         {
           "name": "Thunderbolt",
@@ -1089,7 +1115,8 @@
           "onlyClasses": [
             "Bow"
           ],
-          "note": "Arrows have a 30% chance at rank 3 to explode for 250 Blast damage in 10 m. The area explosion is not modeled."
+          "note": "Arrows have a 30% chance at rank 3 to explode for 250 Blast damage in 10 m. The area explosion is not modeled.",
+          "condition": "Bow only."
         },
         {
           "name": "Guided Ordnance",
@@ -1101,7 +1128,8 @@
           "onlyClasses": [
             "Rifle"
           ],
-          "note": "Exilus. Temporarily increases accuracy while aiming after hitting an enemy (+30% for 9 s at rank 5). Accuracy does not change damage or time to kill."
+          "note": "Exilus. Temporarily increases accuracy while aiming after hitting an enemy (+30% for 9 s at rank 5). Accuracy does not change damage or time to kill.",
+          "condition": "Rifle only."
         },
         {
           "name": "Gun Glide",
@@ -1113,7 +1141,8 @@
           "onlyClasses": [
             "Rifle"
           ],
-          "note": "Exilus. Reduces recoil and increases accuracy while sliding (rank 3). Recoil and accuracy do not change damage or time to kill."
+          "note": "Exilus. Reduces recoil and increases accuracy while sliding (rank 3). Recoil and accuracy do not change damage or time to kill.",
+          "condition": "Rifle only."
         },
         {
           "name": "Overview",
@@ -1125,7 +1154,8 @@
           "onlyClasses": [
             "Rifle"
           ],
-          "note": "Exilus. Reduces zoom by 60% while Aim Gliding at rank 5; zoom does not change damage or time to kill."
+          "note": "Exilus. Reduces zoom by 60% while Aim Gliding at rank 5; zoom does not change damage or time to kill.",
+          "condition": "Rifle only."
         },
         {
           "name": "Primed Rifle Ammo Mutation",
@@ -1140,7 +1170,8 @@
           "excludes": [
             "Rifle Ammo Mutation"
           ],
-          "note": "Exilus. Converts unused ammo into rifle ammo; ammo conversion does not change single-target damage. Cannot be equipped with Rifle Ammo Mutation."
+          "note": "Exilus. Converts unused ammo into rifle ammo; ammo conversion does not change single-target damage. Cannot be equipped with Rifle Ammo Mutation.",
+          "condition": "Rifle only."
         },
         {
           "name": "Rifle Ammo Mutation",
@@ -1155,7 +1186,8 @@
           "excludes": [
             "Primed Rifle Ammo Mutation"
           ],
-          "note": "Exilus. Converts unused ammo into rifle ammo; ammo conversion does not change single-target damage. Cannot be equipped with Primed Rifle Ammo Mutation."
+          "note": "Exilus. Converts unused ammo into rifle ammo; ammo conversion does not change single-target damage. Cannot be equipped with Primed Rifle Ammo Mutation.",
+          "condition": "Rifle only."
         },
         {
           "name": "Spring-Loaded Chamber",
@@ -1167,7 +1199,8 @@
           "onlyClasses": [
             "Rifle"
           ],
-          "note": "Condition counted as active while aiming after reloading: +75% fire rate for 9 s at rank 5. Additive with fire rate mods; the trigger and timer are not simulated."
+          "note": "Condition counted as active while aiming after reloading: +75% fire rate for 9 s at rank 5. Additive with fire rate mods; the trigger and timer are not simulated.",
+          "condition": "While aiming after reloading: +75% fire rate for 9 s (counted as active)."
         },
         {
           "name": "Tactical Reload",
@@ -1179,7 +1212,8 @@
           "onlyClasses": [
             "Rifle"
           ],
-          "note": "Exilus. Passively reloads 20% of the magazine per second while holstered at rank 3. Passive reload is not modeled; the game also rejects this mod on some area-of-effect rifles."
+          "note": "Exilus. Passively reloads 20% of the magazine per second while holstered at rank 3. Passive reload is not modeled; the game also rejects this mod on some area-of-effect rifles.",
+          "condition": "Rifle only."
         }
       ]
     },
@@ -1335,7 +1369,8 @@
           "element": "Toxin",
           "note": "+180% Weak Point Damage and +60% Toxin at rank 5. Weak Point Damage raises the weak point multiplier only when Weak point hits is above 0%.",
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Overkill"
+          "wiki": "https://wiki.warframe.com/w/Overkill",
+          "condition": "Only matters when Weak point hits is above 0%."
         },
         {
           "name": "Death Sender",
@@ -1344,7 +1379,8 @@
           "modeled": false,
           "note": "+300% Weak Point Damage against enemies open to Mercy Kills at rank 3. Not modeled: requires a Mercy-open enemy state.",
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Death_Sender"
+          "wiki": "https://wiki.warframe.com/w/Death_Sender",
+          "condition": "Only against enemies open to Mercy Kills and with Weak point hits above 0%."
         },
         {
           "name": "Point Attraction",
@@ -1779,7 +1815,8 @@
           "excludes": [
             "Hell’s Chamber"
           ],
-          "note": "Counted at full stacks: +110% multishot, plus 4 kill stacks of +30% (+230% total). Cannot be equipped with Hell’s Chamber."
+          "note": "Counted at full stacks: +110% multishot, plus 4 kill stacks of +30% (+230% total). Cannot be equipped with Hell’s Chamber.",
+          "condition": "On Kill: +30% multishot for 20 s, stacks up to 4x (counted at full stacks); +110% multishot is always active."
         },
         {
           "name": "Galvanized Savvy",
@@ -1792,7 +1829,8 @@
           "excludes": [
             "Shotgun Savvy"
           ],
-          "note": "Counted at full stacks: +80% status chance, plus 2 kill stacks of +40% direct damage per unique status type on the target (+80% per unique status type). Applies to hits after a status is applied. Cannot be equipped with Shotgun Savvy."
+          "note": "Counted at full stacks: +80% status chance, plus 2 kill stacks of +40% direct damage per unique status type on the target (+80% per unique status type). Applies to hits after a status is applied. Cannot be equipped with Shotgun Savvy.",
+          "condition": "On Kill: +40% direct damage per unique status type for 20 s, stacks up to 2x (counted at full stacks); +80% status chance is always active."
         },
         {
           "name": "Full Contact",
@@ -1820,7 +1858,8 @@
           "category": "Critical · Chance",
           "cc": 1.2,
           "conditional": true,
-          "note": "Condition counted as active while aiming after a weak point hit: +120% critical chance for 9 s at rank 5. Additive with critical chance mods; the trigger and timer are not simulated."
+          "note": "Condition counted as active while aiming after a weak point hit: +120% critical chance for 9 s at rank 5. Additive with critical chance mods; the trigger and timer are not simulated.",
+          "condition": "While aiming after a Weak Point Hit: +120% critical chance for 9 s (counted as active)."
         },
         {
           "name": "Lingering Torment",
@@ -1872,7 +1911,8 @@
           "cc": 1,
           "sc": 1,
           "conditional": true,
-          "note": "Set mod (Motus). Condition counted as active after landing from a Double Jump or Bullet Jump: +100% critical chance and +100% status chance for 4 s at rank 3. Both bonuses are additive with mods; the jump trigger and timer are not simulated."
+          "note": "Set mod (Motus). Condition counted as active after landing from a Double Jump or Bullet Jump: +100% critical chance and +100% status chance for 4 s at rank 3. Both bonuses are additive with mods; the jump trigger and timer are not simulated.",
+          "condition": "After landing from a Double Jump or Bullet Jump: +100% critical chance and +100% status chance for 4 s (counted as active)."
         },
         {
           "name": "Nano-Applicator",
@@ -1881,7 +1921,8 @@
           "category": "Status · Chance",
           "sc": 0.9,
           "conditional": true,
-          "note": "Condition counted as active while aiming after casting an ability: +90% status chance for 9 s at rank 5. Additive with status mods; ability casts and timer are not simulated."
+          "note": "Condition counted as active while aiming after casting an ability: +90% status chance for 9 s at rank 5. Additive with status mods; ability casts and timer are not simulated.",
+          "condition": "While aiming after casting an ability: +90% status chance for 9 s (counted as active)."
         },
         {
           "name": "Narrow Barrel",
@@ -1971,7 +2012,8 @@
           "category": "Fire Rate",
           "fr": 1.05,
           "conditional": true,
-          "note": "Condition counted as active while aiming after reloading: +105% fire rate for 9 s at rank 5. Additive with fire rate mods; the trigger and timer are not simulated."
+          "note": "Condition counted as active while aiming after reloading: +105% fire rate for 9 s at rank 5. Additive with fire rate mods; the trigger and timer are not simulated.",
+          "condition": "While aiming after reloading: +105% fire rate for 9 s (counted as active)."
         },
         {
           "name": "Seeking Force",
@@ -1999,7 +2041,8 @@
           "locks": [
             "fr"
           ],
-          "note": "+240% base damage at rank 5. Semi-auto trigger only; fire rate cannot be modified (every fire rate bonus and penalty is ignored). The +1.5 m punch through is not modeled."
+          "note": "+240% base damage at rank 5. Semi-auto trigger only; fire rate cannot be modified (every fire rate bonus and penalty is ignored). The +1.5 m punch through is not modeled.",
+          "condition": "Semi-Auto trigger only; fire rate cannot be modified."
         },
         {
           "name": "Shell Compression",
@@ -2029,7 +2072,8 @@
           "category": "Critical · Multiplier",
           "cd": 0.99,
           "conditional": true,
-          "note": "Condition counted as active while aiming after a kill: +99% critical damage for 9 s at rank 5. Additive with critical damage mods; the trigger and timer are not simulated."
+          "note": "Condition counted as active while aiming after a kill: +99% critical damage for 9 s at rank 5. Additive with critical damage mods; the trigger and timer are not simulated.",
+          "condition": "While aiming after a kill: +99% critical damage for 9 s (counted as active)."
         },
         {
           "name": "Shredder",
@@ -2141,7 +2185,8 @@
           "locks": [
             "fr"
           ],
-          "wiki": "https://wiki.warframe.com/w/Semi-Pistol_Cannonade"
+          "wiki": "https://wiki.warframe.com/w/Semi-Pistol_Cannonade",
+          "condition": "Semi-Auto triggers only (no charge or burst modes); fire rate cannot be modified."
         },
         {
           "name": "Bore",
@@ -2479,7 +2524,8 @@
             "Galvanized Crosshairs"
           ],
           "conditional": true,
-          "wiki": "https://wiki.warframe.com/w/Hydraulic_Crosshairs"
+          "wiki": "https://wiki.warframe.com/w/Hydraulic_Crosshairs",
+          "condition": "While aiming after a Weak Point Hit: +135% critical chance for 9 s (counted as active)."
         },
         {
           "name": "Galvanized Crosshairs",
@@ -2491,7 +2537,8 @@
           "note": "Condition counted as always active at full stacks: +120% crit chance (headshot, aiming) plus 5 headshot-kill stacks of +40% (+320% total).",
           "verified": true,
           "conditional": true,
-          "wiki": "https://wiki.warframe.com/w/Galvanized_Crosshairs"
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Crosshairs",
+          "condition": "While aiming after a Weak Point Hit: +120% critical chance for 12 s; Weak Point Kills add +40% for 12 s, stacks up to 5x (counted at full stacks)."
         },
         {
           "name": "Pistol Acuity",
@@ -2503,7 +2550,8 @@
           "locks": [
             "ms"
           ],
-          "wiki": "https://wiki.warframe.com/w/Pistol_Acuity"
+          "wiki": "https://wiki.warframe.com/w/Pistol_Acuity",
+          "condition": "Only matters when Weak point hits is above 0%; multishot cannot be modified."
         },
         {
           "name": "Pistol Gambit",
@@ -2550,7 +2598,8 @@
           "note": "Condition counted as always active: +75% crit damage after a kill while aiming.",
           "verified": true,
           "conditional": true,
-          "wiki": "https://wiki.warframe.com/w/Sharpened_Bullets"
+          "wiki": "https://wiki.warframe.com/w/Sharpened_Bullets",
+          "condition": "While aiming after a kill: +75% critical damage for 9 s (counted as active)."
         },
         {
           "name": "Target Cracker",
@@ -2579,7 +2628,8 @@
           "verified": true,
           "wiki": "https://wiki.warframe.com/w/Embedded_Catalyzer",
           "sc": 0.9,
-          "conditional": true
+          "conditional": true,
+          "condition": "While aiming after casting an ability: +90% status chance for 9 s (counted as active)."
         },
         {
           "name": "Stunning Speed",
@@ -2611,7 +2661,8 @@
           "note": "Counted as always active at full stacks: +80% status chance, plus +40% direct damage per unique status type per stack × 3 stacks = +120% per unique status type. The 3 is the number of on-kill stacks, not a cap on status types (the wiki table goes up to 16). The bonus applies to the hits after a status is applied.",
           "verified": true,
           "conditional": true,
-          "wiki": "https://wiki.warframe.com/w/Galvanized_Shot"
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Shot",
+          "condition": "On Kill: +40% direct damage per unique status type for 14 s, stacks up to 3x (counted at full stacks); +80% status chance is always active."
         },
         {
           "name": "Augur Seeker",
@@ -2687,7 +2738,8 @@
           "note": "Condition counted as always active at full stacks: +110% multishot, plus 4 kill stacks of +30% (+230% total).",
           "verified": true,
           "conditional": true,
-          "wiki": "https://wiki.warframe.com/w/Galvanized_Diffusion"
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Diffusion",
+          "condition": "On Kill: +30% multishot for 20 s, stacks up to 4x (counted at full stacks); +110% multishot is always active."
         },
         {
           "name": "Lethal Torrent",
@@ -2719,7 +2771,8 @@
           "note": "Condition counted as always active: +90% fire rate after reloading while aiming.",
           "verified": true,
           "conditional": true,
-          "wiki": "https://wiki.warframe.com/w/Pressurized_Magazine"
+          "wiki": "https://wiki.warframe.com/w/Pressurized_Magazine",
+          "condition": "While aiming after reloading: +90% fire rate for 9 s (counted as active)."
         },
         {
           "name": "Ice Storm",
@@ -2934,7 +2987,8 @@
           "verified": true,
           "exilus": true,
           "requiresTrigger": "Held",
-          "wiki": "https://wiki.warframe.com/w/Ruinous_Extension"
+          "wiki": "https://wiki.warframe.com/w/Ruinous_Extension",
+          "condition": "Held trigger (beam weapons) only."
         },
         {
           "name": "Concealed Explosives",
@@ -2952,7 +3006,8 @@
             "Pox",
             "Staticor",
             "Talons"
-          ]
+          ],
+          "condition": "Thrown secondaries only; not for Castanas, Sancti Castanas, Pox, Staticor or Talons."
         },
         {
           "name": "Fass Canticle",
@@ -2963,7 +3018,8 @@
           "wiki": "https://wiki.warframe.com/w/Fass_Canticle",
           "onlyClasses": [
             "Tome"
-          ]
+          ],
+          "condition": "Tome only."
         },
         {
           "name": "Jahu Canticle",
@@ -2974,7 +3030,8 @@
           "wiki": "https://wiki.warframe.com/w/Jahu_Canticle",
           "onlyClasses": [
             "Tome"
-          ]
+          ],
+          "condition": "Tome only."
         },
         {
           "name": "Khra Canticle",
@@ -2985,7 +3042,8 @@
           "wiki": "https://wiki.warframe.com/w/Khra_Canticle",
           "onlyClasses": [
             "Tome"
-          ]
+          ],
+          "condition": "Tome only."
         },
         {
           "name": "Lohk Canticle",
@@ -2996,7 +3054,8 @@
           "wiki": "https://wiki.warframe.com/w/Lohk_Canticle",
           "onlyClasses": [
             "Tome"
-          ]
+          ],
+          "condition": "Tome only."
         },
         {
           "name": "Netra Invocation",
@@ -3007,7 +3066,8 @@
           "wiki": "https://wiki.warframe.com/w/Netra_Invocation",
           "onlyClasses": [
             "Tome"
-          ]
+          ],
+          "condition": "Tome only."
         },
         {
           "name": "Ris Invocation",
@@ -3018,7 +3078,8 @@
           "wiki": "https://wiki.warframe.com/w/Ris_Invocation",
           "onlyClasses": [
             "Tome"
-          ]
+          ],
+          "condition": "Tome only."
         },
         {
           "name": "Vome Invocation",
@@ -3029,7 +3090,8 @@
           "wiki": "https://wiki.warframe.com/w/Vome_Invocation",
           "onlyClasses": [
             "Tome"
-          ]
+          ],
+          "condition": "Tome only."
         },
         {
           "name": "Xata Invocation",
@@ -3040,7 +3102,8 @@
           "wiki": "https://wiki.warframe.com/w/Xata_Invocation",
           "onlyClasses": [
             "Tome"
-          ]
+          ],
+          "condition": "Tome only."
         },
         {
           "name": "Fulmination",
@@ -3093,7 +3156,8 @@
           "element": "Cold",
           "note": "+180% Weak Point Damage and +60% Cold at rank 5. Weak Point Damage raises the weak point multiplier only when Weak point hits is above 0%.",
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Crack_Shot"
+          "wiki": "https://wiki.warframe.com/w/Crack_Shot",
+          "condition": "Only matters when Weak point hits is above 0%."
         },
         {
           "name": "Final Mercy",
@@ -3102,7 +3166,8 @@
           "modeled": false,
           "note": "+300% Weak Point Damage against enemies open to Mercy Kills at rank 3. Not modeled: requires a Mercy-open enemy state.",
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Final_Mercy"
+          "wiki": "https://wiki.warframe.com/w/Final_Mercy",
+          "condition": "Only matters when Weak point hits is above 0%."
         },
         {
           "name": "Caustic Fortuity",
@@ -3156,7 +3221,8 @@
           "sc": 3,
           "note": "Vesper 77 augment. On Weak Point Hit: +300% Gas Damage and +300% Status Chance for 6 s at rank 5. Modeled as active while Weak point hits is above 0% and conditional mods are on; the 6 s refresh timer is approximated as full uptime.",
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Leaded_Gas"
+          "wiki": "https://wiki.warframe.com/w/Leaded_Gas",
+          "condition": "Vesper 77 only; on a Weak Point Hit: +300% Gas damage and +300% status chance for 6 s (counted active while Weak point hits is above 0%)."
         },
         {
           "name": "Stockpiled Blight",
@@ -3168,7 +3234,8 @@
           ],
           "note": "Kunai augment. +200% magazine capacity at rank 3. The Blight radial effect (Viral damage in 25 m plus energy and movement speed on affinity gain) is not modeled.",
           "verified": true,
-          "wiki": "https://wiki.warframe.com/w/Stockpiled_Blight"
+          "wiki": "https://wiki.warframe.com/w/Stockpiled_Blight",
+          "condition": "Kunai and Mk1-Kunai only; the radial Blight effect is not modeled."
         }
       ]
     },
@@ -3305,7 +3372,8 @@
           ],
           "verified": true,
           "note": "Glaive mod. On Melee Kill: +100% reload speed and +100% magazine capacity for your secondary weapon for 12 s at rank 5; the magazine bonus applies when the secondary is reloaded. It does not change the melee weapon’s own damage, and the simulator fights with one weapon at a time, so it stays disabled.",
-          "wiki": "https://wiki.warframe.com/w/Combo_Fury"
+          "wiki": "https://wiki.warframe.com/w/Combo_Fury",
+          "condition": "Glaive only; triggers on Melee Kill and buffs your secondary weapon for 12 s."
         },
         {
           "name": "Amalgam Organ Shatter",
@@ -3329,7 +3397,8 @@
           "set": "Amar",
           "verified": true,
           "note": "+90% melee damage and +60% Slash damage at rank 5. Dual Daggers only. Slash bonus does not raise Slash bleed damage. Set bonus (heavy attack teleport) is not modeled.",
-          "wiki": "https://wiki.warframe.com/w/Amar's_Contempt"
+          "wiki": "https://wiki.warframe.com/w/Amar's_Contempt",
+          "condition": "Dual Daggers only."
         },
         {
           "name": "Auger Strike",
@@ -3351,7 +3420,8 @@
           ],
           "verified": true,
           "note": "Counted at full 2 kill stacks: +35% attack speed per stack (+70% total) at rank 5, additive with attack speed mods. Stacks last 10 s and refresh on kill. Cannot be equipped with Fury or Primed Fury.",
-          "wiki": "https://wiki.warframe.com/w/Berserker_Fury"
+          "wiki": "https://wiki.warframe.com/w/Berserker_Fury",
+          "condition": "On Kill: +35% attack speed for 10 s, stacks up to 2x (counted at full stacks)."
         },
         {
           "name": "Blood Rush",
@@ -3360,7 +3430,8 @@
           "conditional": true,
           "verified": true,
           "note": "Counted at 12x melee combo: +40% critical chance per combo tier above 1x (+440% at 12x), additive with critical chance mods; gives no bonus without a combo counter. Combo count is not tracked over time.",
-          "wiki": "https://wiki.warframe.com/w/Blood_Rush"
+          "wiki": "https://wiki.warframe.com/w/Blood_Rush",
+          "condition": "At 12x Melee Combo: +40% critical chance per combo tier above 1x (+440% at 12x); counted at 12x combo."
         },
         {
           "name": "Body Count",
@@ -3381,7 +3452,8 @@
           "set": "Boreal",
           "verified": true,
           "note": "+90% melee damage and +60% Status Damage at rank 5, additive with matching damage/status-damage mods. Polearms only. Set bonus (airborne damage reduction) is not modeled.",
-          "wiki": "https://wiki.warframe.com/w/Boreal's_Contempt"
+          "wiki": "https://wiki.warframe.com/w/Boreal's_Contempt",
+          "condition": "Polearm only."
         },
         {
           "name": "Buzz Kill",
@@ -3420,7 +3492,8 @@
           ],
           "verified": true,
           "note": "Glaives only: +5 s combo duration at rank 5 and resets the melee combo timer on kills with a secondary weapon. Combo duration and timer are not modeled.",
-          "wiki": "https://wiki.warframe.com/w/Combo_Killer"
+          "wiki": "https://wiki.warframe.com/w/Combo_Killer",
+          "condition": "Glaive only."
         },
         {
           "name": "Condition Overload",
@@ -3429,7 +3502,8 @@
           "conditional": true,
           "verified": true,
           "note": "Counted while Count conditional mods is on: +80% melee damage per unique status type affecting the target at rank 5, additive with base damage mods. The analytic model uses expected active status types and the simulation uses the target’s real status stacks; slams and radial attacks are not modeled.",
-          "wiki": "https://wiki.warframe.com/w/Condition_Overload"
+          "wiki": "https://wiki.warframe.com/w/Condition_Overload",
+          "condition": "For each unique status type affecting the target: +80% melee damage (counted while Count conditional mods is on)."
         },
         {
           "name": "Condition's Perfection",
@@ -3457,7 +3531,8 @@
           ],
           "verified": true,
           "note": "Single daggers only: +16 initial combo and +100% finisher damage at rank 3. Regular attacks get no bonus and finishers are not modeled.",
-          "wiki": "https://wiki.warframe.com/w/Covert_Lethality"
+          "wiki": "https://wiki.warframe.com/w/Covert_Lethality",
+          "condition": "Dagger only."
         },
         {
           "name": "Discipline's Merit",
@@ -3501,7 +3576,8 @@
           "conditional": true,
           "verified": true,
           "note": "Counted while Count conditional mods is on: +100% status chance on melee hits against Lifted enemies at rank 5, additive with status chance mods. Lifted is not simulated.",
-          "wiki": "https://wiki.warframe.com/w/Enduring_Affliction"
+          "wiki": "https://wiki.warframe.com/w/Enduring_Affliction",
+          "condition": "On melee hits against Lifted enemies: +100% status chance (counted as active; Lifted is not simulated)."
         },
         {
           "name": "Enduring Strike",
@@ -3567,7 +3643,8 @@
           ],
           "verified": true,
           "note": "Counted at full 4 kill stacks: +80% Status Damage, plus +30% status chance per kill stack (+120% total) at rank 10, additive with status chance mods. Stacks last 20 s and are lost one at a time. Cannot be equipped with Melee Elementalist.",
-          "wiki": "https://wiki.warframe.com/w/Galvanized_Elementalist"
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Elementalist",
+          "condition": "On Kill: +30% status chance for 20 s per stack, stacks up to 4x (counted at full stacks); +80% status damage is always active."
         },
         {
           "name": "Galvanized Reflex",
@@ -3592,7 +3669,8 @@
           ],
           "verified": true,
           "note": "Counted at full 4 kill stacks: +110% critical chance and +30% critical damage per kill stack (+120% total) at rank 10, additive with critical mods. Heavy Attacks double the critical chance bonus (not modeled). Cannot be equipped with True Steel or Sacrificial Steel.",
-          "wiki": "https://wiki.warframe.com/w/Galvanized_Steel"
+          "wiki": "https://wiki.warframe.com/w/Galvanized_Steel",
+          "condition": "On Kill: +30% critical damage for 20 s per stack, stacks up to 4x (counted at full stacks); +110% critical chance is always active. Heavy Attacks double the critical chance (not modeled)."
         },
         {
           "name": "Gladiator Might",
@@ -3775,7 +3853,8 @@
           "set": "Nira",
           "verified": true,
           "note": "+90% melee damage and +60% status chance at rank 5. Whips only. Set bonus (slam attack damage) is not modeled.",
-          "wiki": "https://wiki.warframe.com/w/Nira's_Contempt"
+          "wiki": "https://wiki.warframe.com/w/Nira's_Contempt",
+          "condition": "Whip only."
         },
         {
           "name": "Opportunity's Reach",
@@ -3804,7 +3883,8 @@
           ],
           "verified": true,
           "note": "Glaives only: +2 m punch through on thrown attacks and +100% throw damage at rank 5 with consecutive throws (up to 3 stacks). Throws, punch through and the consecutive-throw buff are not modeled.",
-          "wiki": "https://wiki.warframe.com/w/Power_Throw"
+          "wiki": "https://wiki.warframe.com/w/Power_Throw",
+          "condition": "Glaive only."
         },
         {
           "name": "Primed Fever Strike",
@@ -3936,7 +4016,8 @@
           "set": "Proton",
           "verified": true,
           "note": "Counted while Count conditional mods is on as if Wall Latch has been held for 2 s: +100% Toxin damage and +50% status chance at rank 3 for 20 s. Both are additive with matching mods; the status bonus applies after normal status mods. Wall Latch is not simulated. Set bonus (damage reduction while latched) is not modeled.",
-          "wiki": "https://wiki.warframe.com/w/Proton_Snap"
+          "wiki": "https://wiki.warframe.com/w/Proton_Snap",
+          "condition": "After Wall Latching for 2 s: +100% Toxin damage and +50% status chance for 20 s (counted as active; Wall Latch is not simulated)."
         },
         {
           "name": "Quick Return",
@@ -3952,7 +4033,8 @@
           ],
           "verified": true,
           "note": "Glaives only: -4 thrown bounces at rank 3. Bounce behavior is not modeled. Cannot be equipped with Rebound or the Volatile bounce mods.",
-          "wiki": "https://wiki.warframe.com/w/Quick_Return"
+          "wiki": "https://wiki.warframe.com/w/Quick_Return",
+          "condition": "Glaive only."
         },
         {
           "name": "Quickening",
@@ -3987,7 +4069,8 @@
           ],
           "verified": true,
           "note": "Glaives only: +4 thrown bounces at rank 3. Bounce behavior is not modeled. Cannot be equipped with Quick Return or the Volatile bounce mods.",
-          "wiki": "https://wiki.warframe.com/w/Rebound"
+          "wiki": "https://wiki.warframe.com/w/Rebound",
+          "condition": "Glaive only."
         },
         {
           "name": "Reflex Coil",
@@ -4158,7 +4241,8 @@
           "set": "Strain",
           "verified": true,
           "note": "Counted at the wiki’s full example while Count conditional mods is on: +20% critical damage per Cyst at rank 3, up to +160% critical damage with 8 Cysts and the full Strain set. Cysts and companion/Strain set equipment are not simulated; the bonus does not apply to Exalted weapons.",
-          "wiki": "https://wiki.warframe.com/w/Strain_Infection"
+          "wiki": "https://wiki.warframe.com/w/Strain_Infection",
+          "condition": "Per grown Cyst: +20% critical damage, up to +160% with 8 Cysts and the full Strain set (counted at the wiki full example)."
         },
         {
           "name": "Sundering Strike",
@@ -4241,7 +4325,8 @@
           ],
           "verified": true,
           "note": "Glaives only: -4 bounces, +3 m blast radius and 100% chance to explode on bounce while disabling punch through at rank 3. Throws and explosions are not modeled. Cannot be equipped with Quick Return, Rebound or Volatile Rebound.",
-          "wiki": "https://wiki.warframe.com/w/Volatile_Quick_Return"
+          "wiki": "https://wiki.warframe.com/w/Volatile_Quick_Return",
+          "condition": "Glaive only."
         },
         {
           "name": "Volatile Rebound",
@@ -4257,7 +4342,8 @@
           ],
           "verified": true,
           "note": "Glaives only: 100% chance to explode on bounce while disabling punch through at rank 3. Throws and explosions are not modeled. Cannot be equipped with Rebound, Quick Return or Volatile Quick Return.",
-          "wiki": "https://wiki.warframe.com/w/Volatile_Rebound"
+          "wiki": "https://wiki.warframe.com/w/Volatile_Rebound",
+          "condition": "Glaive only."
         },
         {
           "name": "Weeping Wounds",
@@ -4266,7 +4352,8 @@
           "conditional": true,
           "verified": true,
           "note": "Counted at 12x melee combo: +40% status chance per combo tier above 1x (+440% at 12x), additive with status chance mods; gives no bonus without a combo counter. Combo count is not tracked over time.",
-          "wiki": "https://wiki.warframe.com/w/Weeping_Wounds"
+          "wiki": "https://wiki.warframe.com/w/Weeping_Wounds",
+          "condition": "At 12x Melee Combo: +40% status chance per combo tier above 1x (+440% at 12x); counted at 12x combo."
         },
         {
           "name": "Whirlwind",
@@ -4278,7 +4365,8 @@
           ],
           "verified": true,
           "note": "Exilus utility for Glaives: +180% projectile speed on thrown attacks at rank 5. Projectile speed is not modeled.",
-          "wiki": "https://wiki.warframe.com/w/Whirlwind"
+          "wiki": "https://wiki.warframe.com/w/Whirlwind",
+          "condition": "Glaive only."
         }
       ]
     }

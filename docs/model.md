@@ -402,3 +402,8 @@ Inspirado en [warframe.com/en](https://www.warframe.com/en), con tema único osc
 - Todo el texto de la interfaz está en inglés.
 - Los nombres de arma se escapan con `WF.esc()` antes de insertarlos en HTML; mantenlo en cualquier código nuevo que use `innerHTML`.
 - No hay dependencias ni paso de compilación.
+
+
+### Textos de mods y condiciones (23-dic-2026)
+
+Cada mod tiene una descripción concreta: `fxText()` usa etiquetas claras (`base damage`, `critical chance`, `critical damage`, `magazine capacity`, `weak point critical chance`, `fire rate/multishot cannot be modified`) y añade `Condition: ...` desde el campo `condition` de `mods.json` (88 mods: los 35 condicionales y 53 restricciones de gatillo, arma, clase o weak point). Las ranuras muestran esa condición de forma visible y la nota completa queda en el `title`; la biblioteca muestra `fxText` y la nota. Ejemplo: Galvanized Diffusion = `+230% multishot · Condition: On Kill: +30% multishot for 20 s, stacks up to 4x (counted at full stacks); +110% multishot is always active.` Los mods sin estadísticas numéricas (utilidad, Exilus, desactivados) muestran su nota descriptiva. Tests `src/lib/build/modText.test.ts` (5).

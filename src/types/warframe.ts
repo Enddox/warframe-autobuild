@@ -93,6 +93,7 @@ export interface Mod {
   verified?: boolean;
   modeled?: boolean;
   conditional?: boolean;
+  condition?: string;
   wiki?: string;
   exilus?: boolean;
   isRiven?: boolean;

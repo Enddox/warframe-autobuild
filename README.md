@@ -129,6 +129,8 @@ El detalle de reglas, fórmulas, decisiones y limitaciones del modelo está en [
 - “Mods you don't own” persistido en `localStorage`.
 - El botón flotante **Simular** mantiene el flujo manual: los cambios (incluido cambiar el modo de ataque) marcan la build como pendiente y no calculan nada hasta que pulsas el botón. Mientras calcula muestra `Cargando...` (con un mínimo visible de 800 ms y 350 ms extra tras cálculos lentos) y al terminar vuelve a su color normal y a `Simular`.
 
+- **Textos de mods y condiciones**: cada mod condicional o restringido muestra su condición/activador en la ranura y en la biblioteca (campo `condition` en `mods.json`, 88 mods: los 35 condicionales y restricciones de gatillo/arma/clase/weak point). `fxText()` usa etiquetas claras (`base damage`, `critical chance`, `critical damage`, `magazine capacity`, `weak point critical chance`, `fire rate/multishot cannot be modified`) y añade `Condition: ...`; la ranura lleva la nota completa en `title`. Ejemplo: Galvanized Diffusion = `+230% multishot · Condition: On Kill: +30% multishot for 20 s, stacks up to 4x (counted at full stacks); +110% multishot is always active.` Tests `src/lib/build/modText.test.ts`.
+
 ## Enlaces a la WARFRAME Wiki
 
 - Cada arma (fila `Wiki`), mod (`wiki`), set (`wiki`), arcano (`wiki`) y facción (`wiki` y `wikiDamage`) guarda su URL de la wiki en `src/data/`.
