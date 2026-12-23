@@ -49,3 +49,8 @@ Revisión de las páginas individuales de la WARFRAME Wiki de los **28 arcanos d
 - `src/engines/primaryMeleeArcanes.test.ts` comprueba que los 28 arcanos existen con su enlace de wiki, que los 5 desactivados son los únicos `modeled: false`, las restricciones de slot (Longbow solo arcos, no ballestas; Shotgun Vendetta solo escopetas), los valores numéricos de cada mecánica y que todos los arcanos se ejecutan sin errores en analítico y simulación.
 - `e2e/smoke.e2e.ts` comprueba los selectores de Primary/Longbow/Shotgun/Melee, las opciones desactivadas en rojo, los controles nuevos y la URL, y que `/info` lista los 51 arcanos con 0 pendientes de añadir.
 - **Fuera del cálculo:** daño en área, varios objetivos, habilidades del Warframe, combo melee, Heavy Attacks, finishers, derribos, estado de escudos del jugador y frecuencia de muertes; los arcanos de utilidad quedan documentados en el selector con su texto de la wiki.
+
+
+## Actualización 22-dic-2026: motor de eventos unificado
+
+`src/engines/combat.ts` comparte reglas y temporizadores entre `engageDiscrete` y `fightSim`. **Primary Frostbite/Blight** (40 stacks, 12 s compartidos, daño crítico y multishot por stack), **Conjunction Voltage** (recarga y multishot), **Primary Crux** (golpes a punto débil, 10 s, probabilidad de estado y ammo efficiency), **Primary Plated Round** (bonus de 10 s al completar la recarga, aditivo con mods de daño base), **Longbow Sharpshot** (siguiente disparo tras punto débil), **Melee Duplicate** (golpe extra que rerollea crítico y estado) y los mods **Galvanized** llevan pilas y temporizadores reales en ambos motores. El modelo analítico continuo mantiene sus valores esperados estacionarios para la búsqueda rápida.

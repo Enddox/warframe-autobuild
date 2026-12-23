@@ -52,3 +52,8 @@ Revisión de la página completa de la wiki **Arcane Enhancement** y de las pág
 - Fuentes de estado/habilidades de Warframe (Kinship, Overguard de Dauntless, etc.) más allá de los controles manuales documentados.
 - Ballistica (charge) e Incarnon secundarias con Secondary Shiver: la wiki indica menor efectividad pero no da el valor exacto, así que se aplica el caso aditivo normal.
 - Diferencia menor del ciclo de Secondary Enervate con la fórmula AFCC empírica de la wiki: el ciclo queda a ≤0.8 pp; el límite de 30/s y la agrupación por disparo ya se aplican en la simulación.
+
+
+## Actualización 22-dic-2026: motor de eventos unificado
+
+El ranking determinista (`engageDiscrete`) y `fightSim` comparten ahora `src/engines/combat.ts`. En ambos motores los stacks de **Cascadia Flare** (aditivo con mods de daño base, un stack por disparo, 10 s compartidos), **Secondary Enervate** (la simulación lleva stacks y reseteo reales; el ranking y el analítico usan el crítico medio de ciclo), **Conjunction Voltage** (recarga y multishot por stack), **Secondary Cryogenic** (3 stacks reales de Cold por Puncture) y **Secondary Shiver** (stacks reales de Cold) se actualizan por disparo/proc con sus topes y caducidades. **Shotgun Chipflip** usa temporizadores reales de 5 s en la simulación y probabilidades de activación de disparos previos en el ranking determinista; el analítico conserva el uptime estacionario exacto. **Secondary Encumber** usa la fórmula exacta por disparo en analítico y ranking, y cuenta procs forzados en la simulación.

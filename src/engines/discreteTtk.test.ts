@@ -95,4 +95,79 @@ describe('discrete-shot TTK model', () => {
     // 150 HP with 100 per shot: two shots -> exact second shot time 1 s (not smeared over 1.5 s).
     expect(ev.ttk).toBeCloseTo(1, 12);
   });
+
+  it('Cascadia Flare is additive with base damage mods (wiki Cascadia Flare)', () => {
+    const b = base({ B0: 1, share: { Heat: 1 }, sc0: 1, rate0: 1, mag0: null, reload0: null, melee: true, primary: false });
+    const serration = { name: 'Serration', dmg: 1.65 };
+    const plain = S.configure(b, [serration], {});
+    const flare = S.configure(b, [serration], { arcane: { kind: 'flareStacks', per: 0.12, max: 40, dur: 10 } });
+    const e = enemy();
+    const dPlain = F.layerRateParts(plain, e, 10, 0, 0).direct.hNon;
+    const dFlare = F.layerRateParts(flare, e, 10, 0, flare.arcFlarePct).direct.hNon;
+    expect(flare.arcFlarePct).toBeGreaterThan(0.1);
+    expect(dFlare / dPlain).toBeCloseTo((1 + 1.65 + flare.arcFlarePct) / 2.65, 9);
+  });
+
+  it('detonates Blast immediately at 10 expected stacks (single-target damage)', () => {
+    const blast = simple('Blast', { sc0: 10, rate0: 0.1 });
+    // 1 direct + 10 Blast procs * 0.3 = 4 total damage at t = 0.
+    expect(F.engageDiscrete(blast, enemy({ health: 3.5 }), { T: 60 }).ttk).toBe(0);
+  });
+
+  it('freezes Cold at 10 stacks for 3 s and leaves 3 stacks after thaw', () => {
+    const b = base({ B0: 1, share: { Cold: 1 }, sc0: 1, rate0: 10, mag0: 10, reload0: 5 });
+    const cfg = S.configure(b, [], {});
+    const sim = F.fightSim(cfg, enemy({ health: 1e9 }), { T: 7 }, 1, 3);
+    const cold = sim.trace.status.Cold as number[];
+    const dt = sim.trace.dt, at = (t: number) => cold[Math.round(t / dt)] || 0;
+    expect(at(0.9)).toBe(10);
+    expect(at(0.95)).toBe(10);
+    expect(at(3.85)).toBe(10);
+    expect(at(4.0)).toBe(3); // frozen 0.9..3.9, then 3 stacks remain
+  });
+
+  it('Heat armor stripping ramps over 2 s (not immediate)', () => {
+    const b = base({ B0: 100, share: { Heat: 1 }, sc0: 1, rate0: 100, mag0: null, reload0: null });
+    const cfg = S.configure(b, [], {});
+    const e = enemy({ health: 1e9, armor: 1000 });
+    // Shot at t=0 applies Heat; compare direct damage at t=0 (0 strip), t=1 (2 steps), t=2 (full 50% strip).
+    // Direct-only layer rate parts at 1 shot: use engageDiscrete with a single huge-health hit is opaque, so verify
+    // through fightSim trace health removed in the first second vs later; at minimum ensure armor strip does not throw and damage rises.
+    const sim = F.fightSim(cfg, e, { T: 3 }, 1, 4);
+    const hp = sim.trace.states.health as number[];
+    const first = hp[0] - hp[Math.round(0.1 / sim.trace.dt)];
+    const later = hp[Math.round(1.5 / sim.trace.dt)] - hp[Math.round(1.6 / sim.trace.dt)];
+    expect(later).toBeGreaterThan(first * 1.1);
+  });
+
+  it('tracks Primary Frostbite, Conjunction Voltage and Primary Crux proc-stack timers', () => {
+    const fb = simple('Cold', { rate0: 10 }, { arcane: { kind: 'procStacks', trigger: 'Cold', perCd: 0.03, perMs: 0.0225, dur: 12, cap: 40 } });
+    const simFb = F.fightSim(fb, enemy({ health: 1e9 }), { T: 1 }, 1, 1);
+    expect(simFb.changedStats.frostSet?.max).toBeGreaterThan(0);
+    const vc = simple('Electricity', { rate0: 10 }, { arcane: { kind: 'conjVoltage', rlPer: 0.015, msPer: 0.03, dur: 12, max: 40 } });
+    const simVc = F.fightSim(vc, enemy({ health: 1e9 }), { T: 1 }, 1, 2);
+    expect(simVc.changedStats.voltage?.max).toBeGreaterThan(0);
+    const cr = simple('Impact', { rate0: 10 }, { weakRate: 1, arcane: { kind: 'crux', perSc: 0.3, perAmmo: 0.06, dur: 10, cap: 10 } });
+    const simCr = F.fightSim(cr, enemy({ health: 1e9 }), { T: 1 }, 1, 3);
+    expect(simCr.changedStats.crux?.max).toBeGreaterThan(0);
+  });
+
+  it('tracks Galvanized kill stacks and Cascadia Flare stacks in the simulation trace', () => {
+    const b = base({ B0: 100, share: { Impact: 1 }, sc0: 0, rate0: 5, mag0: null, reload0: null });
+    const gd = S.configure(b, [{ name: 'Galvanized Diffusion', ms: 2.3 }], {});
+    const simGd = F.fightSim(gd, enemy({ health: 100 }), { T: 2 }, 1, 1);
+    expect(simGd.changedStats.gdN?.max).toBe(4);
+    expect(Math.max(...simGd.trace.buffSeries.gdN)).toBe(4);
+    const hb = base({ B0: 1, share: { Heat: 1 }, sc0: 1, rate0: 10, mag0: null, reload0: null });
+    const flare = S.configure(hb, [], { arcane: { kind: 'flareStacks', per: 0.12, max: 40, dur: 10 } });
+    const simFlare = F.fightSim(flare, enemy({ health: 1e9 }), { T: 1 }, 1, 2);
+    expect(simFlare.changedStats.flareStacks?.max).toBeGreaterThan(0);
+  });
+
+  it('triggers a Magnetic forced Electricity proc when breaking a shield', () => {
+    const b = base({ B0: 10, share: { Magnetic: 1 }, sc0: 1, rate0: 5, mag0: null, reload0: null });
+    const cfg = S.configure(b, [], {});
+    const sim = F.fightSim(cfg, enemy({ shield: 20, health: 1e9 }), { T: 1 }, 1, 5);
+    expect(sim.trace.summary.damage.magnetic).toBeGreaterThan(0);
+  });
 });

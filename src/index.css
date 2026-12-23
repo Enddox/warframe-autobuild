@@ -570,6 +570,11 @@ details.how code { font-family: var(--mono); font-size: .85em; color: #fff; back
 .legend .k-mdl { background: var(--cyan); }
 .legend .k-band { background: var(--gold); opacity: .3; height: 10px; }
 .legend .k-rl { background: var(--red); opacity: .55; height: 10px; }
+.fight-chart-wrap { margin-top: 8px; }
+.chart-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.chart-tabs .seg { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); font-size: .72rem; }
+.chart-tabs .seg.active { background: var(--gold); color: #121214; border-color: var(--gold); }
+.chart-runlabel { font-size: .76rem; margin-left: auto; }
 .stackstats { background: #141418; border: 1px solid var(--border); padding: 10px 14px; margin: 14px 0 6px; font-size: .82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .stackstats span:first-child { color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; white-space: nowrap; }
 .stack { background: #1b1b20; border: 1px solid #35353e; border-radius: 0; padding: 3px 9px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #e6e6e8; }

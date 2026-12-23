@@ -7,9 +7,23 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2212260920';
+export const APP_VERSION = '2212262014';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2212262014',
+    date: '22 Dec 2026 · 20:14',
+    title: 'Unified event engine, dynamic arcane and status timers, detailed fight timeline',
+    summary: 'The ranking and fight simulation now share one event engine with real stack timers, wiki status rules, corrected proc damage, a detailed Fight/Statuses/Buffs timeline chart, and all 27 remaining pistol mods verified.',
+    changes: [
+      'Shared engine: added src/engines/combat.ts for both the deterministic discrete ranking (engageDiscrete) and the stochastic shot-by-shot simulation (fightSim). It shares shot/reload timing, per-pellet procs, status stacks, damage packets, Overguard/Shield/Health transitions and dynamic buffs. Fixed double multipliers in the old simulation and changed it to track exact damage dealt to each layer.',
+      'Dynamic mods and arcanes: real per-shot stacks/timers for Galvanized Shot/Aptitude/Savvy, Chamber/Hell/Diffusion, Crosshairs/Scope, Steel and Elementalist; Cascadia Flare (additive with base damage mods, one stack per shot, 10 s shared timer); Primary Frostbite/Blight (12 s, 40 stacks, crit damage + multishot); Conjunction Voltage (12 s, 40 stacks, reload + multishot); Primary Crux (weak-point hits, 10 s, status chance + ammo efficiency); Shotgun Chipflip; Longbow Sharpshot; Melee Duplicate; Primary Plated Round; and real Enervate stacks/reset in the simulation.',
+      'Status and damage rules checked on the wiki: Heat procs merge into one refreshable combined DoT with a 2 s armor-strip ramp; Cold freezes 3 s at 10 stacks and leaves 3 stacks; Blast detonates after its fuse and all 10 stacks at once; Magnetic boosts Shield/Overguard and triggers its 3%-per-stack Electricity discharge on break; DoT tick counts use floor(6 × status duration); faction bonuses double-dip DoTs; Slash/Blast ignore elemental/type proc bonuses; Flare and Plated Round apply as additive base damage.',
+      'Fight chart and panel: representative run #1 now has Fight (enemy layers + effective damage/s), Statuses and Buffs views with kill markers and reload bands, plus cards for effective DPS, crit rate, reloads and first-kill TTK; stacks reached during simulation show all tracked dynamic buffs.',
+      'Pistol data: all 27 formerly unverified pistol mods checked against the wiki and marked verified (0 unverified mods remain). Embedded Catalyzer is now modeled as a conditional +90% status chance for 9 s after ability cast; Tome mods, thrown restrictions, Exilus effects, Synth Charge, Fulmination and ammo mutations are documented with their real max-rank values and disabled reasons. Parity fixture regenerated for the corrected formulas; tests now include 132 Vitest tests and 78 E2E.',
+      'Version 2212262014. Backup of the previous version: branch backup/pre-discrete-audit-2212261944 and tag backup-2212261944 (ZIP warframe-autobuild-backup-2212261944.zip).',
+    ],
+  },
   {
     version: '2212260920',
     date: '22 Dec 2026 · 09:20',

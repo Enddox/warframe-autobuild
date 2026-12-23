@@ -131,6 +131,12 @@ test('build supports a stack arcane and shows simulation stats', async ({ page }
   await expect(page.locator('.stackstats')).toContainText('Secondary Enervate:');
   await expect(page.locator('.stackstats')).toContainText('Galvanized Shot:');
   await expect(page.locator('svg.chart')).toBeVisible();
+  await expect(page.locator('.chart-tabs')).toContainText('Representative run #1');
+  await page.locator('.chart-tabs .seg').filter({ hasText: 'Statuses' }).click();
+  await expect(page.locator('svg.chart')).toBeVisible();
+  await page.locator('.chart-tabs .seg').filter({ hasText: 'Buffs' }).click();
+  await expect(page.locator('svg.chart')).toBeVisible();
+  await expect(page.locator('.legend')).toContainText('Secondary Enervate');
 });
 
 test('Simular shows Cargando... while working and returns to normal', async ({ page }) => {
@@ -197,7 +203,7 @@ test('wiki links are stored and shown for weapons, mods, arcanes, factions and s
   const info = page.locator('.info-page');
   await expect(info.getByRole('link', { name: 'Primary Frostbite', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Primary_Frostbite');
   await expect(info.getByRole('link', { name: 'Melee Doughty', exact: true })).toHaveAttribute('href', 'https://wiki.warframe.com/w/Melee_Doughty');
-  await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Embedded_Catalyzer"]')).toHaveText(/Embedded Catalyzer/);
+  await expect(info.locator('.info-tag-link[href="https://wiki.warframe.com/w/Synth_Charge"]')).toHaveText(/Synth Charge/);
   await expect(info.locator('.info-tag-disabled[href="https://wiki.warframe.com/w/Combo_Fury"]')).toHaveAttribute('title', /Disabled: not modeled.*Glaive/);
   await expect(info.locator('.info-tag-disabled[href="https://wiki.warframe.com/w/Guided_Ordnance"]')).toBeVisible();
   await expect(info).toContainText('ignore magazine capacity bonuses');
@@ -634,16 +640,16 @@ test('disabled arcanes and mods are red and show their reason on hover', async (
   const pick = page.getByRole('combobox', { name: 'Forced mod #1' });
   await pick.click();
   const modList = page.getByRole('listbox', { name: 'Forced mod #1' });
-  const disabledMod = modList.locator('[data-opt-value="Embedded Catalyzer"]');
+  const disabledMod = modList.locator('[data-opt-value="Synth Charge"]');
   await expect(disabledMod).toHaveClass(/opt-disabled/);
   await expect(disabledMod).toHaveAttribute('title', /Not modeled/);
   await expect(disabledMod).toHaveCSS('color', 'rgb(255, 81, 81)');
   await disabledMod.click({ force: true });
-  await expect(pick).not.toHaveValue('Embedded Catalyzer');
+  await expect(pick).not.toHaveValue('Synth Charge');
   await page.keyboard.press('Escape');
 
   await page.locator('details.how').last().locator('summary').click();
-  const row = page.locator('details.how .lib tr').filter({ hasText: 'Embedded Catalyzer' }).first();
+  const row = page.locator('details.how .lib tr').filter({ hasText: 'Synth Charge' }).first();
   await expect(row).toHaveClass(/row-disabled/);
   await expect(row).toHaveAttribute('title', /Disabled/);
 });
@@ -773,8 +779,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Fastest kill ranks with a discrete-event fight model; Crit and Status goals removed');
-  await expect(page.locator('.changelog-list')).toContainText('2212260920');
+  await expect(page.locator('.changelog-list')).toContainText('Unified event engine, dynamic arcane and status timers, detailed fight timeline');
+  await expect(page.locator('.changelog-list')).toContainText('2212262014');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

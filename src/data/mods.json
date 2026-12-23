@@ -2232,7 +2232,7 @@
           "excludes": [
             "Primed Convulsion"
           ],
-          "verified": false,
+          "verified": true,
           "element": "Electricity",
           "wiki": "https://wiki.warframe.com/w/Convulsion"
         },
@@ -2253,7 +2253,7 @@
           "category": "Damage · Elemental",
           "elem": 0.9,
           "type": "elem",
-          "verified": false,
+          "verified": true,
           "element": "Cold",
           "wiki": "https://wiki.warframe.com/w/Deep_Freeze"
         },
@@ -2275,7 +2275,7 @@
           "excludes": [
             "Primed Heated Charge"
           ],
-          "verified": false,
+          "verified": true,
           "element": "Heat",
           "wiki": "https://wiki.warframe.com/w/Heated_Charge"
         },
@@ -2287,7 +2287,7 @@
           "excludes": [
             "Heated Charge"
           ],
-          "verified": false,
+          "verified": true,
           "element": "Heat",
           "wiki": "https://wiki.warframe.com/w/Primed_Heated_Charge"
         },
@@ -2306,7 +2306,7 @@
           "category": "Damage · Elemental",
           "elem": 0.9,
           "type": "elem",
-          "verified": false,
+          "verified": true,
           "element": "Toxin",
           "wiki": "https://wiki.warframe.com/w/Pathogen_Rounds"
         },
@@ -2451,8 +2451,8 @@
         {
           "name": "Expel The Murmur",
           "category": "Damage · Faction",
-          "note": "x1.30 damage to Murmur enemies (multiplies final damage). Does nothing against other factions.",
-          "verified": false,
+          "note": "x1.30 damage against Murmur enemies at rank 5, additive with other faction bonuses; does nothing against other factions.",
+          "verified": true,
           "faction": "Murmur",
           "fdmg": 0.3,
           "wiki": "https://wiki.warframe.com/w/Expel_The_Murmur"
@@ -2575,10 +2575,11 @@
         {
           "name": "Embedded Catalyzer",
           "category": "Status · Chance",
-          "modeled": false,
-          "note": "Adds status chance. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Embedded_Catalyzer"
+          "note": "Condition counted active while aiming after casting an ability: +90% status chance for 9 s at rank 5. Additive with status mods; ability casts and timer are not simulated.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Embedded_Catalyzer",
+          "sc": 0.9,
+          "conditional": true
         },
         {
           "name": "Stunning Speed",
@@ -2797,8 +2798,8 @@
           "name": "Air Recon",
           "category": "Exilus",
           "modeled": false,
-          "note": "Utility (Exilus). No effect on damage. Value not verified.",
-          "verified": false,
+          "note": "Exilus: -60% zoom during Aim Glide at rank 5. Zoom is not part of the single-target damage model.",
+          "verified": true,
           "exilus": true,
           "wiki": "https://wiki.warframe.com/w/Air_Recon"
         },
@@ -2815,8 +2816,8 @@
           "name": "Hawk Eye",
           "category": "Exilus",
           "modeled": false,
-          "note": "Utility (Exilus). No effect on damage. Value not verified.",
-          "verified": false,
+          "note": "Exilus: +80% zoom at rank 3. Zoom is not part of the single-target damage model.",
+          "verified": true,
           "exilus": true,
           "wiki": "https://wiki.warframe.com/w/Hawk_Eye"
         },
@@ -2833,8 +2834,8 @@
           "name": "Spry Sights",
           "category": "Exilus",
           "modeled": false,
-          "note": "Utility (Exilus). No effect on damage. Value not verified.",
-          "verified": false,
+          "note": "Exilus: +20% movement speed while aiming at rank 3. Movement speed is not part of the damage model.",
+          "verified": true,
           "exilus": true,
           "wiki": "https://wiki.warframe.com/w/Spry_Sights"
         },
@@ -2842,8 +2843,8 @@
           "name": "Strafing Slide",
           "category": "Exilus",
           "modeled": false,
-          "note": "Utility (Exilus). No effect on damage. Value not verified.",
-          "verified": false,
+          "note": "Exilus: -20% recoil and +20% accuracy while sliding at rank 3. Recoil and accuracy are not part of the single-target damage model.",
+          "verified": true,
           "exilus": true,
           "wiki": "https://wiki.warframe.com/w/Strafing_Slide"
         },
@@ -2851,8 +2852,8 @@
           "name": "Suppress",
           "category": "Exilus",
           "modeled": false,
-          "note": "Utility (Exilus). No effect on damage. Value not verified.",
-          "verified": false,
+          "note": "Exilus: +100% noise reduction (silent) at rank 3. Noise is not part of the damage model.",
+          "verified": true,
           "exilus": true,
           "wiki": "https://wiki.warframe.com/w/Suppress"
         },
@@ -2860,8 +2861,8 @@
           "name": "Targeting Subsystem",
           "category": "Exilus",
           "modeled": false,
-          "note": "Utility (Exilus). No effect on damage. Value not verified.",
-          "verified": false,
+          "note": "Exilus: +30% accuracy for 9 s after hitting an enemy at rank 5 (additive with spread modifiers). Accuracy is not part of the single-target damage model.",
+          "verified": true,
           "exilus": true,
           "wiki": "https://wiki.warframe.com/w/Targeting_Subsystem"
         },
@@ -2887,8 +2888,8 @@
           "name": "Pistol Ammo Mutation",
           "category": "Exilus",
           "modeled": false,
-          "note": "Converts unused ammo into pistol ammo. No effect on damage.",
-          "verified": false,
+          "note": "Exilus: converts 50.4% of unused primary ammo into secondary ammo at rank 5. Ammo pickups are not modeled (unlimited reserve ammo).",
+          "verified": true,
           "exilus": true,
           "wiki": "https://wiki.warframe.com/w/Pistol_Ammo_Mutation"
         },
@@ -2896,8 +2897,8 @@
           "name": "Primed Pistol Ammo Mutation",
           "category": "Exilus",
           "modeled": false,
-          "note": "Converts unused ammo into pistol ammo. No effect on damage.",
-          "verified": false,
+          "note": "Exilus: converts 92.4% of unused primary ammo into secondary ammo at rank 10. Ammo pickups are not modeled (unlimited reserve ammo).",
+          "verified": true,
           "exilus": true,
           "wiki": "https://wiki.warframe.com/w/Primed_Pistol_Ammo_Mutation"
         },
@@ -2939,88 +2940,122 @@
           "name": "Concealed Explosives",
           "category": "Thrown-only",
           "modeled": false,
-          "note": "Applies to thrown weapons only. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Concealed_Explosives"
+          "note": "Disabled: +80% chance at rank 3 for eligible thrown secondaries to explode on impact for 250 Blast damage in 10 m (no crit/status proc; base/elemental damage mods do not scale it; faction mods do; cannot be used on Castanas/Sancti Castanas/Pox/Staticor/Talons). The extra single-target explosion is not modeled.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Concealed_Explosives",
+          "onlyClasses": [
+            "Thrown"
+          ],
+          "excludeWeapons": [
+            "Castanas",
+            "Sancti Castanas",
+            "Pox",
+            "Staticor",
+            "Talons"
+          ]
         },
         {
           "name": "Fass Canticle",
           "category": "Tome-only",
           "modeled": false,
-          "note": "Tome weapons only. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Fass_Canticle"
+          "note": "Disabled: Tome-only on-kill buff: +40% ally Shield Recharge Rate and -28% Shield Recharge Delay at rank 3.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Fass_Canticle",
+          "onlyClasses": [
+            "Tome"
+          ]
         },
         {
           "name": "Jahu Canticle",
           "category": "Tome-only",
           "modeled": false,
-          "note": "Tome weapons only. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Jahu_Canticle"
+          "note": "Disabled: Tome-only on-kill effect: strips 5% enemy Armor and Shields at rank 3.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Jahu_Canticle",
+          "onlyClasses": [
+            "Tome"
+          ]
         },
         {
           "name": "Khra Canticle",
           "category": "Tome-only",
           "modeled": false,
-          "note": "Tome weapons only. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Khra_Canticle"
+          "note": "Disabled: Tome-only on-kill effect: +12% chance to drop a Universal Orb at rank 3.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Khra_Canticle",
+          "onlyClasses": [
+            "Tome"
+          ]
         },
         {
           "name": "Lohk Canticle",
           "category": "Tome-only",
           "modeled": false,
-          "note": "Tome weapons only. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Lohk_Canticle"
+          "note": "Disabled: Tome-only on-kill buff: +30% ally Fire Rate at rank 3.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Lohk_Canticle",
+          "onlyClasses": [
+            "Tome"
+          ]
         },
         {
           "name": "Netra Invocation",
           "category": "Tome-only",
           "modeled": false,
-          "note": "Tome weapons only. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Netra_Invocation"
+          "note": "Disabled: Tome-only alt-fire buff: +4% Ability Efficiency per stack, up to +60% at rank 3.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Netra_Invocation",
+          "onlyClasses": [
+            "Tome"
+          ]
         },
         {
           "name": "Ris Invocation",
           "category": "Tome-only",
           "modeled": false,
-          "note": "Tome weapons only. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Ris_Invocation"
+          "note": "Disabled: Tome-only alt-fire buff: +4% Ability Duration per stack, up to +60% at rank 3.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Ris_Invocation",
+          "onlyClasses": [
+            "Tome"
+          ]
         },
         {
           "name": "Vome Invocation",
           "category": "Tome-only",
           "modeled": false,
-          "note": "Tome weapons only. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Vome_Invocation"
+          "note": "Disabled: Tome-only alt-fire buff: +4% Ability Strength per stack, up to +60% at rank 3.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Vome_Invocation",
+          "onlyClasses": [
+            "Tome"
+          ]
         },
         {
           "name": "Xata Invocation",
           "category": "Tome-only",
           "modeled": false,
-          "note": "Tome weapons only. Value not verified.",
-          "verified": false,
-          "wiki": "https://wiki.warframe.com/w/Xata_Invocation"
+          "note": "Disabled: Tome-only alt-fire buff: +1 Energy Regen per stack, up to 10 at rank 3.",
+          "verified": true,
+          "wiki": "https://wiki.warframe.com/w/Xata_Invocation",
+          "onlyClasses": [
+            "Tome"
+          ]
         },
         {
           "name": "Fulmination",
           "category": "Misc",
           "modeled": false,
-          "note": "Increases explosion radius. No effect on base damage.",
-          "verified": false,
+          "note": "Disabled: +24% blast radius at rank 3. Area radius does not affect single-target time to kill.",
+          "verified": true,
           "wiki": "https://wiki.warframe.com/w/Fulmination"
         },
         {
           "name": "Primed Fulmination",
           "category": "Misc",
           "modeled": false,
-          "note": "Increases explosion radius. No effect on base damage.",
-          "verified": false,
+          "note": "Disabled: +44% blast radius at rank 10. Area radius does not affect single-target time to kill.",
+          "verified": true,
           "wiki": "https://wiki.warframe.com/w/Primed_Fulmination"
         },
         {
@@ -3035,8 +3070,8 @@
           "name": "Synth Charge",
           "category": "Misc",
           "modeled": false,
-          "note": "Value not verified.",
-          "verified": false,
+          "note": "Disabled: +200% damage on the final shot in the magazine at rank 3 (requires base magazine capacity of at least 6; multiplicative with base damage mods; Exalted, continuous and Incarnon forms excluded). The optimizer does not track magazine position; not modeled.",
+          "verified": true,
           "wiki": "https://wiki.warframe.com/w/Synth_Charge"
         },
         {

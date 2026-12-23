@@ -328,8 +328,8 @@ export function configure(base: any, mods: any[], opts: any = {}) {
       const full = 15 * Math.sqrt(5 * magSize) / 100;
       const fireTime = magSize / rate0;
       const overlap = Math.min(opts.arcane.dur || 10, fireTime) / fireTime;
-      arcPlated = { magSize, full, overlap, avg: full * overlap };
-      b.dmg += full * overlap;
+      arcPlated = { magSize, full, overlap, avg: full * overlap, dur: opts.arcane.dur || 10 };
+      // Plated Round is additive with base damage mods; it is applied dynamically by both engines.
     } else arcPlated = { magSize, full: 0, overlap: 0, avg: 0 };
   }
   else if (ak === 'conditionalMultishotEnergy') {
@@ -574,10 +574,88 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     arcFlarePct = heatStacks * arcFlare.per;
     arcFlare.stacks = heatStacks;
   }
-  return { A, sumA, w, B0, modBase: B0 * Math.max(0, 1 + b.dmg), bonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc, arcFlare, dmgB: b.dmg, forced: forced.map((fp) => ({ type: fp.type, chance: fp.chance, on: fp.on })), pCrit,
+  const dynMods = mods.map((m: any) => m.name);
+  const galvMsRules: Record<string, { max: number; per: number; dur: number }> = {
+    'Galvanized Chamber': { max: 5, per: 0.3, dur: 20 },
+    'Galvanized Hell': { max: 4, per: 0.3, dur: 20 },
+    'Galvanized Diffusion': { max: 4, per: 0.3, dur: 20 },
+  };
+  const galvCcRules: Record<string, { max: number; per: number; dur: number }> = {
+    'Galvanized Crosshairs': { max: 5, per: 0.4, dur: 12 },
+    'Galvanized Scope': { max: 5, per: 0.4, dur: 12 },
+  };
+  const galvCdRules: Record<string, { max: number; per: number; dur: number }> = {
+    'Galvanized Steel': { max: 4, per: 0.3, dur: 20 },
+  };
+  const galvScRules: Record<string, { max: number; per: number; dur: number }> = {
+    'Galvanized Elementalist': { max: 4, per: 0.3, dur: 20 },
+  };
+  const galvGsRules: Record<string, { max: number; per: number; dur: number }> = {
+    'Galvanized Shot': { max: 3, per: 0.4, dur: 14 },
+    'Galvanized Aptitude': { max: 2, per: 0.4, dur: 20 },
+    'Galvanized Savvy': { max: 2, per: 0.4, dur: 20 },
+  };
+  const findRule = (rules: Record<string, { max: number; per: number; dur: number }>) => {
+    for (const n of dynMods) { if (rules[n]) return Object.assign({ name: n }, rules[n]); }
+    return null;
+  };
+  const ruleSum = (rules: Record<string, { max: number; per: number; dur: number }>) => {
+    let full = 0; for (const n of dynMods) { if (rules[n]) full += rules[n].max * rules[n].per; } return full;
+  };
+  const galvMsRule = findRule(galvMsRules), galvCcRule = findRule(galvCcRules);
+  const galvCdRule = findRule(galvCdRules), galvScRule = findRule(galvScRules), galvGsRule = findRule(galvGsRules);
+  const galvMsFull = ruleSum(galvMsRules), galvCcFull = ruleSum(galvCcRules);
+  const galvCdFull = ruleSum(galvCdRules), galvScFull = ruleSum(galvScRules), galvGsFull = ruleSum(galvGsRules);
+  const cm0 = base.cm0, cc0 = base.cc0;
+  const cmStatic = cm0 * (1 + b.cd + arcAddCd) + doughtyBonus
+    - cm0 * galvCdFull
+    - (arcProcSet ? cm0 * arcProcSet.stacks * arcProcSet.perCd : 0)
+    - (arcChip ? arcChip.cmPer * arcChip.upTail : 0);
+  const ccStatic = cc0 * (1 + b.cc + arcAddCrit)
+    - cc0 * galvCcFull
+    - (arcChip ? arcChip.ccPer * arcChip.upHead : 0);
+  const ccWpStatic = cc0 * (1 + b.cc + b.wpcc + arcAddCrit + arcWeakCrit)
+    - cc0 * galvCcFull
+    - (arcChip ? arcChip.ccPer * arcChip.upHead : 0);
+  const scStaticPct = b.sc - galvScFull - (arcCrux ? arcCrux.stacks * arcCrux.perSc : 0);
+  const gsStatic = b.gs - galvGsFull;
+  const pBase = base.melee ? 1 : base.ms0 * (1 + (locks.ms ? 0 : b.ms - galvMsFull));
+  const staticAmmoEff = ak === 'ammoEfficiency' ? (opts.arcane.ammoEff || 0) : 0;
+  // Elemental/type damage bonuses that apply to each status proc's tick damage (wiki Damage/Heat, Toxin, Electricity, Gas, Slash, Blast).
+  // Slash and combined-to-Blast sources ignore elemental damage bonuses; direct Gas mods (e.g. Leaded Gas) still apply to Gas.
+  const rawElBonus: Record<string, number> = {};
+  els.forEach((x: any) => { rawElBonus[x.el] = (rawElBonus[x.el] || 0) + x.amt; });
+  direct.forEach((d: any) => { rawElBonus[d.el] = (rawElBonus[d.el] || 0) + d.amt; });
+  const procBonus: Record<string, number> = {};
+  TYPES.forEach((k) => { procBonus[k] = 0; });
+  ['Heat', 'Toxin', 'Electricity', 'Gas', 'Blast'].forEach((k) => { procBonus[k] = rawElBonus[k] || 0; });
+  const dynamic = {
+    pBase, allowMs: !locks.ms, ms0: base.ms0 || 1, msBase: pBase,
+    galvMs: galvMsRule, galvCc: galvCcRule, galvCd: galvCdRule, galvSc: galvScRule, galvGs: galvGsRule,
+    ccStatic, ccWpStatic, cmStatic, scStaticPct, gsStatic, sc0: base.sc0, cc0, cm0,
+    ccPerGalv: cc0 * (galvCcRule ? galvCcRule.per : 0), cmPerGalv: cm0 * (galvCdRule ? galvCdRule.per : 0),
+    scPerGalv: galvScRule ? galvScRule.per : 0, gsPerGalv: galvGsRule ? galvGsRule.per : 0,
+    msPerGalv: galvMsRule ? galvMsRule.per : 0,
+    reloadDenomBase: 1 + b.rl, reloadBase: base.reload0 || 0,
+    magCapacity: base.mag0 != null ? Math.max(1, Math.round(base.mag0 * (1 + b.mag))) : null,
+    ammoEffStatic: staticAmmoEff,
+    dmgBBase: b.dmg, modBaseBase: B0 * Math.max(0, 1 + b.dmg),
+    noMagBonus: !!base.noMagBonus, melee: !!base.melee, battery: !!base.battery,
+    arcProcSet: arcProcSet ? { perCd: arcProcSet.perCd, perMs: arcProcSet.perMs, dur: arcProcSet.dur, cap: arcProcSet.cap, trigger: arcProcSet.trigger } : null,
+    arcVoltage: arcVoltage ? { perRl: arcVoltage.perRl, perMs: arcVoltage.perMs, dur: arcVoltage.dur, cap: arcVoltage.cap } : null,
+    arcCrux: arcCrux ? { perSc: arcCrux.perSc, perAmmo: arcCrux.perAmmo, dur: arcCrux.dur, cap: arcCrux.cap } : null,
+    arcFlare: arcFlare ? { per: arcFlare.per, max: arcFlare.max, dur: arcFlare.dur } : null,
+    arcChip: arcChip ? { pellets: arcChip.pellets, dur: arcChip.dur, ccPer: arcChip.ccPer, cmPer: arcChip.cmPer } : null,
+    arcPlated: arcPlated ? { full: arcPlated.full, dur: arcPlated.dur } : null,
+    arcNextShot: arcNextShot ? { bonus: arcNextShot.bonus } : null,
+    arcDuplicateChance: arcDuplicateChance || 0,
+    doughtyRank: arcDoughtyRank || 0, punctureShare: sumA > 0 ? (A.Puncture || 0) / sumA : 0,
+    flareExpected: arcFlare ? (arcFlare.stacks || 0) * arcFlare.per : 0,
+  };
+  return { A, sumA, w, B0, modBase: B0 * Math.max(0, 1 + b.dmg), bonus, procBonus, rawElBonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc, arcFlare, dmgB: b.dmg, forced: forced.map((fp) => ({ type: fp.type, chance: fp.chance, on: fp.on })), pCrit,
     weakRate: opts.weakRate || 0, wpMult, ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
     cc, cm, sc, p, P, rate, r, mag, reload, h, lam, lamT, lamNat, lamExtra, pMax, tauActive, arcRandom, arcChip, arcFlat, arcFlarePct, arcCryo, arcEncumber, arcShiver, arcFortifier, arcSurgeMult, arcHeadshotBonus, arcVoltage, arcProcSet, arcCrux, arcNextShot, arcPlated, arcArmorBonus, arcDoughty: doughtyBonus, arcDuplicated: arcDuplicateFactor, arcOutputMult, arcFrozenMult,
-    vigP,
+    vigP, dyn: dynamic,
     baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1) + vigP * hitCritProb(cc, arcCrit) * (cm - 1), arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff, mods, elemResult,
     gsStacks, gsPer, gsDur, gcStacks, gcPer, gcDur, gdStacks, gdPer, gdDur };
 }
@@ -615,25 +693,31 @@ function dpsAt(cfg: any, env: any, t: number, out?: any) {
   const s = stateAt(cfg, env, t), L = ratesAt(cfg, t);
   const outMult = (cfg.arcOutputMult || 1) * (cfg.arcFrozenMult ? 1 + (cfg.arcFrozenMult - 1) * (s.frozenProb || 0) : 1);
   const shiverBonus = cfg.arcShiver ? cfg.arcShiver.per * s.coldStacks : 0;
-  const sumAt = cfg.arcShiver && cfg.arcShiver.mult
-    ? (cfg.sumA + cfg.B0 * cfg.gs * s.U) * (1 + shiverBonus)
-    : cfg.sumA + cfg.B0 * (cfg.gs * s.U + shiverBonus);
-  const flareMult = 1 + (cfg.arcFlarePct || 0), surgeMult = cfg.arcSurgeMult || 1;
-  const arcDot = cfg.arcShiver ? (cfg.arcShiver.mult ? (1 + shiverBonus) : Math.max(0, 1 + cfg.dmgB + shiverBonus) / Math.max(1e-9, 1 + cfg.dmgB)) : 1;
-  let direct = cfg.h * sumAt * s.critE * s.armE * s.viralE * flareMult * surgeMult * outMult, dot = 0;
+  const multShiver = cfg.arcShiver && cfg.arcShiver.mult ? shiverBonus : 0;
+  const additive = (cfg.arcShiver && !cfg.arcShiver.mult ? shiverBonus : 0) + (cfg.arcFlare ? (cfg.arcFlarePct || 0) : 0)
+    + (cfg.arcPlated ? (cfg.arcPlated.avg || 0) : 0);
+  const fAt = cfg.sumA > 0
+    ? ((cfg.sumA + cfg.B0 * (cfg.gs * s.U + additive)) / cfg.sumA) * (1 + multShiver)
+    : 1;
+  const surgeMult = cfg.arcSurgeMult || 1;
+  const arcDot = cfg.arcShiver && cfg.arcShiver.mult
+    ? (1 + shiverBonus)
+    : (additive > 0 ? Math.max(0, 1 + cfg.dmgB + additive) / Math.max(1e-9, 1 + cfg.dmgB) : 1);
+  const procBonus = cfg.procBonus || cfg.bonus;
+  let direct = cfg.h * cfg.sumA * fAt * s.critE * cfg.fm * s.armE * s.viralE * surgeMult * outMult, dot = 0;
   const perType: any = out ? {} : null;
   Object.keys(DOT).forEach((k) => {
     const d = DOT[k];
     if (!(L[k] > 0)) return;
     const win = clamp(t - d.delay, 0, ticksOf(cfg, k));
     const stacks = d.cap === Infinity ? L[k] * win : expMin(L[k] * win, d.cap, (n) => n);
-    const v = d.k * cfg.modBase * (1 + cfg.bonus[k]) * s.critE * s.viralE * (d.armor ? s.armE : 1) * stacks * flareMult * surgeMult * arcDot * outMult;
+    const v = d.k * cfg.modBase * (1 + (procBonus[k] || 0)) * s.critE * cfg.fm * cfg.fm * s.viralE * (d.armor ? s.armE : 1) * stacks * surgeMult * arcDot * outMult;
     dot += v;
-    if (out) perType[k] = { dps: v * flareMult, stacks: d.cap === Infinity ? L[k] * Math.min(t, durOf(cfg, k)) : expMin(L[k] * Math.min(t, durOf(cfg, k)), d.cap, (n) => n) };
+    if (out) perType[k] = { dps: v, stacks: d.cap === Infinity ? L[k] * Math.min(t, durOf(cfg, k)) : expMin(L[k] * Math.min(t, durOf(cfg, k)), d.cap, (n) => n) };
   });
   if (L.Blast > 0 && t >= durOf(cfg, 'Blast')) {
-    const bv = L.Blast * BLAST_K * cfg.modBase * (1 + cfg.bonus.Blast) * s.critE * s.armE * s.viralE * flareMult * surgeMult * arcDot * outMult;
-    dot += bv; if (out) perType.Blast = { dps: bv * flareMult, stacks: L.Blast * DUR.Blast };
+    const bv = L.Blast * BLAST_K * cfg.modBase * (1 + (procBonus.Blast || 0)) * s.critE * cfg.fm * cfg.fm * s.armE * s.viralE * surgeMult * arcDot * outMult;
+    dot += bv; if (out) perType.Blast = { dps: bv, stacks: L.Blast * DUR.Blast };
   }
   if (cfg.sdmg) dot *= (1 + cfg.sdmg);
   if (out && perType) {

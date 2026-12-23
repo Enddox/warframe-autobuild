@@ -130,7 +130,7 @@ describe('new primary arcane mechanics', () => {
     expect(c.arcPlated.full).toBeCloseTo(3.0, 12);
     expect(c.arcPlated.overlap).toBeCloseTo(10 / 80, 12);
     expect(c.arcPlated.avg).toBeCloseTo(0.375, 12);
-    expect(c.modBase).toBeCloseTo(10 * 1.375, 12);
+    expect(c.modBase).toBeCloseTo(10, 12); // Plated Round is applied as a dynamic additive damage bonus, not baked into modBase
     const one = S.configure(base({ B0: 10, mag0: 1, reload0: 2, rate0: 1 }), [], { arcane: arc('platedRound', { dur: 10 }) });
     expect(one.arcPlated.full).toBeCloseTo(15 * Math.sqrt(5) / 100, 12);
     // Bows and battery weapons (AmmoType None) cannot trigger Plated Round.
