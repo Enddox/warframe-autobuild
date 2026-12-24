@@ -6,6 +6,7 @@ import { ARCANES_DATA, ENEMIES_DATA, MODS_DATA } from '../../data';
 import { fmt, pct } from '../../lib/format';
 import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, isAdversaryWeapon, setSummary, ARC_KINSHIP_MAX_BUFFS, ARC_OVERCHARGE_ENERGY_MAX, ARC_WARFRAME_ARMOR_MAX, ARC_EXPOSURE_MAX_STACKS, ARC_RETALIATION_SHIELDS_MAX, ARC_RETALIATION_OVERSHIELDS_MAX } from '../../lib/build/model';
 import type { BuildResult, BuildState, ExhaustiveInfo } from '../../lib/build/types';
+import { dynamicBuffReport } from '../../lib/build/buffReport';
 import type { Mod } from '../../types/warframe';
 import { WeaponBadges } from '../WeaponBadges';
 import { ComboSelect } from '../ComboSelect';
@@ -704,30 +705,10 @@ function SimPanel({ snapshot }: { snapshot: BuildSnapshot }) {
   }, [snapshot, T, seed, R.built.cfg, R.enemy, snapState.shieldMech]);
 
   const bc = R.built.cfg;
-  const dyn = bc.dyn || {};
-  const genericStacks = (name: string, key: string, active: () => boolean) => ({ name, stat: 'Stacks', cur: () => '0', max: (s: { min: number; max: number }) => fmt(s.max, 2), active, key });
-  const statInfo: Record<string, { name: string; stat: string; cur: () => string; max: (s: { min: number; max: number }) => string; active: () => boolean; key: string }> = {
-    enS: { name: 'Secondary Enervate', stat: 'Crit chance', cur: () => pct(bc.cc, 1), max: (s) => pct(bc.cc + s.max * 0.10, 1), active: () => !!bc.arcCrit, key: 'enS' },
-    gsN: { name: 'Galvanized Shot', stat: 'Direct damage', cur: () => '100%', max: (s) => (100 + s.max * 40) + '%', active: () => !!dyn.galvGs, key: 'gsN' },
-    gcN: { name: 'Galvanized Crosshairs', stat: 'Crit chance', cur: () => pct(bc.cc, 1), max: (s) => pct(bc.cc + s.max * (dyn.cc0 || 0) * 0.4, 1), active: () => !!dyn.galvCc, key: 'gcN' },
-    gdN: { name: 'Galvanized Diffusion', stat: 'Multishot', cur: () => fmt(bc.P, 2) + 'x', max: (s) => fmt(bc.P + s.max * (dyn.ms0 || 0) * 0.3, 2) + 'x', active: () => !!dyn.galvMs, key: 'gdN' },
-    arcN: { name: bc.arc && bc.arc.weakOnly ? 'Secondary Deadhead' : 'Secondary Merciless', stat: 'Damage', cur: () => '100%', max: (s) => (100 + s.max * (bc.arc ? bc.arc.per * 100 : 0)) + '%', active: () => !!bc.arc, key: 'arcN' },
-    flareStacks: { name: 'Cascadia Flare', stat: 'Base damage', cur: () => '100%', max: (s) => (100 + s.max * (bc.arcFlare ? bc.arcFlare.per * 100 : 0)) + '%', active: () => !!bc.arcFlare, key: 'flareStacks' },
-    galvCdN: genericStacks('Galvanized Steel', 'galvCdN', () => !!dyn.galvCd),
-    gsDurN: genericStacks('Galvanized Elementalist', 'gsDurN', () => !!dyn.galvSc),
-    frostSet: genericStacks('Primary Frostbite / Blight', 'frostSet', () => !!bc.arcProcSet),
-    voltage: genericStacks('Conjunction Voltage', 'voltage', () => !!bc.arcVoltage),
-    crux: genericStacks('Primary Crux', 'crux', () => !!bc.arcCrux),
-    plated: genericStacks('Primary Plated Round', 'plated', () => !!bc.arcPlated),
-    chipHeads: genericStacks('Shotgun Chipflip (Heads)', 'chipHeads', () => !!bc.arcChip),
-    chipTails: genericStacks('Shotgun Chipflip (Tails)', 'chipTails', () => !!bc.arcChip),
-  };
-  const rows = sim.status === 'ready' && sim.sim.trace ? Object.keys(statInfo).sort().filter((k) => statInfo[k].active() && sim.sim.changedStats?.[statInfo[k].key]).map((k) => {
-    const info = statInfo[k];
-    const changed = sim.sim.changedStats[info.key];
-    const s = changed || { min: 0, max: 0 };
-    return <span key={k} className="stack">{info.name}: {fmt(s.max, 2)} = {info.stat} {info.cur()} - {info.max(s)}</span>;
-  }) : [];
+  const buffRows = sim.status === 'ready' ? dynamicBuffReport(bc, sim.sim.buffStats || sim.sim.changedStats) : [];
+  const rows = buffRows.map((r) => (
+    <span key={r.key} className="stack" title={r.hint}>{r.name}: {r.head} = {r.detail}</span>
+  ));
   const ttk = R.built.ev.ttk;
   return (
     <section className="panel" style={{ marginTop: 20 }}>
@@ -753,7 +734,7 @@ function SimPanel({ snapshot }: { snapshot: BuildSnapshot }) {
               </>);
             })() : null}
           </div>
-          {rows.length ? <div className="stackstats"><span style={{ fontWeight: 'bold' }}>Stacks reached during simulation:</span> {rows}</div> : null}
+          {rows.length ? <div className="stackstats"><span style={{ fontWeight: 'bold' }}>Stacks reached during simulation (all {sim.runs} runs):</span> {rows}</div> : null}
           <FightChart sim={sim.sim} />
           {sim.sim.trace?.summary?.damage ? (() => {
             const d = sim.sim.trace.summary.damage;
@@ -761,7 +742,7 @@ function SimPanel({ snapshot }: { snapshot: BuildSnapshot }) {
             const pc = (v: number) => fmt(100 * (v || 0) / dealt, 1) + '%';
             return <p className="muted" style={{ fontSize: '.84rem', margin: '6px 0 2px' }}>Damage dealt (avg run): direct hits {fmt(d.direct || 0, 0)} ({pc(d.direct)}) · DoT ticks {fmt(d.dot || 0, 0)} ({pc(d.dot)}) · Blast {fmt(d.blast || 0, 0)} ({pc(d.blast)}) · Magnetic break {fmt(d.magnetic || 0, 0)} ({pc(d.magnetic)}) · Cascadia Empowered {fmt(d.arcane || 0, 0)} ({pc(d.arcane)})</p>;
           })() : null}
-          <p className="muted" style={{ fontSize: '.86rem', margin: '6px 0 12px' }}>{sim.runs} simulated fights ({sim.ms} ms). The cards summarize all runs; the chart shows representative run #1 with exact shot, reload, proc and DoT-tick event timing. Kill marks are numbered; gold bands are reloads. The enemy respawns at once after each kill with fresh target statuses while your stacks persist. Time to kill (simulated) averages the intervals between kills (first kill separately), so it is usually slightly higher than the deterministic model because random rolls lose damage to overkill and clump procs{snapState.shieldMech ? '; the enemy shield gate and recharge switch is on' : ''}.</p>
+          <p className="muted" style={{ fontSize: '.86rem', margin: '6px 0 12px' }}>{sim.runs} simulated fights ({sim.ms} ms). The cards and stack list summarize all runs: each stack row shows the observed min–max across every run, the buff cap, and the exact stat range at those stacks (plus the cap value when it was not reached; hover for the full rule). The chart shows representative run #1 with exact shot, reload, proc and DoT-tick event timing. Kill marks are numbered; gold bands are reloads. The enemy respawns at once after each kill with fresh target statuses while your stacks persist. Time to kill (simulated) averages the intervals between kills (first kill separately), so it is usually slightly higher than the deterministic model because random rolls lose damage to overkill and clump procs{snapState.shieldMech ? '; the enemy shield gate and recharge switch is on' : ''}.</p>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSeed((s) => (s * 7919 + 13) % 1000003)}>Run again</button>
         </>
       ) : null}

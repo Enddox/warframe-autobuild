@@ -63,6 +63,7 @@ class Session {
   gateUntil: number | null = null; rechargeStart: number | null = null;
   // Continuous beam state (merged multishot tick, per-target damage ramp, infinite Microwave status).
   beam: any = null; microwave = false; beamRamp = 1; beamLastHit: number | null = null;
+  trackStats = false; buffExt: Record<string, { min: number; max: number }> = {};
   trace: any = null;
   now = 0; endedAt: number | null = null; capped = false;
   O = 0; Sh = 0; H = 0; maxO = 0; maxSh = 0; maxH = 0; tO: number | null = null; tS: number | null = null;
@@ -94,9 +95,10 @@ class Session {
   critHits = 0; hitCount = 0; shotsFired = 0; reloadTime = 0;
   traceDamage: any = null;
 
-  constructor(cfg: any, enemy: any, o: { expected: boolean; respawn: boolean; T: number; rand?: () => number; trace?: any; stack0?: number; shieldMech?: boolean; maxKills?: number }) {
+  constructor(cfg: any, enemy: any, o: { expected: boolean; respawn: boolean; T: number; rand?: () => number; trace?: any; stack0?: number; shieldMech?: boolean; maxKills?: number; trackStats?: boolean }) {
     this.cfg = cfg; this.enemy = enemy; this.expected = o.expected; this.respawn = o.respawn; this.T = o.T;
     this.shieldMech = !!o.shieldMech; this.maxKills = o.maxKills == null ? Infinity : o.maxKills;
+    this.trackStats = !!o.trackStats;
     this.beam = cfg.beam || null;
     this.beamRamp = this.beam ? this.beam.rampStart : 1;
     this.rand = o.rand || (() => 0.5);
@@ -687,6 +689,16 @@ class Session {
     }
     return out;
   }
+  private observeBuffStats(t: number) {
+    if (!this.trackStats) return;
+    const b: Record<string, number> = this.buffSnapshot(t);
+    for (const k of Object.keys(b)) {
+      const v = b[k];
+      const e = this.buffExt[k];
+      if (!e) this.buffExt[k] = { min: v, max: v };
+      else { if (v < e.min) e.min = v; if (v > e.max) e.max = v; }
+    }
+  }
   buffSnapshot(t: number) {
     return {
       enS: this.enervate.n,
@@ -701,8 +713,8 @@ class Session {
       voltage: this.shared.voltage && (this.shared.voltage.n <= 0 || t < this.shared.voltage.exp) ? this.shared.voltage.n : 0,
       crux: this.shared.crux && (this.shared.crux.n <= 0 || t < this.shared.crux.exp) ? this.shared.crux.n : 0,
       plated: t >= this.plated.start - EPS && t < this.plated.until - EPS ? this.plated.bonus : 0,
-      chipHeads: this.chipHeadsUntil > t ? 1 : 0,
-      chipTails: this.chipTailsUntil > t ? 1 : 0,
+      chipHeads: this.chipHeadsUntil > t + EPS ? 1 : 0,
+      chipTails: this.chipTailsUntil > t + EPS ? 1 : 0,
     };
   }
   flareThisShot = false; flareShotChance = 0;
@@ -1314,6 +1326,7 @@ class Session {
   run(): { killed: boolean; ttk: number | null; capped: boolean } {
     const T = this.T;
     let guard = 0;
+    this.observeBuffStats(0);
     // State events happen at times; ordering: events <= nextShot before shot
     while (guard++ < 2_000_000) {
       if (this.endedAt != null) { return { killed: true, ttk: this.endedAt, capped: false }; }
@@ -1329,6 +1342,7 @@ class Session {
         const ev = this.heap.pop()!;
         if (ev.kind === 'sample') {
           this.cleanup(t);
+          this.observeBuffStats(t);
           this.layerSnapshot(t);
           const nx = ev.t + (this.trace?.dt || 0.1);
           if (nx < T - EPS) this.heap.push({ t: nx, kind: 'sample', raw: 0, active: true, gen: -1 });
@@ -1344,6 +1358,7 @@ class Session {
           if (killed) { if (!this.respawn) return { killed: true, ttk: this.endedAt, capped: false }; }
         }
         this.cleanup(t);
+        this.observeBuffStats(t);
         this.layerSnapshot(t);
         continue;
       }
@@ -1357,6 +1372,7 @@ class Session {
       this.consumeAmmo(shotT);
       this.scheduleNextShot(shotT);
       this.cleanup(shotT);
+      this.observeBuffStats(shotT);
       this.layerSnapshot(shotT);
       this.now = shotT;
       if (this.nextShot <= shotT + EPS) break;
@@ -1442,6 +1458,9 @@ export interface FightSimResult {
   /* Precision/steady-state fields: per-run mean interval after discarding env.warmupKills kills. */
   steadyTtk: number | null; steadyRate: number; steadySamples: number[];
   procs: Record<string, number>; reloadEvents: Array<{ start: number; end: number }>; dmgPerSec: number[];
+  /* Observed min/max raw value of every tracked dynamic buff across ALL runs (stack counts; 0/1 for Chipflip; bonus for Plated Round). */
+  buffStats: Record<string, { min: number; max: number }>;
+  /* Legacy convenience view: buffStats keys that actually changed (max > min). */
   changedStats: Record<string, { min: number; max: number }>; trace: any;
 }
 
@@ -1453,14 +1472,16 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
   const killsAt: number[][] = [], totalKills: number[] = [], ttks: number[] = [], firsts: number[] = [];
   let traceOut: any = null;
   const procAgg: Record<string, number> = {};
-  const changedMin: Record<string, number> = {};
-  const changedMax: Record<string, number> = {};
+  // Track every run by default (the UI asks for it); the optimizer passes trace:false and skips this extra bookkeeping.
+  const trackStats = env.trackStats === true || (env.trackStats !== false && env.trace !== false);
+  const buffMin: Record<string, number> = {};
+  const buffMax: Record<string, number> = {};
   const statKeys = ['enS', 'gsN', 'gcN', 'gdN', 'gsDurN', 'galvCdN', 'arcN', 'flareStacks', 'frostSet', 'voltage', 'crux', 'plated', 'chipHeads', 'chipTails'];
   let totalShots = 0, totalCrit = 0, totalHits = 0, totalReloadTime = 0, totalDirect = 0, totalDot = 0, totalArcane = 0, totalMagnetic = 0, totalBlast = 0;
   for (let run = 0; run < runs; run++) {
     const rand = S.rng((seed + run * 7919) >>> 0);
     const makeTrace = run === 0 && env.trace !== false ? makeTraceFor(T) : null;
-    const s = new Session(cfg, enemy, { expected: false, respawn: true, T, rand, trace: makeTrace, shieldMech: !!env.shieldMech });
+    const s = new Session(cfg, enemy, { expected: false, respawn: true, T, rand, trace: makeTrace, shieldMech: !!env.shieldMech, trackStats });
     const r = s.run();
     const killedAt = s.events.kills.map((k) => k.t);
     const kills = killedAt;
@@ -1482,16 +1503,27 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
     totalShots += s.shotsFired; totalCrit += s.critHits; totalHits += s.hitCount; totalReloadTime += s.events.reloads.reduce((a, e) => a + (Math.min(T, e.end) - Math.min(T, e.start)), 0);
     totalDirect += s.damageTotals.direct || 0; totalDot += s.damageTotals.dot || 0; totalArcane += s.damageTotals.arcane || 0;
     totalMagnetic += s.damageTotals.magnetic || 0; totalBlast += s.damageTotals.blast || 0;
-    // changed stats for dynamic buffs (trace run 0; across runs maybe aggregate via trace)
+    // Dynamic buff extremes across ALL runs (not just trace run #1). Every run starts at 0 stacks and is
+    // observed after every shot/tick and cleanup, so the first/last stack and expiry are included.
+    if (trackStats) {
+      for (const key of statKeys) {
+        const e = s.buffExt[key];
+        if (!e) continue;
+        if (buffMin[key] === undefined) { buffMin[key] = e.min; buffMax[key] = e.max; }
+        else { if (e.min < buffMin[key]) buffMin[key] = e.min; if (e.max > buffMax[key]) buffMax[key] = e.max; }
+      }
+    }
     if (makeTrace) {
       makeTrace.finalize();
       traceOut = makeTrace;
-      for (const key of statKeys) {
-        const arr = makeTrace.buffSeries[key];
-        if (arr) {
-          let mn = Infinity, mx = -Infinity;
-          for (const v of arr) { if (v < mn) mn = v; if (v > mx) mx = v; }
-          changedMin[key] = mn; changedMax[key] = mx;
+      if (!trackStats) {
+        for (const key of statKeys) {
+          const arr = makeTrace.buffSeries[key];
+          if (arr) {
+            let mn = Infinity, mx = -Infinity;
+            for (const v of arr) { if (v < mn) mn = v; if (v > mx) mx = v; }
+            buffMin[key] = mn; buffMax[key] = mx;
+          }
         }
       }
     }
@@ -1506,8 +1538,13 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
   const avgKills = totalKills.reduce((a, b) => a + b, 0) / runs;
   const procs: Record<string, number> = {};
   for (const k of Object.keys(procAgg)) procs[k] = procAgg[k] / runs / Math.max(1, T);
+  const buffStats: Record<string, { min: number; max: number }> = {};
   const changedStats: Record<string, { min: number; max: number }> = {};
-  for (const k of statKeys) if (changedMax[k] > changedMin[k]) changedStats[k] = { min: changedMin[k], max: changedMax[k] };
+  for (const k of statKeys) {
+    if (buffMin[k] === undefined) continue;
+    buffStats[k] = { min: buffMin[k], max: buffMax[k] };
+    if (buffMax[k] > buffMin[k]) changedStats[k] = { min: buffMin[k], max: buffMax[k] };
+  }
   if (traceOut) traceOut.summary = {
     shots: totalShots / runs, critRate: totalHits > 0 ? totalCrit / totalHits : 0, reloadTime: totalReloadTime / runs,
     damage: { direct: totalDirect / runs, dot: totalDot / runs, arcane: totalArcane / runs, magnetic: totalMagnetic / runs, blast: totalBlast / runs },
@@ -1524,7 +1561,7 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
     steadyTtk, steadyRate: steadyTtk != null && steadyTtk > 0 ? 1 / steadyTtk : 0, steadySamples,
     reloadEvents: traceOut ? traceOut.reloads : [],
     dmgPerSec: traceOut ? traceOut.dmgPerSec() : new Array(bins).fill(0),
-    changedStats, trace: traceOut,
+    buffStats, changedStats, trace: traceOut,
   };
 }
 

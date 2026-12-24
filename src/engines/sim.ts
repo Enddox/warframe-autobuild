@@ -296,9 +296,10 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   let arcSurgeMult = 1, arcHeadshotBonus = 0, arcVoltage: any = null, flatBase = 0;
   let arcProcSet: any = null, arcCrux: any = null, arcDoughtyRank = 0, arcFrozenMult = 0, arcDuplicateChance = 0, arcNextShot: any = null, arcPlated: any = null, arcArmorBonus = 0;
   const ak = opts.arcane && opts.arcane.kind;
-  if (ak === 'critStacks') arcCrit = { bonus: opts.arcane.bonus || 0.1, reset: Math.max(1, opts.arcane.reset || 1) };
+  const arcName = opts.arcane && opts.arcane.name;
+  if (ak === 'critStacks') arcCrit = { name: arcName, bonus: opts.arcane.bonus || 0.1, reset: Math.max(1, opts.arcane.reset || 1) };
   else if (ak === 'flatOnProc') arcFlat = opts.arcane.flat || 0;
-  else if (ak === 'flareStacks') arcFlare = { per: opts.arcane.per || 0, max: opts.arcane.max || 0, dur: opts.arcane.dur || 10 };
+  else if (ak === 'flareStacks') arcFlare = { name: arcName, per: opts.arcane.per || 0, max: opts.arcane.max || 0, dur: opts.arcane.dur || 10 };
   else if (ak === 'conditionalCrit') arcAddCrit += opts.arcane.bonus || 0;
   else if (ak === 'weakCrit') arcWeakCrit += opts.arcane.bonus || 0;
   else if (ak === 'buffCrit') arcAddCrit += opts.arcane.bonus || 0;
@@ -309,17 +310,17 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   else if (ak === 'overguardDamage') arcFortifier = { mult: opts.arcane.mult || 8 };
   else if (ak === 'shiver') arcShiver = { per: opts.arcane.per || 0.45, mult: !!opts.arcane.mult };
   else if (ak === 'baseDamage') flatBase = opts.arcane.flatBase || 0;
-  else if (ak === 'conjVoltage') arcVoltage = { perRl: opts.arcane.rlPer || 0, perMs: opts.arcane.msPer || 0, dur: opts.arcane.dur || 12, cap: opts.arcane.max || 40, stacks: 0 };
+  else if (ak === 'conjVoltage') arcVoltage = { name: arcName, perRl: opts.arcane.rlPer || 0, perMs: opts.arcane.msPer || 0, dur: opts.arcane.dur || 12, cap: opts.arcane.max || 40, stacks: 0 };
   else if (ak === 'ammoEfficiency') arcAmmoEff = Math.min(0.75, opts.arcane.ammoEff || 0);
-  else if (ak === 'chipflip') arcChip = { pellets: opts.arcane.pellets || 3, critChance: opts.arcane.critChance || 1.5, critDamage: opts.arcane.critDamage || 1.5, dur: opts.arcane.dur || 5 };
+  else if (ak === 'chipflip') arcChip = { name: arcName, pellets: opts.arcane.pellets || 3, critChance: opts.arcane.critChance || 1.5, critDamage: opts.arcane.critDamage || 1.5, dur: opts.arcane.dur || 5 };
   else if (ak === 'randomStatus') arcRandom = { chance: opts.arcane.chance || 0.15, statuses: opts.arcane.statuses || 7 };
   else if (ak === 'killStacks') {
     arcHeadshotBonus = opts.arcane.headshotBonus || 0;
     b.rl += opts.arcane.rl || 0;
-    if (!opts.arcane.meleeOnly) arc = { per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4, weakOnly: !!opts.arcane.weakOnly };
+    if (!opts.arcane.meleeOnly) arc = { name: arcName, per: opts.arcane.per || 0, max: opts.arcane.max || 1, dur: opts.arcane.dur || 4, weakOnly: !!opts.arcane.weakOnly };
   }
-  else if (ak === 'procStacks') arcProcSet = { trigger: opts.arcane.trigger || 'Cold', perCd: opts.arcane.perCd || 0, perMs: opts.arcane.perMs || 0, dur: opts.arcane.dur || 12, cap: opts.arcane.cap || 40, stacks: 0 };
-  else if (ak === 'crux') arcCrux = { perSc: opts.arcane.perSc || 0, perAmmo: opts.arcane.perAmmo || 0, dur: opts.arcane.dur || 10, cap: opts.arcane.cap || 10, stacks: 0, ammoEff: 0 };
+  else if (ak === 'procStacks') arcProcSet = { name: arcName, trigger: opts.arcane.trigger || 'Cold', perCd: opts.arcane.perCd || 0, perMs: opts.arcane.perMs || 0, dur: opts.arcane.dur || 12, cap: opts.arcane.cap || 40, stacks: 0 };
+  else if (ak === 'crux') arcCrux = { name: arcName, perSc: opts.arcane.perSc || 0, perAmmo: opts.arcane.perAmmo || 0, dur: opts.arcane.dur || 10, cap: opts.arcane.cap || 10, stacks: 0, ammoEff: 0 };
   else if (ak === 'warframeArmorDamage') {
     arcArmorBonus = Math.min(opts.arcane.cap || 0, Math.max(0, (opts.arcane.armor || 0) - 1000) * (opts.arcane.perArmor || 0));
     b.dmg += arcArmorBonus;
@@ -331,9 +332,9 @@ export function configure(base: any, mods: any[], opts: any = {}) {
       const full = 15 * Math.sqrt(5 * magSize) / 100;
       const fireTime = magSize / rate0;
       const overlap = Math.min(opts.arcane.dur || 10, fireTime) / fireTime;
-      arcPlated = { magSize, full, overlap, avg: full * overlap, dur: opts.arcane.dur || 10 };
+      arcPlated = { name: arcName, magSize, full, overlap, avg: full * overlap, dur: opts.arcane.dur || 10 };
       // Plated Round is additive with base damage mods; it is applied dynamically by both engines.
-    } else arcPlated = { magSize, full: 0, overlap: 0, avg: 0 };
+    } else arcPlated = { name: arcName, magSize, full: 0, overlap: 0, avg: 0, dur: opts.arcane.dur || 10 };
   }
   else if (ak === 'conditionalMultishotEnergy') {
     const bonus = opts.arcane.active ? (opts.arcane.cap || 0) * Math.min(1, (opts.arcane.energy || 0) / Math.max(1, opts.arcane.maxEnergy || 1000)) : 0;
@@ -622,16 +623,15 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   const galvMsFull = ruleSum(galvMsRules), galvCcFull = ruleSum(galvCcRules);
   const galvCdFull = ruleSum(galvCdRules), galvScFull = ruleSum(galvScRules), galvGsFull = ruleSum(galvGsRules);
   const cm0 = base.cm0, cc0 = base.cc0;
+  // Session/event engine adds the real Chipflip active state. Do NOT subtract its analytic uptime here:
+  // b.cc/b.cd never contained Chipflip, so subtracting it would cancel the buff in the shot-by-shot engine.
   const cmStatic = cm0 * (1 + b.cd + arcAddCd) + doughtyBonus
     - cm0 * galvCdFull
-    - (arcProcSet ? cm0 * arcProcSet.stacks * arcProcSet.perCd : 0)
-    - (arcChip ? arcChip.cmPer * arcChip.upTail : 0);
+    - (arcProcSet ? cm0 * arcProcSet.stacks * arcProcSet.perCd : 0);
   const ccStatic = cc0 * (1 + b.cc + arcAddCrit)
-    - cc0 * galvCcFull
-    - (arcChip ? arcChip.ccPer * arcChip.upHead : 0);
+    - cc0 * galvCcFull;
   const ccWpStatic = cc0 * (1 + b.cc + b.wpcc + arcAddCrit + arcWeakCrit)
-    - cc0 * galvCcFull
-    - (arcChip ? arcChip.ccPer * arcChip.upHead : 0);
+    - cc0 * galvCcFull;
   const scStaticPct = b.sc - galvScFull - (arcCrux ? arcCrux.stacks * arcCrux.perSc : 0);
   const gsStatic = b.gs - galvGsFull;
   const pBase = base.melee ? 1 : base.ms0 * (1 + (locks.ms ? 0 : b.ms - galvMsFull));

@@ -131,8 +131,12 @@ test('build supports a stack arcane and shows simulation stats', async ({ page }
   await expect(page.locator('.slots')).toContainText('Condition: On Kill: +30% multishot for 20 s, stacks up to 4x');
   await expect(page.locator('.slots')).toContainText('+110% multishot is always active');
   await expect(page.locator('.slots')).toContainText('Condition: On Kill: +40% direct damage per unique status type for 14 s');
+  await expect(page.locator('.stackstats')).toContainText(/Stacks reached during simulation \(all \d+ runs\):/);
   await expect(page.locator('.stackstats')).toContainText('Secondary Enervate:');
   await expect(page.locator('.stackstats')).toContainText('Galvanized Shot:');
+  await expect(page.locator('.stackstats')).toContainText('Direct damage per unique status type');
+  await expect(page.locator('.stackstats')).toContainText('/ 3 stacks');
+  await expect(page.locator('.stackstats .stack').filter({ hasText: 'Galvanized Shot:' })).toHaveAttribute('title', /per unique status type/);
   await expect(page.locator('svg.chart')).toBeVisible();
   await expect(page.locator('.chart-tabs')).toContainText('Representative run #1');
   await page.locator('.chart-tabs .seg').filter({ hasText: 'Statuses' }).click();
@@ -761,6 +765,8 @@ test('Update 45: Tau weapons, mods, arcanes and factions are available', async (
   await expect(page.locator('.arcane-slot .fx')).toContainText('Weak Point hits with 3 pellets');
   await expect(page.getByText(/Target · Fornax Drowners enemy/)).toBeVisible();
   await expect(page.locator('.panel').filter({ hasText: 'Weak to:' })).toContainText('Cold +50%');
+  await expect(page.locator('.stackstats')).toContainText('Shotgun Chipflip (Heads):');
+  await expect(page.locator('.stackstats')).toContainText('Shotgun Chipflip (Tails):');
 });
 
 test('Vesper 77 models its laser sight and Leaded Gas only when conditions are on', async ({ page }) => {
@@ -799,8 +805,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Precise continuous/beam weapons: merged multishot, damage ramp, ammo ticks, Microwave and Progenitor bonus');
-  await expect(page.locator('.changelog-list')).toContainText('2312261626');
+  await expect(page.locator('.changelog-list')).toContainText('Precise dynamic stack report: all buffs, all runs, real stat ranges and Chipflip fix');
+  await expect(page.locator('.changelog-list')).toContainText('2612241856');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

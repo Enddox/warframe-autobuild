@@ -7,9 +7,23 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2312261626';
+export const APP_VERSION = '2612241856';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2612241856',
+    date: '26 Dec 2026 · 18:56',
+    title: 'Precise dynamic stack report: all buffs, all runs, real stat ranges and Chipflip fix',
+    summary: 'The “Stacks reached during simulation” panel now shows every dynamic buff equipped in the build, the observed min–max across ALL simulated runs, each buff cap and the exact stat range calculated with the same formulas as the combat engine (plus the cap value when a buff never reached it). The old Galvanized Diffusion double count, wrong Galvanized Shot/Aptitude/Savvy damage text and generic names are fixed, and Shotgun Chipflip now applies its real additive +150% crit chance / crit damage in the deterministic and shot-by-shot engines.',
+    changes: [
+      'New src/lib/build/buffReport.ts builds one row per configured dynamic buff: Galvanized Chamber/Hell/Diffusion, Crosshairs/Scope, Steel, Elementalist and the real equipped Shot/Aptitude/Savvy name; the real kill-stack arcane name (Primary/Secondary/Melee Merciless or Deadhead); Cascadia Flare; Primary Frostbite/Blight; Conjunction Voltage; Primary Crux; Primary Plated Round; Shotgun Chipflip Heads and Tails; Secondary Enervate. Buffs that never triggered are still listed with 0 stacks and the theoretical cap value; reached buffs come first. Each row shows stacks as “observed min–max / cap” and the exact stat range at those stacks, and the hover tooltip explains the trigger, timer, cap and whether values include only static mods plus that buff.',
+      'Exact values: Galvanized Diffusion multishot is base multishot + stacks × 30% of base, instead of the old double count that started from the already-built multishot and added the full stacks again; Galvanized Shot/Aptitude/Savvy show “direct damage per unique status type +40% per stack” (max +120% or +80%) instead of a flat 100%–180%; Primary Crux shows both status chance and ammo efficiency; Plated Round shows the active damage bonus; Chipflip shows its binary Heads (crit chance) and Tails (crit damage) states; Enervate shows uncapped flat crit chance stacks and the reset after 6 Big Critical Hits.',
+      'Engine tracking: Session.observeBuffStats() samples the raw buff snapshot at start, after every shot/tick, after cleanup/expiry and at trace samples; runFightSim() aggregates buffStats across all runs (not just trace run #1), keeps changedStats as the filtered view of changed keys, and skips this bookkeeping automatically for trace:false optimizer/precision runs (env.trackStats can override). Buff config objects now carry their equipped name for exact labels. FightSimResult adds buffStats.',
+      'Shotgun Chipflip fix: ccStatic, ccWpStatic and cmStatic no longer subtract the analytic expected uptime of Chipflip, which was never part of the static base; in the deterministic and shot-by-shot engines an active Heads/Tails buff now really adds +150% critical chance / +150% critical damage of base, additive with crit mods, matching the WARFRAME Wiki (both buffs tracked and timed separately, both can be active at once). Previously the subtraction cancelled most of the buff in the simulation.',
+      'Tests: new src/engines/buffStats.test.ts (8 tests) covers all-run aggregation vs per-run runs, a later run exceeding trace run #1, the real Galvanized Diffusion range, Galvanized Shot/Aptitude/Savvy names and caps below cap, arcane names and Primary Crux, never-triggered buffs with cap values, Chipflip base values + higher simulated damage, Plated Round and Enervate rows, and trace:false skipping. Total 170 Vitest tests and 80 E2E; /info, README, docs/model.md, AGENTS.md, todo.md and E2E changelog updated. Remaining limits unchanged.',
+      'Backup before this stack-report round: branch backup/pre-stacks-2612241852, tag backup-2612241852 and ZIP warframe-autobuild-backup-2612241852.zip. Version 2612241856.',
+    ],
+  },
   {
     version: '2312261626',
     date: '23 Dec 2026 · 16:26',
