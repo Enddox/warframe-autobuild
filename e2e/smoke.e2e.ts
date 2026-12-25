@@ -206,6 +206,17 @@ test('Riven compare page chooses a weapon, compares two Rivens and reports the w
   await page.locator('.listbox:not([hidden]) li').filter({ hasText: 'Lex Prime' }).first().click();
   await expect(page.locator('#cmpWeaponSearch')).toHaveValue('Lex Prime');
   await expect(page.locator('#compareBtn')).toBeDisabled();
+  // The player chooses the arcane here (same selector and conditional controls as Mod autobuild).
+  await expect(page.locator('.compare-arcane-slot')).toBeVisible();
+  await pickCombo(page, 'arcSel', 'Cascadia Overcharge');
+  await expect(page.locator('#arcOverchargeChk')).toBeChecked();
+  await expect(page.locator('.compare-arcane-slot .fx')).toContainText('currently on');
+  await page.locator('.compare-arcane-slot').getByText('Overshields active', { exact: true }).click();
+  await expect(page.locator('#arcOverchargeChk')).not.toBeChecked();
+  await expect(page).toHaveURL(/overcharge=0/);
+  await pickCombo(page, 'arcSel', 'Secondary Enervate');
+  await expect(page.locator('.compare-arcane-slot .fx')).toContainText('reset after 6');
+  await expect(page).toHaveURL(/arc=Secondary\+Enervate/);
   await page.locator('#arvsc').fill('145');
   await page.locator('#arvms').fill('191');
   await page.locator('#brvcc').fill('120');
@@ -223,7 +234,8 @@ test('Riven compare page chooses a weapon, compares two Rivens and reports the w
   await expect(page.locator('.compare-card[data-riven="a"] .compare-build')).toContainText('Your Riven');
   await expect(page.locator('.compare-card[data-riven="b"] .compare-build')).toContainText('Your Riven');
   await expect(page.locator('.compare-method')).toContainText('precision-first autobuild');
-  await expect(page).toHaveURL(/riven-compare\?.*weapon=Lex\+Prime.*arvsc=145.*arvms=191.*brvcc=120.*brvcd=80/);
+  await expect(page.locator('.compare-method')).toContainText('Both builds use the selected arcane Secondary Enervate');
+  await expect(page).toHaveURL(/riven-compare\?.*weapon=Lex\+Prime.*arc=Secondary\+Enervate.*overcharge=0.*arvsc=145.*arvms=191.*brvcc=120.*brvcd=80/);
 });
 
 test('Riven compare shows the Incarnon Genesis buffs for Strun variants and uses them', async ({ page }) => {
@@ -867,8 +879,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Riven compare: Incarnon Genesis buffs for Strun variants restored');
-  await expect(page.locator('.changelog-list')).toContainText('2612250326');
+  await expect(page.locator('.changelog-list')).toContainText('Riven compare: choose your weapon arcane and its conditions');
+  await expect(page.locator('.changelog-list')).toContainText('2612250336');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

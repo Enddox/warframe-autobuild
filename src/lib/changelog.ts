@@ -7,9 +7,21 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2612250326';
+export const APP_VERSION = '2612250336';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2612250336',
+    date: '25 Dec 2026 · 03:36',
+    title: 'Riven compare: choose your weapon arcane and its conditions',
+    summary: 'The Riven compare page now has a manual Arcane slot selector with the same modeled arcanes, disabled-entry reasons, description, wiki link and conditional controls as the Mod autobuild. The selected arcane and its conditions apply to both Riven builds, persist in the shareable URL and are named in the comparison method note.',
+    changes: [
+      'New src/components/ArcaneSlot.tsx with the arcane ComboSelect (modeled entries active; disabled entries such as the 5 modeled:false arcanes stay red with their reason), all conditional controls (Overshields active, Roll buff active, Sliding / aim gliding, Overguard available, Combo below 6×, Active Warframe buffs, Warframe armor, Energy above 90% + max energy, Kill within 5 m, Ability cast in last 5 s, Ability cast stacks, Current shields / overshields), arcane description, wiki link and adapter note. The compare page passes showAuto={false} because choosing the arcane is manual there; the Mod autobuild keeps its existing arcane slot with Auto arcanes.',
+      'RivenComparePage renders the Arcane slot under the weapon/Incarnon panels whenever a weapon is selected. Changing the arcane or any condition invalidates stale results. parseCompareState/compareParams no longer clear arc and preserve the standard URL params (arc, overcharge=0, accuracy=0, akimbo=0, dauntless=0, scourge=0, buffs, primaryovercharge, maxenergy, wfarmor, vendetta, fractal, exposure, shields, overshields), while choosing a different weapon clears an arcane that is not valid for it. Both optimized builds come from context(weapon, idx, state) with the selected arcane and arcState; the method note names the arcane used, or says none was selected.',
+      'Tests: compare.test.ts URL parse/round-trip now covers arc=Secondary Enervate, overcharge=0 and buffs=5; the Riven compare E2E test selects Cascadia Overcharge, checks the Overshields control and overcharge=0 URL, switches to Secondary Enervate, runs the comparison and verifies the method note and URL retain arc/overcharge while the verdict/cards use the selected arcane. 186 Vitest tests and 88 E2E.',
+      'Docs /info, README, docs/model.md, AGENTS.md and todo.md updated (remaining compare-page limits: no Auto arcanes, no progenitor bonus, no forced mods, no Exilus selector). Backup before this round: branch backup/pre-comparearc-2612250335, tag backup-2612250335 and ZIP warframe-autobuild-backup-2612250335.zip. Version 2612250336.',
+    ],
+  },
   {
     version: '2612250326',
     date: '25 Dec 2026 · 03:26',

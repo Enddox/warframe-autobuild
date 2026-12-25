@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { ENEMIES_DATA } from '../data';
 import { all, type Weapon } from '../lib/catalog';
 import {
-  currentEnemy, factionSupportsArmor, factionSupportsShield, finish, fxText, normalizeEnemyConfig,
+  arcaneOptions, currentEnemy, factionSupportsArmor, factionSupportsShield, finish, fxText, normalizeEnemyConfig,
   optimize, context, RV_FIELDS,
 } from '../lib/build/model';
 import { setWeapon } from '../lib/build/state';
@@ -16,6 +16,7 @@ import { runMarginalStudy, steadySummary, type MarginalEstimate, type SteadySumm
 import { fmt } from '../lib/format';
 import { useTitle } from '../lib/useTitle';
 import type { Mod } from '../types/warframe';
+import { ArcaneSlot } from '../components/ArcaneSlot';
 import { ComboSelect } from '../components/ComboSelect';
 import { IncarnonPanel } from '../components/IncarnonPanel';
 import { Switch } from '../components/Switch';
@@ -265,7 +266,7 @@ function CompareResultView({ result }: { result: CompareDone }) {
         <RivenCard side="B" data={result.b} horizon={result.horizon} winner={verdict.winner} />
       </div>
       <p className="muted compare-method">
-        Each Riven was fitted into <strong>{result.w.name}</strong> by the precision-first autobuild: the Riven takes one of the 8 slots and the optimizer chooses the best 7 other mods around it. Effective DPS is the enemy's full layer pool ({fmt(result.pool, 0)} HP) divided by the mean steady simulated kill interval. The Riven DPS gain is its paired marginal against the same build without it; the head-to-head verdict compares the two optimized builds with the same seeds, horizon and warm-up. These are paired Monte Carlo estimates, not an exact guarantee: the ± is the 95% confidence interval (up to 192 runs per pair). Marginal contributions are not additive across slots.
+        Each Riven was fitted into <strong>{result.w.name}</strong> by the precision-first autobuild: the Riven takes one of the 8 slots and the optimizer chooses the best 7 other mods around it. {result.state.base.arc ? <>Both builds use the selected arcane <strong>{result.state.base.arc}</strong> with the arcane conditions active.</> : 'No arcane was selected.'} Effective DPS is the enemy's full layer pool ({fmt(result.pool, 0)} HP) divided by the mean steady simulated kill interval. The Riven DPS gain is its paired marginal against the same build without it; the head-to-head verdict compares the two optimized builds with the same seeds, horizon and warm-up. These are paired Monte Carlo estimates, not an exact guarantee: the ± is the 95% confidence interval (up to 192 runs per pair). Marginal contributions are not additive across slots.
       </p>
     </>
   );
@@ -327,12 +328,18 @@ export function RivenComparePage() {
     invalidate();
     setState((prev) => ({ ...prev, [side]: { ...prev[side], ...patch, on: true } }));
   }
+  function updateArcState(patch: Partial<BuildState['arcState']>) {
+    invalidate();
+    setState((prev) => ({ ...prev, base: { ...prev.base, arcState: { ...prev.base.arcState, ...patch } } }));
+  }
   function chooseWeapon(next: Weapon, idx = next.mainIdx) {
     invalidate();
-    setState((prev) => ({
-      ...prev,
-      base: setWeapon(prev.base, next, idx),
-    }));
+    setState((prev) => {
+      const changed = !prev.base.w || prev.base.w.name !== next.name;
+      const nextBase = setWeapon(prev.base, next, idx);
+      const arc = changed && !arcaneOptions(next).some((a) => a.name === prev.base.arc) ? '' : prev.base.arc;
+      return { ...prev, base: { ...nextBase, arc } };
+    });
   }
   function clearWeapon() {
     invalidate();
@@ -470,6 +477,19 @@ export function RivenComparePage() {
       </section>
 
       {w ? <IncarnonPanel w={w} inc={state.base.inc} onChange={(inc) => patchBase({ inc })} /> : null}
+
+      {w ? (
+        <ArcaneSlot
+          className="compare-arcane-slot"
+          w={w}
+          arc={state.base.arc}
+          arcState={state.base.arcState}
+          onArcChange={(arc) => patchBase({ arc })}
+          onArcStateChange={updateArcState}
+          showAuto={false}
+          note="Needs an Arcane Adapter. The selected arcane and its conditions apply to both Riven builds."
+        />
+      ) : null}
 
       <div className="compare-rivens">
         <RivenForm side="A" rv={state.a} onChange={(patch) => updateRiven('a', patch)} />

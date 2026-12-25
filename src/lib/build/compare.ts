@@ -53,7 +53,6 @@ export function parseCompareState(params: URLSearchParams): CompareState {
     autoElem: false,
     elemBonus: '',
     exh: false,
-    arc: '',
   };
   return { base, a: parsePrefixedRiven(params, 'a'), b: parsePrefixedRiven(params, 'b') };
 }
@@ -68,7 +67,6 @@ export function compareParams(state: CompareState): URLSearchParams {
     autoElem: false,
     elemBonus: '',
     exh: false,
-    arc: '',
   });
   appendPrefixedRiven(sp, 'a', state.a);
   appendPrefixedRiven(sp, 'b', state.b);

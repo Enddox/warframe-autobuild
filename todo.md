@@ -2,6 +2,11 @@
 
 Seguimiento de **modelado pendiente** y **features pendientes** (verificación mod-por-mod en curso).
 
+## Actualización 25-dic-2026: selector manual de arcano en Comparador de Rivens
+- [x] **`ArcaneSlot` compartido**: nuevo `src/components/ArcaneSlot.tsx` con selector de arcanos del arma (modelados activos; desactivados en rojo con motivo), descripción, enlace wiki y todos los controles condicionales del autobuild. En `/riven-compare` se muestra con `showAuto={false}` bajo el arma/Incarnon (`compare-arcane-slot`); el jugador elige el arcano manualmente y sus condiciones.
+- [x] **Aplicación y URL**: `RivenComparePage` enlaza `state.base.arc`/`arcState` con `patchBase`/`updateArcState`, invalida resultados al cambiar y valida el arcano al cambiar de arma (`arcaneOptions`). `parseCompareState`/`compareParams` conservan `arc` y las condiciones (`arc=Secondary+Enervate`, `overcharge=0`, `buffs=5`…); ambos builds lo reciben vía `context(weapon, idx, state)`. La nota del método nombra el arcano seleccionado.
+- [x] **Tests/docs**: `compare.test.ts` añade parseo/round-trip de arcano y condiciones (8 tests); E2E de comparación elige Cascadia Overcharge, verifica y apaga Overshields active (`overcharge=0`), cambia a Secondary Enervate, compara y comprueba URL y nota. 186 Vitest y 88 E2E. `/info`, README, `docs/model.md`, AGENTS y todo actualizados; límites restantes: sin Progenitor, forzados, Auto arcanes ni Exilus. `APP_VERSION` `2612250336`. Backup `backup/pre-comparearc-2612250335` / tag `backup-2612250335` / ZIP `warframe-autobuild-backup-2612250335.zip`.
+
 ## Actualización 25-dic-2026: buffs Incarnon Genesis en Comparador de Rivens (Strun)
 - [x] **Panel Incarnon compartido**: `src/components/IncarnonPanel.tsx` extraído de `BuildPage` (mismos ids `incEvo2/3/4`, etiquetas, enlace wiki y notas). `BuildPage` lo importa; `RivenComparePage` lo muestra bajo el selector de arma cuando el arma tiene datos Incarnon (Strun, Mk1-Strun, Strun Wraith, Strun Prime).
 - [x] **Aplicación en la comparación**: enlazado a `state.base.inc` con `patchBase({ inc })`; ambas builds nacen de `context(weapon, base.idx, state)` con ese `inc`, por lo que EVO2–EVO4 afectan a Normal Attack e Incarnon Form; el selector de modo de ataque permite escoger la forma y `inc` se conserva en la URL (`inc=1%2C0%2C0`).

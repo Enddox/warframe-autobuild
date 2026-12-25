@@ -646,6 +646,7 @@ details.how code { font-family: var(--mono); font-size: .85em; color: #fff; back
 .compare-section-head h2, .compare-riven-head h2, .compare-card-head h2 { margin: 2px 0 0; }
 .compare-weapon-chosen { color: var(--gold); font-weight: 700; }
 .compare-rivens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.compare-arcane-slot { margin-bottom: 18px; }
 .compare-riven { margin: 0; }
 .compare-state { border: 1px solid var(--border); padding: 3px 9px; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--cyan); }
 .compare-state.is-empty { color: var(--red); border-color: rgba(255, 81, 81, .55); }
