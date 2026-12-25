@@ -9,7 +9,7 @@ function est(gain: number | null, ci: number | null, extra: Partial<MarginalEsti
 describe('Riven compare URL state', () => {
   it('parses the shared weapon/scenario params and both prefixed Rivens', () => {
     const p = new URLSearchParams(
-      'weapon=Lex%20Prime&slot=Secondary&cf=Grineer&ch=300&ca=500&level=60&attack=0&weak=50&reload=0&cond=0' +
+      'weapon=Lex%20Prime&slot=Secondary&cf=Grineer&ch=300&ca=500&level=60&attack=0&weak=50&reload=0&cond=0&inc=1,0,0' +
       '&arvsc=145&arvms=191&arvel=Heat&arvelv=60&arvfac=Corpus&arvfacv=30&brvcc=120&brvdmg=85&brvel=Toxin&brvelv=45&brvfac=Infested&brvfacv=25',
     );
     const st = parseCompareState(p);
@@ -21,6 +21,7 @@ describe('Riven compare URL state', () => {
     expect(st.base.weak).toBe(50);
     expect(st.base.reload).toBe(false);
     expect(st.base.cond).toBe(false);
+    expect(st.base.inc).toEqual([1, 0, 0]);
     expect(st.a).toMatchObject({ on: true, el: 'Heat', fac: 'Corpus' });
     expect(st.a.stats).toMatchObject({ sc: '145', ms: '191', elv: '60', facv: '30' });
     expect(st.b).toMatchObject({ on: true, el: 'Toxin', fac: 'Infested' });
@@ -46,6 +47,7 @@ describe('Riven compare URL state', () => {
     expect(st2.a).toEqual(st.a);
     expect(st2.b).toEqual(st.b);
     expect(st2.base.custom).toEqual(st.base.custom);
+    expect(st2.base.inc).toEqual(st.base.inc);
     expect(compareParams(st2).toString()).toBe(compareParams(st).toString());
   });
 

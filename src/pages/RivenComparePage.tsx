@@ -17,6 +17,7 @@ import { fmt } from '../lib/format';
 import { useTitle } from '../lib/useTitle';
 import type { Mod } from '../types/warframe';
 import { ComboSelect } from '../components/ComboSelect';
+import { IncarnonPanel } from '../components/IncarnonPanel';
 import { Switch } from '../components/Switch';
 import { WeaponSearch } from '../components/WeaponSearch';
 import { MarginalPct, fmtGainCi, fmtGainValue } from '../components/MarginalPct';
@@ -467,6 +468,8 @@ export function RivenComparePage() {
           </div>
         ) : null}
       </section>
+
+      {w ? <IncarnonPanel w={w} inc={state.base.inc} onChange={(inc) => patchBase({ inc })} /> : null}
 
       <div className="compare-rivens">
         <RivenForm side="A" rv={state.a} onChange={(patch) => updateRiven('a', patch)} />

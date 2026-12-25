@@ -7,9 +7,21 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2612250310';
+export const APP_VERSION = '2612250326';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2612250326',
+    date: '25 Dec 2026 · 03:26',
+    title: 'Riven compare: Incarnon Genesis buffs for Strun variants restored',
+    summary: 'The Riven compare page now shows the Incarnon Genesis EVO2–EVO4 picker for weapons with modeled Incarnon data (Strun, Mk1-Strun, Strun Wraith and Strun Prime). The selected Incarnon buffs are applied to both compared builds, preserved in the shareable URL and included when comparing Normal Attack or Incarnon Form.',
+    changes: [
+      'New shared src/components/IncarnonPanel.tsx with the EVO2–EVO4 selectors extracted unchanged from BuildPage; BuildPage now imports it and keeps the same headings, ids (incEvo2/incEvo3/incEvo4), labels, wiki link and model notes.',
+      'RivenComparePage renders <IncarnonPanel> under the weapon selector whenever the chosen weapon has modeled Incarnon Genesis data, bound to state.base.inc and patched through patchBase({ inc }) (which invalidates stale results). Both builds are created with context(weapon, base.idx, state) from that base, so the chosen EVO2–EVO4 perks apply to both the Normal Attack and Incarnon Form builds; the existing attack-mode selector still switches Normal Attack / Incarnon Form. inc is preserved by parseCompareState/compareParams in the URL (for example inc=1%2C0%2C0).',
+      'Tests: compare.test.ts now checks inc round-trip; E2E adds a Strun Wraith Riven-compare test that verifies the Incarnon Genesis panel, EVO2 Blazing Barrel / EVO3 Rapid Reinforcement / EVO4 Elemental Balance selectors, EVO4 note and URL, then runs the comparison and checks the verdict and DPS ± CI cards. 186 Vitest tests and 88 E2E.',
+      'Docs /info, README, docs/model.md, AGENTS.md and todo.md updated to remove the “no Incarnon selector” limitation for Strun variants. Backup before this fix: branch backup/pre-incarnoncompare-2612250324, tag backup-2612250324 and ZIP warframe-autobuild-backup-2612250324.zip. Version 2612250326.',
+    ],
+  },
   {
     version: '2612250310',
     date: '25 Dec 2026 · 03:10',

@@ -226,6 +226,22 @@ test('Riven compare page chooses a weapon, compares two Rivens and reports the w
   await expect(page).toHaveURL(/riven-compare\?.*weapon=Lex\+Prime.*arvsc=145.*arvms=191.*brvcc=120.*brvcd=80/);
 });
 
+test('Riven compare shows the Incarnon Genesis buffs for Strun variants and uses them', async ({ page }) => {
+  await page.goto('/riven-compare?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0&arvsc=145&arvms=191&brvsc=100&brvms=150');
+  await expect(page.getByRole('heading', { name: 'Incarnon Genesis · Strun Wraith' })).toBeVisible();
+  await expect(page.locator('#incEvo2')).toHaveValue(/Blazing Barrel/);
+  await expect(page.locator('#incEvo3')).toHaveValue(/Rapid Reinforcement/);
+  await expect(page.locator('#incEvo4')).toHaveValue(/Elemental Balance/);
+  await expect(page.locator('.panel').filter({ hasText: 'Incarnon Genesis · Strun Wraith' })).toContainText('EVO4 base critical chance applies to both forms');
+  await expect(page).toHaveURL(/inc=1%2C0%2C0/);
+  await page.locator('#compareBtn').click();
+  await expect(page.locator('.compare-verdict')).toBeVisible({ timeout: 90000 });
+  await expect(page.locator('.compare-verdict')).toContainText(/Riven [AB] wins/);
+  await expect(page.locator('.compare-card[data-riven="a"] .slot-pct')).toContainText(/% DPS ±/);
+  await expect(page.locator('.compare-card[data-riven="b"] .slot-pct')).toContainText(/% DPS ±/);
+  await expect(page.locator('.compare-card[data-riven="a"]')).toContainText('Effective DPS vs this enemy');
+});
+
 test('build applies a Riven and a forced mod', async ({ page }) => {
   await page.goto('/build?weapon=Soma%20Prime&slot=Primary&rv=1&rvdmg=150&rvms=80&fm=Hellfire');
   await expect(page.locator('#rvSwitch')).toBeChecked();
@@ -851,8 +867,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('New Riven compare page: choose a weapon, enter two Rivens, get the stronger one');
-  await expect(page.locator('.changelog-list')).toContainText('2612250310');
+  await expect(page.locator('.changelog-list')).toContainText('Riven compare: Incarnon Genesis buffs for Strun variants restored');
+  await expect(page.locator('.changelog-list')).toContainText('2612250326');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {
