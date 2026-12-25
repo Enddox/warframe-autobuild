@@ -46,7 +46,7 @@ function stateAt(cfg: any, enemy: any, t: number) {
   let U = 0;
   if (cfg.gs) TYPES.forEach((k) => { if (L[k] > 0) U += 1 - Math.exp(-L[k] * Math.min(t, S.durOf(cfg, k))); });
   if (cfg.microwave && t > 0) U += 1; // Nukor / Kuva Nukor invisible Microwave status (infinite duration)
-  return { critE, critDirect, viralE, magE, armE, U, coldStacks, frozenProb };
+  return { critE, critDirect, viralE, magE, armE, U, ePun, coldStacks, frozenProb };
 }
 
 /* Approximate analytic treatment of the optional enemy shield toggle. The discrete event engine
@@ -177,6 +177,8 @@ export function layerRateParts(cfg: any, enemy: any, t: number, n?: number, flar
   n = n || 0;
   flarePct = flarePct || 0;
   const st = stateAt(cfg, enemy, t), L = S.ratesAt(cfg, t);
+  const critRate = S.weightedCritRates(cfg, t, st.ePun, st.critE);
+  const avgCrit = (k: string) => L[k] > 1e-12 ? (critRate[k] || 0) / L[k] : st.critE;
   const direct = { o: 0, s: 0, hTox: 0, hNon: 0 };
   const dot = { o: 0, s: 0, hTox: 0, hNon: 0 };
   const outMult = (cfg.arcOutputMult || 1) * (cfg.arcFrozenMult ? 1 + (cfg.arcFrozenMult - 1) * (st.frozenProb || 0) : 1);
@@ -210,10 +212,10 @@ export function layerRateParts(cfg: any, enemy: any, t: number, n?: number, flar
     const stacks = d.cap === Infinity ? L[k] * win : expMin(L[k] * win, d.cap, (n) => n);
     // Status ticks double-dip faction bonuses (wiki Damage/Heat, Gas, Blast...); type bonus uses the proc rule.
     const dotMult = cfg.dotMult || 1;
-    addTo(dot, d.k * cfg.modBase * dotMult * (1 + (procBonus[k] || 0)) * st.critE * stacks * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, k, k === 'Slash', d.armor);
+    addTo(dot, d.k * cfg.modBase * dotMult * (1 + (procBonus[k] || 0)) * avgCrit(k) * stacks * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, k, k === 'Slash', d.armor);
   });
   const blastT = S.durOf(cfg, 'Blast');
-  if (L.Blast > 0 && t >= blastT) addTo(dot, L.Blast * BLAST_K * cfg.modBase * (cfg.dotMult || 1) * (1 + (procBonus.Blast || 0)) * st.critE * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, 'Blast', false, true);
+  if (L.Blast > 0 && t >= blastT) addTo(dot, L.Blast * BLAST_K * cfg.modBase * (cfg.dotMult || 1) * (1 + (procBonus.Blast || 0)) * avgCrit('Blast') * cfg.fm * cfg.fm * (1 + (cfg.sdmg || 0)) * arcDot, 'Blast', false, true);
   // Cascadia Empowered: extra flat damage on every status proc, matching that proc's damage type (no crit/damage mods; faction once).
   if (cfg.arcFlat > 0) {
     TYPES.forEach((k) => { if (L[k] > 0) addTo(dot, cfg.arcFlat * L[k] * cfg.fm, k, false, true); });

@@ -237,10 +237,70 @@ export function tauMultAt(cfg: any, t: number) {
   }
   return 1 + 0.1 * Math.max(0, Math.min(cap, n));
 }
+export function pCritAt(cfg: any, ePun: number) {
+  const wr = cfg.weakRate || 0;
+  const pcBody = hitCritProb((cfg.cc || 0) + ePun, cfg.arcCrit);
+  const pcWp = hitCritProb((cfg.ccWp ?? cfg.cc ?? 0) + ePun, cfg.arcCrit);
+  return (1 - wr) * pcBody + wr * pcWp;
+}
+function forcedEventAt(cfg: any, type: string, pc: number) {
+  let keep = 1;
+  for (const ch of (cfg.forcedCrit && cfg.forcedCrit[type]) || []) keep *= 1 - clamp(pc * ch, 0, 1);
+  return 1 - keep;
+}
+function procSrcRateOf(cfg: any) {
+  return cfg.procSrcRate != null ? cfg.procSrcRate : (cfg.beam ? (cfg.r || 0) : (cfg.h || 0));
+}
+/* Expected status-proc rates at time t: natural procs (scaled by Tau vulnerability), non-forced extras and the
+ * current combined probability of an at-least-one forced-on-crit / conversion proc. Critical chance uses the
+ * expected Puncture stacks at t (not the old fixed maximum). */
 export function ratesAt(cfg: any, t: number) {
-  if (!cfg || !cfg.tauActive) return cfg.lamT;
-  const m = tauMultAt(cfg, t), out: Record<string, number> = {};
-  TYPES.forEach((k) => { out[k] = (cfg.lamExtra[k] || 0) + (cfg.lamNat[k] || 0) * m; });
+  if (!cfg) return {};
+  const hasExtras = cfg.hasExtraProcs != null ? cfg.hasExtraProcs : !(!cfg.baseExtra && !cfg.forcedCrit && !cfg.convPerHit);
+  if (!hasExtras) {
+    if (!cfg.tauActive) return cfg.lamT;
+    const m = tauMultAt(cfg, t), old: Record<string, number> = {};
+    TYPES.forEach((k) => { old[k] = (cfg.lamExtra?.[k] || 0) + (cfg.lamNat?.[k] || 0) * m; });
+    return old;
+  }
+  const tau = cfg.tauActive ? tauMultAt(cfg, t) : 1;
+  const base = cfg.baseExtra || {};
+  const pMax = cfg.pMax || 5;
+  const puncRate = (cfg.lamNat?.Puncture || 0) * tau + (base.Puncture || 0);
+  const ePun = puncRate > 0 ? expMin(puncRate * Math.min(t, durOf(cfg, 'Puncture')), pMax, (n) => punctureCC(n, pMax)) : 0;
+  const pc = pCritAt(cfg, ePun);
+  const srcRate = procSrcRateOf(cfg);
+  const conv = cfg.convPerHit || {};
+  const out: Record<string, number> = {};
+  TYPES.forEach((k) => {
+    const a = forcedEventAt(cfg, k, pc), b = conv[k] || 0;
+    out[k] = (cfg.lamNat?.[k] || 0) * tau + (base[k] || 0) + srcRate * (a + b - a * b);
+  });
+  return out;
+}
+/* Per-type expected "proc rate x critical multiplier" at time t. Regular/random/conversion-only procs use the
+ * unconditional expected critical multiplier; forced-on-crit procs (Hunter Munitions) use the critical multiplier
+ * conditional on the hit being critical, and overlap with conversion of the same type is counted as one proc. */
+export function weightedCritRates(cfg: any, t: number, ePun: number, critE: number) {
+  if (cfg.hasExtraProcs === false) {
+    const L = ratesAt(cfg, t), out: Record<string, number> = {};
+    TYPES.forEach((k) => { out[k] = (L[k] || 0) * critE; });
+    return out;
+  }
+  const tau = cfg.tauActive ? tauMultAt(cfg, t) : 1;
+  const base = cfg.baseExtra || {};
+  const pc = pCritAt(cfg, ePun);
+  const mCond = pc > 1e-12 ? 1 + (critE - 1) / pc : 1;
+  const srcRate = procSrcRateOf(cfg);
+  const conv = cfg.convPerHit || {};
+  const out: Record<string, number> = {};
+  TYPES.forEach((k) => {
+    const other = (cfg.lamNat?.[k] || 0) * tau + (base[k] || 0);
+    const a = forcedEventAt(cfg, k, pc), b = conv[k] || 0;
+    const partCrit = a + pc * b - a * b;
+    const partNon = (1 - pc) * b;
+    out[k] = other * critE + srcRate * (partCrit * mCond + partNon);
+  });
   return out;
 }
 
@@ -528,27 +588,45 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   // weak points: multiplier is the enemy's weak point multiplier plus 1.5 per +100% Weak Point Damage;
   // headshot multiplier bonuses (Secondary Deadhead) multiply that total; weak point crit chance is additive with crit mods
   const weakMult = opts.weakMult || 3, wpMult = (weakMult + 1.5 * b.wpd) * (1 + arcHeadshotBonus);
-  // Extra (forced) status procs: conversion (Hemorrhage) and forced procs on critical hits (Hunter Munitions).
+  // Extra status procs: conversion (Hemorrhage / Internal Bleeding / Magnetic Welt) and forced procs on critical hits
+  // (Hunter Munitions). Forced-on-crit and conversion procs of the same type are independent draws that combine into at
+  // most one forced proc; their critical-multiplier weighting is tracked separately (critical hits use the conditional
+  // critical multiplier, conversion on non-critical hits uses 1).
   const hasPuncture = !!(base.share && base.share.Puncture > 0);
   const punBonus = hasPuncture ? punctureCC(pMax, pMax) : 0;
   const weakR = opts.weakRate || 0, pCrit = (1 - weakR) * hitCritProb(cc + punBonus, arcCrit) + weakR * hitCritProb(ccWp + punBonus, arcCrit);
-  const srcByType: Record<string, number[]> = {};
-  function addSrc(t: string, perHit: number) { (srcByType[t] = srcByType[t] || []).push(perHit); }
-  if (conv && convChance > 0 && h > 0) {
-    const convUnit = base.beam ? r : h;
-    const muConv = lamT[conv.from] / convUnit, nFloor = Math.floor(muConv), nFrac = muConv - nFloor;
-    addSrc(conv.to, 1 - Math.pow(1 - convChance, nFloor) * (1 - nFrac * convChance));
-  }
-  forced.forEach((fp) => { if (fp.on === 'crit') addSrc(fp.type, pCrit * fp.chance); });
-  Object.keys(srcByType).forEach((t) => {
-    let keep = 1; srcByType[t].forEach((pr) => { keep *= 1 - clamp(pr, 0, 1); });
-    const srcRate = base.beam ? r : h; // continuous: forced procs once per merged tick, not per beam
-    const extra = srcRate * (1 - keep); lamT[t] += extra; lam += extra;
+  const forcedCrit: Record<string, number[]> = {};
+  forced.forEach((fp) => {
+    if (fp.on === 'crit') {
+      const k = fp.type;
+      (forcedCrit[k] = forcedCrit[k] || []).push(clamp(fp.chance, 0, 1));
+    }
   });
+  const convPerHit: Record<string, number> = {};
+  const convUnit = base.beam ? r : h;
+  if (conv && convChance > 0 && h > 0) {
+    const muConv = lamT[conv.from] / convUnit, nFloor = Math.floor(muConv), nFrac = muConv - nFloor;
+    convPerHit[conv.to] = 1 - Math.pow(1 - convChance, nFloor) * (1 - nFrac * convChance);
+  }
+  const procSrcRate = base.beam ? r : h; // continuous: forced procs once per merged tick, not per beam
+  const forcedEventProb = (type: string, pc: number) => {
+    let keep = 1;
+    for (const ch of forcedCrit[type] || []) keep *= 1 - clamp(pc * ch, 0, 1);
+    return 1 - keep;
+  };
+  const fcTypes = new Set([...Object.keys(forcedCrit), ...Object.keys(convPerHit)]);
+  fcTypes.forEach((t) => {
+    const a = forcedEventProb(t, pCrit), b = convPerHit[t] || 0;
+    const extra = procSrcRate * (a + b - a * b);
+    lamT[t] += extra; lam += extra;
+  });
+  // Other extra sources: random statuses (Melee Scourge), Secondary Encumber and Secondary Cryogenic's Cold batch.
+  const baseExtra: Record<string, number> = {};
+  TYPES.forEach((k) => { baseExtra[k] = 0; });
   // Melee Scourge: 15% chance per melee hit to apply 7 random status effects (uniform over the 13 standard statuses).
   if (arcRandom && base.melee) {
     const per = h * arcRandom.chance * arcRandom.statuses / RANDOM_STATUS.length;
-    RANDOM_STATUS.forEach((t) => { lamT[t] += per; lam += per; });
+    RANDOM_STATUS.forEach((t) => { lamT[t] += per; baseExtra[t] += per; lam += per; });
   }
   // Secondary Encumber: exact per-shot trigger chance from status procs per pellet and fractional multishot,
   // at most one extra random status per shot.
@@ -556,7 +634,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     const perShot = base.beam ? encumberPerShot(p * P, 1, arcEncumber.chance) : encumberPerShot(p, P, arcEncumber.chance);
     if (perShot > 0 && r > 0) {
       const extra = r * perShot, per = extra / RANDOM_STATUS.length;
-      RANDOM_STATUS.forEach((t) => { lamT[t] += per; });
+      RANDOM_STATUS.forEach((t) => { lamT[t] += per; baseExtra[t] += per; });
       lam += extra;
       arcEncumber.perShot = perShot;
     }
@@ -568,8 +646,10 @@ export function configure(base: any, mods: any[], opts: any = {}) {
     arcCryo.extraCold = extra;
     arcCryo.baseCold = lamT.Cold;
     arcCryo.punctureRate = lamT.Puncture;
-    lamT.Cold += extra; lam += extra;
+    lamT.Cold += extra; baseExtra.Cold += extra; lam += extra;
   }
+  const hasExtraProcs = Object.keys(forcedCrit).length > 0 || Object.keys(convPerHit).length > 0
+    || TYPES.some((k) => (baseExtra[k] || 0) > 1e-12);
   const lamExtra: Record<string, number> = {}; TYPES.forEach((k) => { lamExtra[k] = lamT[k] - lamNat[k]; });
   const tauActive = !!(lamNat.Tau > 0);
   // Cascadia Flare: Heat procs add stacks on a shared 10 s timer, capped at 40, at most one stack per shot.
@@ -671,6 +751,7 @@ export function configure(base: any, mods: any[], opts: any = {}) {
   return { A, sumA, w, B0, modBase: B0 * Math.max(0, 1 + b.dmg), bonus, procBonus, rawElBonus, gs: b.gs, sdmg: b.sdmg, fm: 1 + b.fm, durMult: 1 + b.dur, arc, arcFlare, dmgB: b.dmg, forced: forced.map((fp) => ({ type: fp.type, chance: fp.chance, on: fp.on })), pCrit,
     weakRate: opts.weakRate || 0, wpMult, ccWp, conv: conv ? { from: conv.from, to: conv.to, chance: convChance } : null,
     cc, cm, sc, p, P, rate, r, mag, reload, h, lam, lamT, lamNat, lamExtra, pMax, tauActive, arcRandom, arcChip, arcFlat, arcFlarePct, arcCryo, arcEncumber, arcShiver, arcFortifier, arcSurgeMult, arcHeadshotBonus, arcVoltage, arcProcSet, arcCrux, arcNextShot, arcPlated, arcArmorBonus, arcDoughty: doughtyBonus, arcDuplicated: arcDuplicateFactor, arcOutputMult, arcFrozenMult,
+    forcedCrit, convPerHit, baseExtra, procSrcRate, hasExtraProcs,
     vigP, dyn: dynamic, beam: base.beam || null, microwave: !!(base.beam && base.beam.microwave), dotMult, ammoBase,
     baseCritEff: 1 + (arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc) * (cm - 1) + vigP * hitCritProb(cc, arcCrit) * (cm - 1), arcCrit, ccAvg: arcCrit ? critStackAvg(cc, arcCrit.reset, arcCrit.bonus) : cc, ms: P, arcAmmoEff, mods, elemResult,
     gsStacks, gsPer, gsDur, gcStacks, gcPer, gcDur, gdStacks, gdPer, gdDur };
@@ -697,17 +778,23 @@ function stateAt(cfg: any, env: any, t: number) {
     coldStacks = expMin(muCold, 10, (n) => n);
     frozenProb = poissonAtLeast(muCold, 10);
   }
-  const ccNow = cfg.cc + ePun;
-  const critE = 1 + (ccEff(cfg, ccNow) + (cfg.vigP || 0) * hitCritProb(ccNow, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
+  const wr = cfg.weakRate || 0, vig = cfg.vigP || 0;
+  const ccBody = cfg.cc + ePun, ccWp = cfg.ccWp + ePun;
+  const critBody = 1 + (ccEff(cfg, ccBody) + vig * hitCritProb(ccBody, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
+  const critWp = 1 + (ccEff(cfg, ccWp) + vig * hitCritProb(ccWp, cfg.arcCrit)) * (cfg.cm - 1 + eCold);
+  const critE = (1 - wr) * critBody + wr * critWp;
+  const critDirect = (1 - wr) * critBody + wr * (cfg.wpMult || 1) * critWp;
   const viralE = expMin(muViral, 10, viralMult);
   const armE = armorExpect(A, muCorr, pHeat);
   let U = 0;
   if (cfg.gs) TYPES.forEach((k) => { if (L[k] > 0) U += 1 - Math.exp(-L[k] * Math.min(t, durOf(cfg, k))); });
   if (cfg.microwave && t > 0) U += 1;
-  return { critE, viralE, armE, U, ePun, eCold, pHeat, coldStacks, frozenProb, eCorr: expMin(muCorr, 10, corrStrip), tauMult: cfg.tauActive ? tauMultAt(cfg, t) : 1 };
+  return { critE, critDirect, viralE, armE, U, ePun, eCold, pHeat, coldStacks, frozenProb, eCorr: expMin(muCorr, 10, corrStrip), tauMult: cfg.tauActive ? tauMultAt(cfg, t) : 1 };
 }
 function dpsAt(cfg: any, env: any, t: number, out?: any) {
   const s = stateAt(cfg, env, t), L = ratesAt(cfg, t);
+  const critRate = weightedCritRates(cfg, t, s.ePun, s.critE);
+  const avgCrit = (k: string) => L[k] > 1e-12 ? (critRate[k] || 0) / L[k] : s.critE;
   const outMult = (cfg.arcOutputMult || 1) * (cfg.arcFrozenMult ? 1 + (cfg.arcFrozenMult - 1) * (s.frozenProb || 0) : 1);
   const shiverBonus = cfg.arcShiver ? cfg.arcShiver.per * s.coldStacks : 0;
   const multShiver = cfg.arcShiver && cfg.arcShiver.mult ? shiverBonus : 0;
@@ -722,19 +809,19 @@ function dpsAt(cfg: any, env: any, t: number, out?: any) {
     : (additive > 0 ? Math.max(0, 1 + cfg.dmgB + additive) / Math.max(1e-9, 1 + cfg.dmgB) : 1);
   const procBonus = cfg.procBonus || cfg.bonus;
   const dotBase = cfg.modBase * (cfg.dotMult || 1);
-  let direct = cfg.h * cfg.sumA * fAt * s.critE * cfg.fm * s.armE * s.viralE * surgeMult * outMult, dot = 0;
+  let direct = cfg.h * cfg.sumA * fAt * s.critDirect * cfg.fm * s.armE * s.viralE * surgeMult * outMult, dot = 0;
   const perType: any = out ? {} : null;
   Object.keys(DOT).forEach((k) => {
     const d = DOT[k];
     if (!(L[k] > 0)) return;
     const win = clamp(t - d.delay, 0, ticksOf(cfg, k));
     const stacks = d.cap === Infinity ? L[k] * win : expMin(L[k] * win, d.cap, (n) => n);
-    const v = d.k * dotBase * (1 + (procBonus[k] || 0)) * s.critE * cfg.fm * cfg.fm * s.viralE * (d.armor ? s.armE : 1) * stacks * surgeMult * arcDot * outMult;
+    const v = d.k * dotBase * (1 + (procBonus[k] || 0)) * avgCrit(k) * cfg.fm * cfg.fm * s.viralE * (d.armor ? s.armE : 1) * stacks * surgeMult * arcDot * outMult;
     dot += v;
     if (out) perType[k] = { dps: v, stacks: d.cap === Infinity ? L[k] * Math.min(t, durOf(cfg, k)) : expMin(L[k] * Math.min(t, durOf(cfg, k)), d.cap, (n) => n) };
   });
   if (L.Blast > 0 && t >= durOf(cfg, 'Blast')) {
-    const bv = L.Blast * BLAST_K * dotBase * (1 + (procBonus.Blast || 0)) * s.critE * cfg.fm * cfg.fm * s.armE * s.viralE * surgeMult * arcDot * outMult;
+    const bv = L.Blast * BLAST_K * dotBase * (1 + (procBonus.Blast || 0)) * avgCrit('Blast') * cfg.fm * cfg.fm * s.armE * s.viralE * surgeMult * arcDot * outMult;
     dot += bv; if (out) perType.Blast = { dps: bv, stacks: L.Blast * DUR.Blast };
   }
   if (cfg.sdmg) dot *= (1 + cfg.sdmg);

@@ -883,46 +883,68 @@ class Session {
         }
         // Crux stack from expected weak point hit weight*wr (after direct; not for DoT/procs)
         if (cfg.arcCrux && wr > 0) this.addShared('crux', weight * wr, t);
-        // Procs expectation for this pellet
+        // Procs expectation for this pellet. Each piece carries its effective critical multiplier:
+        // regular/random/conversion-only procs use the unconditional average; forced-on-crit procs use
+        // the critical multiplier conditional on the hit being critical, and overlap between forced-on-crit
+        // and conversion of the same type counts as a single proc.
         const pEff = cfg.tauActive ? p0.p * (1 + 0.1 * Math.min(10, this.active(this.status, 'Tau', t))) : p0.p;
-        const procs: Record<string, number> = {};
-        const addP = (k: string, v: number) => { if (v > EPS) procs[k] = (procs[k] || 0) + v; };
         const tauEff = pEff;
-        for (const k of TYPES) addP(k, weight * tauEff * (cfg.w[k] || 0));
+        const procs: Record<string, number> = {};
+        const procCritSum: Record<string, number> = {};
+        const addP = (k: string, v: number, critMult: number) => {
+          if (!(v > EPS)) return;
+          procs[k] = (procs[k] || 0) + v;
+          procCritSum[k] = (procCritSum[k] || 0) + v * critMult;
+        };
+        for (const k of TYPES) addP(k, weight * tauEff * (cfg.w[k] || 0), st0.critE);
         // duplicate independent status chance for fractional duplicate weight
         if (cfg.arcDuplicateChance) {
           const effCc = (1 - wr) * st0.ccBodyEff.eff + wr * st0.ccWpEff.eff;
           const pTier1 = (c: number) => c <= 0 ? 0 : c <= 1 ? c : c < 2 ? 2 - c : 0;
           const dupP = clamp(cfg.arcDuplicateChance * pTier1(effCc), 0, 1) * weight;
-          if (dupP > EPS) for (const k of TYPES) addP(k, dupP * tauEff * (cfg.w[k] || 0));
+          if (dupP > EPS) for (const k of TYPES) addP(k, dupP * tauEff * (cfg.w[k] || 0), st0.critE);
         }
-        // forced procs on crit (dedup same type)
+        // forced-on-crit + conversion procs, deduplicated by type and weighted by conditional crit multiplier
         const pCrit = (1 - wr) * S.hitCritProb(st0.ccBodyRaw, cfg.arcCrit) + wr * S.hitCritProb(st0.ccWpRaw, cfg.arcCrit);
-        const forceKeep: Record<string, number> = {};
-        (cfg.forced || []).forEach((fp: any) => {
-          if (fp.on !== 'crit') return;
-          const pr = clamp(pCrit * fp.chance, 0, 1);
-          forceKeep[fp.type] = (forceKeep[fp.type] ?? 1) * (1 - pr);
-        });
-        for (const k of Object.keys(forceKeep)) addP(k, weight * (1 - forceKeep[k]));
+        const critE = st0.critE;
+        const mCond = pCrit > EPS ? 1 + (critE - 1) / pCrit : 1;
+        const fcTypes = new Set<string>();
+        for (const fp of (cfg.forced || [])) if (fp.on === 'crit') fcTypes.add(fp.type);
+        let convTo: string | null = null, convB = 0;
         if (cfg.conv && cfg.conv.from && cfg.conv.to && cfg.conv.chance > 0) {
           const mu = tauEff * (cfg.w[cfg.conv.from] || 0);
           if (mu > 0) {
             const nf = Math.floor(mu), fr = mu - nf;
             const pConv = 1 - Math.pow(1 - cfg.conv.chance, nf) * (1 - fr * cfg.conv.chance);
-            addP(cfg.conv.to, weight * pConv);
+            const convType: string = cfg.conv.to;
+            if (pConv > EPS) { convTo = convType; convB = pConv; fcTypes.add(convType); }
           }
+        }
+        for (const k of fcTypes) {
+          let keep = 1;
+          for (const fp of (cfg.forced || [])) {
+            if (fp.on === 'crit' && fp.type === k) keep *= 1 - clamp(pCrit * fp.chance, 0, 1);
+          }
+          const a = 1 - keep;                     // forced-on-crit event probability on any hit
+          const b = convTo === k ? convB : 0;     // conversion event probability on any hit
+          const total = a + b - a * b;
+          if (!(total > EPS)) continue;
+          const partCrit = a + pCrit * b - a * b; // event includes a critical hit
+          const partNon = (1 - pCrit) * b;        // conversion-only on a non-critical hit
+          const avgCrit = (partCrit * mCond + partNon) / total;
+          addP(k, weight * total, avgCrit);
         }
         if (cfg.arcRandom && cfg.arcRandom.chance > 0) {
           const each = weight * cfg.arcRandom.chance * cfg.arcRandom.statuses / S.RANDOM_STATUS.length;
-          for (const k of S.RANDOM_STATUS) addP(k, each);
+          for (const k of S.RANDOM_STATUS) addP(k, each, critE);
         }
         // encumber procs added after pellets
         // apply expected procs in deterministic order
         for (const k of TYPES) {
           const amt = procs[k]; if (!(amt > EPS)) continue;
-          const px = this.playerStats(t), stx = this.targetState(t, px);
-          if (this.applyProc(k, amt, t, stx.critE, px)) {
+          const critUse = (procCritSum[k] || 0) / amt;
+          const px = this.playerStats(t);
+          if (this.applyProc(k, amt, t, critUse, px)) {
             if (!this.respawn) return this.finishShot(t, true);
             break; // killed by a proc: remaining expected procs of this pellet are skipped
           }
@@ -1134,30 +1156,38 @@ class Session {
           }
         }
         if (!procDead) {
-          // Forced procs (Hunter Munitions etc.): single merged crit roll per tick, applied once.
+          // Forced-on-crit + conversion procs (Hunter Munitions etc.): single merged crit roll per tick,
+          // deduplicated per type and weighted by the critical multiplier conditional on a critical hit.
           const pCrit = (1 - wr) * S.hitCritProb(st0.ccBodyRaw, cfg.arcCrit) + wr * S.hitCritProb(st0.ccWpRaw, cfg.arcCrit);
-          const forceKeep: Record<string, number> = {};
-          (cfg.forced || []).forEach((fp: any) => {
-            if (fp.on !== 'crit') return;
-            const pr = clamp(pCrit * fp.chance, 0, 1);
-            forceKeep[fp.type] = (forceKeep[fp.type] ?? 1) * (1 - pr);
-          });
-          for (const k of Object.keys(forceKeep)) {
-            const amt = 1 - forceKeep[k];
-            if (amt > EPS && this.applyProc(k, amt, t, st0.critE, this.playerStats(t), { procScale })) {
-              if (!this.respawn) return this.finishShot(t, true);
-              procDead = true; break;
+          const critE = st0.critE;
+          const mCond = pCrit > EPS ? 1 + (critE - 1) / pCrit : 1;
+          const fcTypes = new Set<string>();
+          for (const fp of (cfg.forced || [])) if (fp.on === 'crit') fcTypes.add(fp.type);
+          let convTo: string | null = null, convB = 0;
+          if (cfg.conv && cfg.conv.from && cfg.conv.to && cfg.conv.chance > 0) {
+            const muConv = P * pEff * (cfg.w[cfg.conv.from] || 0);
+            if (muConv > 0) {
+              const nf = Math.floor(muConv), fr = muConv - nf;
+              const pConv = 1 - Math.pow(1 - cfg.conv.chance, nf) * (1 - fr * cfg.conv.chance);
+              const convType: string = cfg.conv.to;
+              if (pConv > EPS) { convTo = convType; convB = pConv; fcTypes.add(convType); }
             }
           }
-        }
-        if (!procDead && cfg.conv && cfg.conv.from && cfg.conv.to && cfg.conv.chance > 0) {
-          const muConv = P * pEff * (cfg.w[cfg.conv.from] || 0);
-          if (muConv > 0) {
-            const nf = Math.floor(muConv), fr = muConv - nf;
-            const pConv = 1 - Math.pow(1 - cfg.conv.chance, nf) * (1 - fr * cfg.conv.chance);
-            if (pConv > EPS && this.applyProc(cfg.conv.to, pConv, t, st0.critE, this.playerStats(t), { procScale })) {
+          for (const k of fcTypes) {
+            let keep = 1;
+            for (const fp of (cfg.forced || [])) {
+              if (fp.on === 'crit' && fp.type === k) keep *= 1 - clamp(pCrit * fp.chance, 0, 1);
+            }
+            const a = 1 - keep;
+            const b = convTo === k ? convB : 0;
+            const total = a + b - a * b;
+            if (!(total > EPS)) continue;
+            const partCrit = a + pCrit * b - a * b;
+            const partNon = (1 - pCrit) * b;
+            const avgCrit = (partCrit * mCond + partNon) / total;
+            if (this.applyProc(k, total, t, avgCrit, this.playerStats(t), { procScale })) {
               if (!this.respawn) return this.finishShot(t, true);
-              procDead = true;
+              procDead = true; break;
             }
           }
         }

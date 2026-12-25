@@ -7,9 +7,22 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2612250336';
+export const APP_VERSION = '2612250428';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2612250428',
+    date: '25 Dec 2026 · 04:28',
+    title: 'Hunter Munitions precision: conditional crit damage and conversion dedup',
+    summary: 'Hunter Munitions’ forced Slash now uses the critical multiplier of the critical hit that triggered it in the analytic and deterministic expected-value engines, and its overlap with Hemorrhage / Internal Bleeding conversion is counted as one forced Slash (54.5% at 35%, 79% at 70% slow cadence) instead of being added. The stochastic fightSim already rolled real critical tiers and deduplicated forced-proc types; both expected engines now match it.',
+    changes: [
+      'Analytic engine (src/engines/sim.ts): configure() now stores forcedCrit, convPerHit, baseExtra and procSrcRate. pCritAt() and weightedCritRates() compute per-type forced events with current expected Puncture stacks; forced-on-crit parts use the conditional critical multiplier M_cond = 1 + (critE − 1) / pCrit, while regular/random procs and conversion-only use critE (non-critical conversion uses ×1). stateAt() mixes body and weak-point crit chance/crit multiplier for critE and critDirect, dpsAt() applies the per-type weighted multiplier to DoTs, and ratesAt() combines natural × Tau, base extras and the forced/conversion union without scaling forced procs by Tau.',
+      'Deterministic expected engine (src/engines/combat.ts): pellet and merged beam tick paths deduplicate Hunter Munitions and Hemorrhage/Internal Bleeding into one forced event per type (a + b − a·b) and apply its critical part with M_cond and its non-critical conversion with ×1. Beam procs stay once per merged tick. fight.ts layerRateParts() uses the same per-type weighted critical multiplier for DoTs.',
+      'Cleanup: model.without() removes forced/conversion sources for the removed type and the conversion output when its source type is removed; the status-free baseline (evNone) strips all proc fields so forced, random or conversion procs cannot leak into it. Parity fixture case 2 (Strun Wraith + Hunter Munitions) updated: deterministic TTK 18.2028 → 15.6547 s, analytic DPS 1148.9 → 1427.7 (direct unchanged at 285.85, DoT 863.1 → 1141.9).',
+      'Tests and docs: new src/engines/hunterMunitions.test.ts (6 tests) covers the conditional multiplier in analytic, deterministic and beam paths, 54.5% / 79% / 93.7% deduplication, mixed critical weighting, fixed-seed stochastic agreement and without(). README, docs/model.md, /info, AGENTS.md and todo.md explain the rule and the remaining limit (time-dependent expected/real Puncture stacks versus the static max; exact within-hit Puncture/crit correlation is approximated). 192 Vitest tests; 88 E2E.',
+      'Backup before this round: branch backup/pre-hmprecision-2612250424, tag backup-2612250424 and ZIP warframe-autobuild-backup-2612250424.zip. Version 2612250428.',
+    ],
+  },
   {
     version: '2612250336',
     date: '25 Dec 2026 · 03:36',

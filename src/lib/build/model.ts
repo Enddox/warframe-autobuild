@@ -265,6 +265,19 @@ export function without(cfg: any, type: string) {
   c.lamT = Object.assign({}, cfg.lamT); c.lamT[type] = 0;
   if (cfg.lamNat) { c.lamNat = Object.assign({}, cfg.lamNat); c.lamNat[type] = 0; }
   if (cfg.lamExtra) { c.lamExtra = Object.assign({}, cfg.lamExtra); c.lamExtra[type] = 0; }
+  if (cfg.baseExtra) { c.baseExtra = Object.assign({}, cfg.baseExtra); c.baseExtra[type] = 0; }
+  if (cfg.forcedCrit) {
+    c.forcedCrit = Object.assign({}, cfg.forcedCrit);
+    c.forcedCrit[type] = [];
+  }
+  if (cfg.convPerHit) {
+    c.convPerHit = Object.assign({}, cfg.convPerHit);
+    c.convPerHit[type] = 0;
+    if (cfg.conv && (cfg.conv.from === type || cfg.conv.to === type)) {
+      c.convPerHit[cfg.conv.to] = 0;
+      c.conv = Object.assign({}, cfg.conv, { chance: 0 });
+    }
+  }
   if (type === 'Tau') c.tauActive = false;
   return c;
 }
@@ -567,7 +580,12 @@ export function finish(ctx: BuildContext, chosen: Mod[], exh: ExhaustiveInfo | n
   const built = F.evaluateBuild(base, chosen, enemy, env, ctx.goal, opts);
   const stockOpts = Object.assign({}, opts, { arcane: null });
   const stock = F.evaluateBuild(base, [], enemy, env, ctx.goal, stockOpts);
-  const noProcs = Object.assign({}, built.cfg); noProcs.lamT = {}; S.TYPES.forEach((k) => { noProcs.lamT[k] = 0; });
+  // Baseline with every status source stripped (natural, forced, conversion, random and Cryogenic extras).
+  const noProcs = Object.assign({}, built.cfg);
+  noProcs.lamT = {}; noProcs.lamNat = {}; noProcs.lamExtra = {}; noProcs.baseExtra = {}; noProcs.forcedCrit = {}; noProcs.convPerHit = {};
+  S.TYPES.forEach((k) => { noProcs.lamT[k] = 0; noProcs.lamNat[k] = 0; noProcs.lamExtra[k] = 0; noProcs.baseExtra[k] = 0; });
+  noProcs.conv = built.cfg.conv ? Object.assign({}, built.cfg.conv, { chance: 0 }) : null;
+  noProcs.tauActive = false;
   const evNone = F.engage(noProcs, enemy, env);
   let evNoArc: any = null;
   if (opts.arcane) evNoArc = F.evaluateBuild(base, chosen, enemy, env, ctx.goal, Object.assign({}, opts, { arcane: null })).ev;

@@ -879,8 +879,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Riven compare: choose your weapon arcane and its conditions');
-  await expect(page.locator('.changelog-list')).toContainText('2612250336');
+  await expect(page.locator('.changelog-list')).toContainText('Hunter Munitions precision: conditional crit damage and conversion dedup');
+  await expect(page.locator('.changelog-list')).toContainText('2612250428');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {
