@@ -17,7 +17,7 @@ async function openBuild(page: Page, query: string) {
 }
 
 function cleanSlotNames(texts: string[]) {
-  return texts.map((t) => t.replace(/≈/g, '').replace(/\s*\([+-][^)]*% DPS\)\s*$/, '').trim());
+  return texts.map((t) => t.replace(/≈/g, '').replace(/\s*\([^)]*% DPS[^)]*\)\s*$/, '').trim());
 }
 
 test('home shows the dataset overview and navigation', async ({ page }) => {
@@ -180,6 +180,23 @@ test('Simular shows Cargando... while working and returns to normal', async ({ p
   await expect(btn).toHaveCSS('opacity', '1');
 });
 
+test('slot % DPS is a simulated paired marginal and the Riven shows it too', async ({ page }) => {
+  await page.goto('/build?weapon=Lex%20Prime&slot=Secondary&rv=1&rvsc=145&rvms=191');
+  await page.locator('#simBtn').click();
+  await expect(page.locator('.cmp')).toBeVisible();
+  await expect(page.locator('.slot.riven-slot')).toContainText('Your Riven');
+  // Wait until the paired simulation finishes refining every slot (async, precision-first).
+  await expect(page.locator('.slots')).toHaveAttribute('data-marginal', 'done', { timeout: 90000 });
+  const rivenName = page.locator('.slot.riven-slot .name');
+  await expect(rivenName).toContainText(/\(\+[\d.]+% DPS ±[\d.]+\)/);
+  await expect(rivenName.locator('.slot-pct')).toHaveAttribute('title', /Simulated paired marginal/);
+  // A normal mod slot shows the same simulated format (no longer the old stock-normalized analytic count).
+  const modName = page.locator('.slots .slot').filter({ hasText: 'Galvanized Shot' }).locator('.name');
+  await expect(modName).toContainText(/\(\+[\d.]+% DPS ±[\d.]+\)/);
+  await expect(page.locator('.slot-pct-note')).toContainText('paired simulated marginal');
+  await expect(page.locator('.slot-pct-note')).toContainText('not additive across slots');
+});
+
 test('build applies a Riven and a forced mod', async ({ page }) => {
   await page.goto('/build?weapon=Soma%20Prime&slot=Primary&rv=1&rvdmg=150&rvms=80&fm=Hellfire');
   await expect(page.locator('#rvSwitch')).toBeChecked();
@@ -335,7 +352,7 @@ test('conditional arcanes start on and numeric conditions start at max', async (
   await expect(page).not.toHaveURL(/overcharge=0/);
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
-  await expect(page.locator('.arcane-slot')).toContainText('% DPS');
+  await expect(page.locator('.arcane-slot')).toContainText('% DPS ±');
 
   await pickCombo(page, 'arcSel', 'Cascadia Accuracy');
   await expect(page.locator('#arcAccuracyChk')).toBeChecked();
@@ -356,7 +373,7 @@ test('conditional arcanes start on and numeric conditions start at max', async (
   await page.locator('#simBtn').click();
   await expect(page.locator('#simBtn')).not.toHaveClass(/sim-loading|pending/);
   await expect(page.locator('.arcane-slot .fx')).toContainText('100.20%');
-  await expect(page.locator('.arcane-slot')).toContainText('% DPS');
+  await expect(page.locator('.arcane-slot')).toContainText('% DPS ±');
 
   await pickCombo(page, 'arcSel', 'Secondary Dauntless');
   await expect(page.locator('#arcDauntlessChk')).toBeChecked();
@@ -805,8 +822,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Precise dynamic stack report: all buffs, all runs, real stat ranges and Chipflip fix');
-  await expect(page.locator('.changelog-list')).toContainText('2612241856');
+  await expect(page.locator('.changelog-list')).toContainText('Precision-first simulated % DPS per slot, including Your Riven');
+  await expect(page.locator('.changelog-list')).toContainText('2612250245');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

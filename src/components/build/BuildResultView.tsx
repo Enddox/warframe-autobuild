@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import * as F from '../../engines/fight';
 import * as S from '../../engines/sim';
+import { horizonForRate } from '../../engines/precision';
+import { runMarginalStudy, type MarginalEstimate, type MarginalVariant } from '../../engines/marginal';
 import { ARCANES_DATA, ENEMIES_DATA, MODS_DATA } from '../../data';
 import { fmt, pct } from '../../lib/format';
 import { arcaneInfo, arcaneOptions, applicable, context, currentArcane, disabled, exilusInfo, exilusOptions, fxText, isAdversaryWeapon, setSummary, ARC_KINSHIP_MAX_BUFFS, ARC_OVERCHARGE_ENERGY_MAX, ARC_WARFRAME_ARMOR_MAX, ARC_EXPOSURE_MAX_STACKS, ARC_RETALIATION_SHIELDS_MAX, ARC_RETALIATION_OVERSHIELDS_MAX } from '../../lib/build/model';
@@ -186,6 +188,27 @@ function HowItWorks() {
   );
 }
 
+function fmtGainValue(gain: number) {
+  return Math.abs(gain) >= 1000 ? (gain / 1000).toFixed(1) + 'k' : gain.toFixed(1);
+}
+function fmtGainCi(ci: number | null) {
+  if (ci == null || !Number.isFinite(ci)) return '';
+  if (ci < 0.05) return '<0.1';
+  return ci >= 1000 ? (ci / 1000).toFixed(1) + 'k' : ci.toFixed(1);
+}
+function MarginalPct({ est, horizon, running, noun = 'slot' }: { est?: MarginalEstimate; horizon: number; running: boolean; noun?: string }) {
+  if (!est) return null;
+  const ciText = fmtGainCi(est.ci);
+  const ciTitle = ciText ? `±${ciText}` : 'not estimable yet';
+  const title = est.gain == null
+    ? `Simulated paired marginal could not be estimated: no paired run killed on both sides (${est.valid}/${est.runs} valid) at a ${horizon} s horizon with 5 warm-up kills.`
+    : `Simulated paired marginal with the same shot-by-shot fightSim engine that chooses the build. This ${noun} changes kill-speed (effective DPS vs the same enemy) by ${est.gain >= 0 ? '+' : ''}${fmtGainValue(est.gain)}% relative to the same build without it (kill-speed ratio ${(1 + est.gain / 100).toFixed(2)}x). Computed run by run as T_without / T_with - 1 over ${est.runs} common-seed paired runs (${est.valid} valid; horizon ${horizon} s, 5 warm-up kills, trace off), 95% CI ${ciTitle} percentage points${est.atMax ? '; reached the 192-run cap' : est.converged ? '; confidence target reached' : ''}${running ? '; still refining' : ''}. Marginal contributions are not additive across slots and are not normalized to the unmodded weapon.`;
+  const text = est.gain == null
+    ? '(n/a % DPS)'
+    : `(${est.gain >= 0 ? '+' : ''}${fmtGainValue(est.gain)}% DPS${ciText ? ` ±${ciText}` : ''})`;
+  return <span className={`muted slot-pct${running ? ' refining' : ''}`} title={title}>{text}</span>;
+}
+
 export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateChange, onAutoArcChange, onElemChange, onAutoElemChange, onExilusChange, onToggleOwned, onEnableAll }: Props) {
   const { state: snapState, result: R, loadMs } = snapshot;
   const w = R.w, cfg = R.built.cfg, ev = R.built.ev, sCfg = R.stock.cfg, sEv = R.stock.ev, e = R.enemy;
@@ -193,51 +216,71 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
   const kinboundActive = R.chosen.filter((x) => x.set === 'Kinbound').length >= 2;
   const sacrificialActive = R.chosen.filter((x) => x.set === 'Sacrificial').length >= 2;
 
-  const fullRate = (ev.dps || ev.rate) || 0;
-
-  const slotPct = useMemo(() => {
-    const out: Array<number | null> = [];
-    const opts = R.opts;
-    for (let si = 0; si < 8; si++) {
-      const cc = R.chosen[si];
-      if (!cc || cc.isRiven) { out.push(null); continue; }
-      const withoutMod = R.chosen.filter((_m, idx) => idx !== si);
-      const wBuild = F.evaluateBuild(R.base, withoutMod, R.enemy, { T: snapState.T || 60 }, snapState.goal, opts);
-      const wRate = (wBuild && wBuild.ev) ? wBuild.ev.rate : 0;
-      const baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
-      out.push((fullRate - wRate) / baseRate * 100);
+  type MarginalState = { snapshot?: BuildSnapshot; running: boolean; data: Record<string, MarginalEstimate>; horizon: number };
+  const [marginal, setMarginal] = useState<MarginalState>({ running: true, data: {}, horizon: 60 });
+  // Ignore the previous snapshot's percentages during the render before its effect starts.
+  const m: MarginalState = marginal.snapshot === snapshot ? marginal : { running: true, data: {}, horizon: marginal.horizon };
+  // Every slot % DPS (including the Riven, arcane and progenitor bonus) is a paired Monte Carlo
+  // marginal with the real fightSim engine, using the same seeds for the full build and each
+  // variant that removes one element. Batches refine until the 95% CI meets absTol/relTol or 192 runs.
+  useEffect(() => {
+    let alive = true;
+    const horizon = horizonForRate(R.built.ev.rate, 30, 300);
+    const evalEnv = { T: horizon, shieldMech: !!snapState.shieldMech };
+    const variants: MarginalVariant[] = [];
+    for (let i = 0; i < 8; i++) {
+      if (!R.chosen[i]) continue;
+      const withoutMod = R.chosen.filter((_m, idx) => idx !== i);
+      const wb = F.evaluateBuild(R.base, withoutMod, R.enemy, evalEnv, snapState.goal, R.opts);
+      if (wb) variants.push({ key: `slot-${i}`, cfg: wb.cfg });
     }
-    return out;
-  }, [snapshot, fullRate]);
-
-  const ebPct = useMemo(() => {
-    if (!(snapState.elemBonus || snapState.autoElem)) return 0;
-    const tmp: BuildState = { ...snapState, elemBonus: '', autoElem: false };
-    const noEbCtx = context(w, tmp.idx, tmp);
-    const noEbBuild = F.evaluateBuild(noEbCtx.base, R.chosen, noEbCtx.enemy, { T: snapState.T || 60 }, snapState.goal, R.opts);
-    const noEbRate = (noEbBuild && noEbBuild.ev) ? (noEbBuild.ev.dps || noEbBuild.ev.rate) : 0;
-    const baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
-    return (fullRate - noEbRate) / baseRate * 100;
-  }, [snapshot, fullRate, w, R.chosen, R.opts, R.stock]);
-  const ebPctStr = (ebPct >= 1000 || ebPct <= -1000) ? ((ebPct / 1000).toFixed(1) + 'k') : ebPct.toFixed(1);
+    const snapArc = currentArcane(w, snapState.arc, snapState.arcState);
+    if (snapArc && snapArc.modeled !== false && R.opts.arcane && R.opts.arcane.name === snapArc.name) {
+      const wb = F.evaluateBuild(R.base, R.chosen, R.enemy, evalEnv, snapState.goal, Object.assign({}, R.opts, { arcane: null }));
+      if (wb) variants.push({ key: 'arcane', cfg: wb.cfg });
+    }
+    if ((snapState.elemBonus || snapState.autoElem) && isAdversaryWeapon(w.name)) {
+      const tmp: BuildState = { ...snapState, elemBonus: '', autoElem: false };
+      const noEbCtx = context(w, tmp.idx, tmp);
+      const wb = F.evaluateBuild(noEbCtx.base, R.chosen, R.enemy, evalEnv, snapState.goal, R.opts);
+      if (wb) variants.push({ key: 'eb', cfg: wb.cfg });
+    }
+    setMarginal({ snapshot, running: true, data: {}, horizon });
+    if (!variants.length) {
+      setMarginal({ snapshot, running: false, data: {}, horizon });
+      return () => { alive = false; };
+    }
+    runMarginalStudy({
+      fullCfg: R.built.cfg, enemy: R.enemy, env: { shieldMech: !!snapState.shieldMech },
+      variants, T: horizon, warmupKills: 5, initialRuns: 48, batchRuns: 24, maxRuns: 192,
+      absTol: 0.5, relTol: 0.02, seed: 1,
+      isCancelled: () => !alive,
+      onProgress: (data) => { if (alive) setMarginal({ snapshot, running: true, data, horizon }); },
+    }).then((res) => {
+      if (alive && res) setMarginal({ snapshot, running: false, data: res, horizon });
+    }).catch(() => {
+      if (alive) setMarginal({ snapshot, running: false, data: {}, horizon });
+    });
+    return () => { alive = false; };
+  }, [snapshot]);
 
   const slots: ReactNode[] = [];
   for (let i = 0; i < 8; i++) {
     const c = R.chosen[i];
-    const p = slotPct[i];
-    const ps = p == null ? '' : (p >= 1000 || p <= -1000 ? (p / 1000).toFixed(1) + 'k' : p.toFixed(1));
+    const pct = m.data[`slot-${i}`];
+    const pctNode = pct ? <MarginalPct est={pct} horizon={m.horizon} running={m.running} noun={c && c.isRiven ? 'Riven' : 'mod'} /> : null;
     slots.push(
       <div key={i} className={`slot${c ? (c.isRiven ? ' riven-slot' : '') : ' empty-slot'}`}>
         <span className="n">SLOT {i + 1}{c && c.isRiven ? ' · RIVEN' : ''}</span>
         {c && c.isRiven ? (
           <>
-            <span className="name">Your Riven</span>
+            <span className="name">Your Riven{pctNode ? <> {pctNode}</> : null}</span>
             <span className="fx">{fxText(c, melee, kinboundActive, sacrificialActive) || 'no stats yet'}</span>
             <span className="muted" style={{ fontSize: '.78rem' }}>Locked in. Turn the Riven off above to remove it.</span>
           </>
         ) : c ? (
           <>
-            <span className="name">{c.wiki ? <a className="wiki-link" href={c.wiki} target="_blank" rel="noopener noreferrer" title={`${c.name} on WARFRAME Wiki`}>{c.name}</a> : c.name}{c.verified ? '' : <span className="muted" title="Value not re-checked against the wiki"> ≈</span>}{p != null ? <span className="muted" style={{ fontSize: '.78rem' }}> ({p >= 0 ? '+' : ''}{ps}% DPS)</span> : null}</span>
+            <span className="name">{c.wiki ? <a className="wiki-link" href={c.wiki} target="_blank" rel="noopener noreferrer" title={`${c.name} on WARFRAME Wiki`}>{c.name}</a> : c.name}{c.verified ? '' : <span className="muted" title="Value not re-checked against the wiki"> ≈</span>}{pctNode ? <> {pctNode}</> : null}</span>
             <span className="fx" title={c.note || undefined}>{fxText(c, melee, kinboundActive, sacrificialActive)}</span>
             {disabled.has(c.name)
               ? <button type="button" className="own-btn on" onClick={() => onToggleOwned(c.name, true)}>I have it now</button>
@@ -288,15 +331,9 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
       reason: a.modeled === false || a.kind === 'unmodeled' ? (a.note || 'Not modeled') : undefined,
     })),
   ];
-  let arcPctStr = '';
-  if (arcCurrent && arcCurrent.modeled !== false && R.opts.arcane && R.opts.arcane.name === arcCurrent.name) {
-    const noArcBuild = F.evaluateBuild(R.base, R.chosen, R.enemy, { T: snapState.T || 60 }, snapState.goal, Object.assign({}, R.opts, { arcane: null }));
-    const noArcRate = (noArcBuild && noArcBuild.ev) ? noArcBuild.ev.rate : 0;
-    const baseRate = (R.stock && R.stock.ev && (R.stock.ev.dps || R.stock.ev.rate)) ? (R.stock.ev.dps || R.stock.ev.rate) : (fullRate || 1);
-    const ap = (fullRate - noArcRate) / baseRate * 100;
-    const aps = (ap >= 1000 || ap <= -1000) ? ((ap / 1000).toFixed(1) + 'k') : ap.toFixed(1);
-    arcPctStr = `(${ap >= 0 ? '+' : ''}${aps}% DPS)`;
-  }
+  const arcPctEst = arcCurrent && arcCurrent.modeled !== false && R.opts.arcane && R.opts.arcane.name === arcCurrent.name
+    ? m.data.arcane
+    : undefined;
   const arcBlock = (
     <div className="slot exilus-slot arcane-slot">
       <span className="n">ARCANE SLOT</span>
@@ -479,7 +516,7 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
       <label style={{ marginLeft: 8, fontSize: '.85rem' }}>
         <input type="checkbox" checked={liveState.autoArc} onChange={(ev2) => onAutoArcChange(ev2.target.checked)} /> Auto arcanes
       </label>
-      {arcPctStr ? <span className="muted" style={{ fontSize: '.78rem' }}>{arcPctStr}</span> : null}
+      {arcPctEst ? <MarginalPct est={arcPctEst} horizon={m.horizon} running={m.running} noun="arcane" /> : null}
       <span className="muted exilus-note">Needs an Arcane Adapter.</span>
     </div>
   );
@@ -577,7 +614,7 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
               <input type="checkbox" id="autoElemChk" checked={liveState.autoElem} onChange={(ev2) => onAutoElemChange(ev2.target.checked)} />
               <span className="track" /> Auto progenitor bonus
             </label>
-            {liveState.elemBonus || liveState.autoElem ? <span className="muted" style={{ fontSize: '.78rem' }}>({ebPct >= 0 ? '+' : ''}{ebPctStr}% DPS)</span> : null}
+            {liveState.elemBonus || liveState.autoElem ? <MarginalPct est={m.data.eb} horizon={m.horizon} running={m.running} noun="progenitor bonus" /> : null}
           </div>
           <p className="muted" style={{ margin: '8px 0 0', fontSize: '.84rem' }}>Kuva / Coda / Tenet weapons roll a 25%–60% progenitor bonus of one element based on the weapon's base damage. This calculator uses the maximum 60% as extra base damage of the selected element.</p>
         </section>
@@ -585,7 +622,12 @@ export function BuildResultView({ snapshot, liveState, onArcChange, onArcStateCh
 
         <section className="panel">
           <h3>Recommended mods · Fastest kill</h3>
-          <div className="slots">{slots}{exBlock}{arcBlock}</div>
+          <div className="slots" data-marginal={m.running ? 'running' : 'done'}>{slots}{exBlock}{arcBlock}</div>
+          <p className="muted slot-pct-note" style={{ margin: '10px 0 0', fontSize: '.82rem' }}>
+            {m.running
+              ? `Simulating paired % DPS per slot with fightSim (${m.horizon} s horizon, 5-kill warm-up, up to 192 runs)…`
+              : `% DPS on each slot is a paired simulated marginal: kill-speed gain of this build versus the same build without that slot (effective DPS scales by the same factor; horizon ${m.horizon} s, 5-kill warm-up, 95% CI in each tooltip). It is not additive across slots.`}
+          </p>
           {elOrder.length ? (
             <p className="muted" style={{ marginTop: 14, fontSize: '.9rem' }}>
               Slots are read left to right, top to bottom. {elOrder.length > 1 ? <>Place the elemental mods in this order: <strong style={{ color: 'var(--text)' }}>{elOrder.map((x) => x.name).join(' → ')}</strong>. </> : null}

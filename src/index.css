@@ -578,6 +578,8 @@ details.how code { font-family: var(--mono); font-size: .85em; color: #fff; back
 .stackstats { background: #141418; border: 1px solid var(--border); padding: 10px 14px; margin: 14px 0 6px; font-size: .82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .stackstats span:first-child { color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; white-space: normal; overflow-wrap: anywhere; }
 .stack { background: #1b1b20; border: 1px solid #35353e; border-radius: 0; padding: 3px 9px; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; max-width: 100%; color: #e6e6e8; }
+.slot-pct { font-size: .78rem; font-variant-numeric: tabular-nums; }
+.slot-pct-note { font-variant-numeric: tabular-nums; }
 .progress { height: 8px; border-radius: 0; background: #1a1a1f; overflow: hidden; margin-top: 14px; }
 .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); transition: width .15s linear; }
 .sim-float {

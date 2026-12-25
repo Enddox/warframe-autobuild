@@ -1455,8 +1455,10 @@ export function discreteSustained(cfg: any, enemy: any, env: any = {}) {
 export interface FightSimResult {
   runs: number; T: number; mean: number[]; p10: number[]; p90: number[];
   kills: number; killsP10: number; killsP90: number; ttk: number | null; firstTtk: number | null; killedRuns: number;
-  /* Precision/steady-state fields: per-run mean interval after discarding env.warmupKills kills. */
-  steadyTtk: number | null; steadyRate: number; steadySamples: number[];
+  /* Precision/steady-state fields: per-run mean interval after discarding env.warmupKills kills.
+   * steadyPerRun is index-aligned with the run sequence (null when that run killed nobody), so paired
+   * common-seed studies can compare the same runs without losing alignment. */
+  steadyTtk: number | null; steadyRate: number; steadySamples: number[]; steadyPerRun: Array<number | null>;
   procs: Record<string, number>; reloadEvents: Array<{ start: number; end: number }>; dmgPerSec: number[];
   /* Observed min/max raw value of every tracked dynamic buff across ALL runs (stack counts; 0/1 for Chipflip; bonus for Plated Round). */
   buffStats: Record<string, { min: number; max: number }>;
@@ -1469,6 +1471,7 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
   const bins = Math.ceil(T);
   const warmup = Math.max(0, Math.floor(env.warmupKills || 0));
   const steadySamples: number[] = [];
+  const steadyPerRun: Array<number | null> = [];
   const killsAt: number[][] = [], totalKills: number[] = [], ttks: number[] = [], firsts: number[] = [];
   let traceOut: any = null;
   const procAgg: Record<string, number> = {};
@@ -1493,12 +1496,14 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
       ttks.push(kills[i] - prev);
       if (i === 0) firsts.push(kills[i]);
     }
+    let runSteady: number | null = null;
     if (kills.length) {
       const w = Math.min(warmup, Math.max(0, kills.length - 2));
       let sum = 0, n = 0;
       for (let i = w; i < kills.length; i++) { sum += kills[i] - (i === 0 ? 0 : kills[i - 1]); n++; }
-      if (n > 0) steadySamples.push(sum / n);
+      if (n > 0) { runSteady = sum / n; steadySamples.push(runSteady); }
     }
+    steadyPerRun.push(runSteady);
     for (const k of Object.keys(s.procTotals)) procAgg[k] = (procAgg[k] || 0) + s.procTotals[k];
     totalShots += s.shotsFired; totalCrit += s.critHits; totalHits += s.hitCount; totalReloadTime += s.events.reloads.reduce((a, e) => a + (Math.min(T, e.end) - Math.min(T, e.start)), 0);
     totalDirect += s.damageTotals.direct || 0; totalDot += s.damageTotals.dot || 0; totalArcane += s.damageTotals.arcane || 0;
@@ -1558,7 +1563,7 @@ export function runFightSim(cfg: any, enemy: any, env: any, runs: number, seed =
     ttk: ttks.length ? ttks.reduce((a, b) => a + b, 0) / ttks.length : null,
     firstTtk: firsts.length ? firsts.reduce((a, b) => a + b, 0) / firsts.length : null,
     killedRuns: firsts.length / runs, procs,
-    steadyTtk, steadyRate: steadyTtk != null && steadyTtk > 0 ? 1 / steadyTtk : 0, steadySamples,
+    steadyTtk, steadyRate: steadyTtk != null && steadyTtk > 0 ? 1 / steadyTtk : 0, steadySamples, steadyPerRun,
     reloadEvents: traceOut ? traceOut.reloads : [],
     dmgPerSec: traceOut ? traceOut.dmgPerSec() : new Array(bins).fill(0),
     buffStats, changedStats, trace: traceOut,

@@ -7,9 +7,22 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2612241856';
+export const APP_VERSION = '2612250245';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2612250245',
+    date: '25 Dec 2026 · 02:45',
+    title: 'Precision-first simulated % DPS per slot, including Your Riven',
+    summary: 'Every slot % DPS — all 8 mod slots, Your Riven, the modeled arcane and the progenitor bonus — is now a paired Monte Carlo marginal measured with the same shot-by-shot fightSim engine that decides the build, with common seeds, adaptive run batches, a 95% confidence interval and an explicit non-additive marginal definition. The old stock-normalized analytic percentage is gone and the Riven now shows its own % DPS like every other slot.',
+    changes: [
+      'New src/engines/marginal.ts: pairedGain() compares the full build and a variant that removes one element run by run with the same seeds, warm-up and horizon: gain_r = T_without[r] / T_full[r] - 1, mean x100 = % DPS (kill-speed gain; effective DPS vs the same enemy scales by the same factor), 95% CI = 1.96 x paired SE. runMarginalStudy() runs 48 initial paired runs, batches of 24 up to 192, stops early when the CI is <= max(0.5 pp, 2% of |gain|), yields control between batches, reports progress and can be cancelled. runFightSim() now exposes steadyPerRun (index-aligned per-run steady TTK; null when that run killed nobody) so common-seed pairing stays exact; trace:false runs skip buff bookkeeping.',
+      'UI (BuildResultView): all equipped slot percentages are computed asynchronously after the snapshot with the real engine, never with the analytic leave-one-out stock-normalized formula. The variant list includes every equipped mod slot, the Riven in its slot (removing it keeps the other 7 mods), the modeled arcane, and the progenitor elemental bonus on Kuva/Coda/Tenet weapons. Slot text shows (+X% DPS ±Y pp), or (n/a % DPS) if one side never killed; hover gives the exact definition, kill-speed ratio, runs, valid pairs, horizon, warm-up and whether the CI target or 192-run cap was reached. The note under the slots and data-marginal="running|done" state make the method visible.',
+      'Definition clarified: “% DPS” is now the paired simulated gain of this build versus the same build without that slot (for example Braton +145% status / +191% multishot Riven: +81.5% DPS ±1.5 at 120 paired runs on the sample; Lex Prime + Secondary Enervate: Galvanized Diffusion +101.4% ±2.2, Enervate +34.9% ±1.0). It is not a share of the final build, not normalized to the unmodded weapon and not additive across slots; marginals are measured with the real stacks, procs, overkill, resets and optional shield gate of fightSim. The “Stock vs. built” table and status-effect “Kill speed gained” column remain analytic estimates, clearly separate from the slot percentages.',
+      'Tests: new src/engines/marginal.test.ts (7 tests) covers paired mean/CI/null handling, tolerance scaling, early convergence, shared seed offsets and max-run batching, a stopped variant alongside a refining one, cancellation and a real fightSim damage-mod integration. E2E adds a Lex Prime + Riven test that waits for the simulated marginal on both the Riven and Galvanized Shot and checks the tooltip/note; slot-name cleanup accepts the ± suffix and arcane assertions wait for the numeric CI format. Total 177 Vitest tests and 82 E2E.',
+      'Docs /info, README, docs/model.md, AGENTS.md and todo.md updated with the metric, precision limits (95% CI ±0.5–2.8 pp in measured builds; 192-run cap) and remaining scope. Backup before this round: branch backup/pre-simdps-2612250239, tag backup-2612250239 and ZIP warframe-autobuild-backup-2612250239.zip. Version 2612250245.',
+    ],
+  },
   {
     version: '2612241856',
     date: '26 Dec 2026 · 18:56',
