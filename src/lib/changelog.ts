@@ -7,9 +7,23 @@ export interface ChangelogEntry {
 }
 
 /* Version codes are local date + 24-hour time: DDMMYYHHmm. */
-export const APP_VERSION = '2612250245';
+export const APP_VERSION = '2612250310';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2612250310',
+    date: '25 Dec 2026 · 03:10',
+    title: 'New Riven compare page: choose a weapon, enter two Rivens, get the stronger one',
+    summary: 'A dedicated /riven-compare page lets you choose a weapon, type two Rivens and see which one is better. Each Riven is fitted with the precision-first 8-mod autobuild around it, then both builds fight the same target with common seeds; the page reports the winner, the simulated effective DPS, each Riven’s own % DPS gain and the supporting mods chosen around it.',
+    changes: [
+      'New src/pages/RivenComparePage.tsx and route /riven-compare, linked from the header navigation, footer and a new home card. The page has a WeaponSearch selector (plus attack mode when the weapon has several attacks), two complete Riven forms (damage, crit chance/damage, status chance, multishot, fire rate, reload, magazine, status duration, Impact/Puncture/Slash, Element + %, damage vs faction + %) and a collapsible Target enemy & scenario panel (faction, level, base health/shield/armor/armor cap/level, weak-point hits, reload, conditional mods, Eximus, Steel Path and optional shield gate) matching the Mod autobuild defaults. The comparison uses the selected weapon/attack and scenario only: no arcane, progenitor bonus, forced mods or Exilus/Incarnon selector is exposed on this page.',
+      'Comparison engine: for each Riven the precision-first optimize() (global beam, 16 polished candidates, deterministic screen + adaptive Monte Carlo race) chooses the best 7 other mods around it and finish() builds the result. Both builds are then compared with runMarginalStudy using a shared horizon (horizonForRate of the slower analytic build, 60–300 s for ~30 kills), 5-kill warm-up and common seeds: Study A (full A vs B and vs A without Riven) gives the head-to-head A advantage and A’s own Riven marginal; Study B (full B vs A and vs B without Riven) gives B’s advantage and B’s own Riven marginal. Each pair starts at 48 runs, adds batches of 24 up to 192 and stops when its 95% CI is within max(0.5 pp, 2% of |gain|).',
+      'New src/lib/build/compare.ts: URL state for the page (same build params for weapon/scenario plus a-/b-prefixed Riven params such as arvsc=145&arvms=191 and brvcc=120), validation that both Rivens have at least one nonzero stat, and verdictOf() which only declares a winner when the paired 95% CI excludes zero (otherwise reports a statistical tie) and uses the winner’s own positive paired advantage. runMarginalStudy() gained an onFullSamples callback; steadySummary() computes simulated effective DPS (enemy Overguard+Shield+Health pool / mean steady kill interval), steady TTK and kills/min. MarginalPct was extracted to src/components/MarginalPct.tsx and shared with the build page.',
+      'Results UI: a verdict banner names the winner (or says there is no clear winner), shows the advantage in % DPS with its 95% CI, paired runs and horizon, and the target summary. Two side-by-side cards show each Riven’s stats, simulated effective DPS vs this enemy, steady TTK, its own Riven DPS gain ±CI, the 8 chosen mods (Riven highlighted) and resulting elements. A method note explains the paired Monte Carlo definition and that marginals are not additive. The comparison runs asynchronously with staged progress text and elapsed time, cancels on edits/unmount, and keeps the URL shareable.',
+      'Tests: new src/lib/build/compare.test.ts (8 tests) covers URL parsing/round-trip, invalid/zero/negative stats and verdict logic (A/B/tie/no-data/missing kills). src/engines/marginal.test.ts grows to 8 (steadySummary + full-sample callback). E2E adds the Riven compare flow (choose Lex Prime, type two Rivens, compare, verify winner, DPS ± CI, mods and URL) and /riven-compare accessibility coverage. Total 186 Vitest tests and 86 E2E.',
+      'Docs /info, README, docs/model.md, AGENTS.md and todo.md updated. Backup before this round: branch backup/pre-rivencompare-2612250305, tag backup-2612250305 and ZIP warframe-autobuild-backup-2612250305.zip. Version 2612250310.',
+    ],
+  },
   {
     version: '2612250245',
     date: '25 Dec 2026 · 02:45',

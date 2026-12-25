@@ -23,6 +23,7 @@ export function Footer() {
           <Link to="/weapons">Weapon Table</Link>
           <Link to="/detail">Weapon Detail</Link>
           <Link to="/build">Mod Autobuild</Link>
+          <Link to="/riven-compare">Riven compare</Link>
           <Link to="/info">Model notes</Link>
           <Link to="/changelog">Changelog</Link>
           <a href={WIKI_DATA.home} target="_blank" rel="noopener noreferrer">WARFRAME Wiki</a>

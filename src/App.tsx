@@ -6,6 +6,7 @@ const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m
 const WeaponsPage = lazy(() => import('./pages/WeaponsPage').then((m) => ({ default: m.WeaponsPage })));
 const WeaponDetailPage = lazy(() => import('./pages/WeaponDetailPage').then((m) => ({ default: m.WeaponDetailPage })));
 const BuildPage = lazy(() => import('./pages/BuildPage').then((m) => ({ default: m.BuildPage })));
+const RivenComparePage = lazy(() => import('./pages/RivenComparePage').then((m) => ({ default: m.RivenComparePage })));
 const ModelInfoPage = lazy(() => import('./pages/ModelInfoPage').then((m) => ({ default: m.ModelInfoPage })));
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage').then((m) => ({ default: m.ChangelogPage })));
 
@@ -22,6 +23,7 @@ export function App() {
         <Route path="weapons" element={<WeaponsPage />} />
         <Route path="detail" element={<WeaponDetailPage />} />
         <Route path="build" element={<BuildPage />} />
+        <Route path="riven-compare" element={<RivenComparePage />} />
         <Route path="info" element={<ModelInfoPage />} />
         <Route path="changelog" element={<ChangelogPage />} />
         <Route path="weapons.html" element={<LegacyRedirect to="/weapons" />} />

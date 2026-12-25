@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as S from './sim';
 import { runFightSim } from './combat';
-import { marginalTolerance, pairedGain, runMarginalStudy, type MarginalEstimate } from './marginal';
+import { marginalTolerance, pairedGain, runMarginalStudy, steadySummary, type MarginalEstimate } from './marginal';
 
 function enemy(o: Record<string, unknown> = {}) {
   return Object.assign({ overguard: 0, shield: 0, health: 100, armor: 0, mods: {}, bonusGroup: null, weakMult: 3 }, o);
@@ -152,6 +152,38 @@ describe('paired simulated % DPS marginal', () => {
     expect(called).toBe(0);
     expect(await runMarginalStudy({ ...baseOpts, isCancelled: () => called >= 1 })).toBeNull();
     expect(called).toBe(1);
+  });
+
+  it('summarizes simulated full-build DPS and exposes the paired full samples', async () => {
+    const sum = steadySummary([2, 4, null, 3], 90);
+    expect(sum.valid).toBe(3);
+    expect(sum.runs).toBe(4);
+    expect(sum.ttk).toBeCloseTo(3, 12);
+    expect(sum.dps).toBeCloseTo(30, 12);
+    expect(sum.kpm).toBeCloseTo(20, 12);
+    expect(steadySummary([null, null], 90)).toMatchObject({ valid: 0, ttk: null, dps: null, kpm: null });
+
+    let captured: Array<number | null> = [];
+    let fullCalls = 0;
+    const runner = (cfg: any, _enemy: any, _env: any, runs: number, seed: number) => {
+      if (cfg.id === 'full') fullCalls++;
+      const start = Math.round((((seed >>> 0) - 1) >>> 0) / 7919);
+      const values: number[] = [];
+      for (let j = 0; j < runs; j++) {
+        const i = start + j;
+        if (cfg.id === 'full') values.push(2);
+        else values.push(2 * (1 + ((i % 2) ? 0.42 : 0.17)));
+      }
+      return { steadyPerRun: values, steadySamples: values } as any;
+    };
+    await runMarginalStudy({
+      fullCfg: { id: 'full' }, enemy: enemy(), variants: [{ key: 'mod', cfg: { id: 'v' } }],
+      T: 60, initialRuns: 4, batchRuns: 2, maxRuns: 8, seed: 1, absTol: 0, relTol: 0,
+      runner, yieldControl: async () => {},
+      onFullSamples: (s) => { captured = s; },
+    });
+    expect(fullCalls).toBe(3);
+    expect(captured).toEqual([2, 2, 2, 2, 2, 2, 2, 2]);
   });
 
   it('runs the real shot-by-shot engine on paired common seeds and reports a positive gain for a damage mod', async () => {

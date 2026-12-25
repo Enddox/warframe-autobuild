@@ -2,7 +2,25 @@ import { Link } from 'react-router-dom';
 import { all, bySlot, missingData } from '../lib/catalog';
 import { useTitle } from '../lib/useTitle';
 
-function ToolArt({ kind }: { kind: 'table' | 'detail' | 'build' }) {
+function ToolArt({ kind }: { kind: 'table' | 'detail' | 'build' | 'compare' }) {
+  if (kind === 'compare') {
+    return (
+      <svg viewBox="0 0 320 180" aria-hidden="true">
+        <rect x="30" y="34" width="116" height="112" rx="0" fill="var(--surface)" stroke="var(--border)" />
+        <rect x="174" y="34" width="116" height="112" rx="0" fill="var(--surface)" stroke="var(--border)" />
+        <rect x="30" y="34" width="116" height="9" rx="0" fill="var(--red)" />
+        <rect x="174" y="34" width="116" height="9" rx="0" fill="var(--cyan)" />
+        <g fill="var(--gold)" opacity=".58">
+          <rect x="46" y="60" width="80" height="8" rx="0" /><rect x="46" y="78" width="60" height="8" rx="0" /><rect x="46" y="96" width="72" height="8" rx="0" />
+          <rect x="190" y="60" width="80" height="8" rx="0" /><rect x="190" y="78" width="54" height="8" rx="0" /><rect x="190" y="96" width="70" height="8" rx="0" />
+        </g>
+        <circle cx="160" cy="90" r="19" fill="var(--red)" />
+        <path d="M151 84h18M151 96h18" stroke="#09090b" strokeWidth="3" />
+        <rect x="46" y="120" width="52" height="14" rx="0" fill="var(--red)" opacity=".85" />
+        <rect x="190" y="120" width="52" height="14" rx="0" fill="var(--cyan)" opacity=".75" />
+      </svg>
+    );
+  }
   if (kind === 'table') {
     return (
       <svg viewBox="0 0 320 180" aria-hidden="true">
@@ -98,7 +116,7 @@ export function HomePage() {
           <div className="section-head">
             <p className="eyebrow">Field toolkit</p>
             <h2 id="tools-title">Arsenal tools</h2>
-            <p>Three focused views, one job each. Open the arsenal, inspect an attack, then forge the build.</p>
+            <p>Four focused views, one job each. Open the arsenal, inspect an attack, forge the build, or settle which of two Rivens is stronger.</p>
           </div>
           <div className="wf-card-grid">
             <Link className="wf-card" to="/weapons">
@@ -123,6 +141,14 @@ export function HomePage() {
                 <h3>Mod Autobuild</h3>
                 <p>Pick a weapon. Get an 8-mod recommendation with a before/after comparison.</p>
                 <span className="btn btn-sm">Generate a build →</span>
+              </div>
+            </Link>
+            <Link className="wf-card" to="/riven-compare">
+              <div className="wf-card-media"><ToolArt kind="compare" /></div>
+              <div className="wf-card-body">
+                <h3>Riven Compare</h3>
+                <p>Enter two Rivens for one weapon and see which one raises effective DPS more.</p>
+                <span className="btn btn-sm">Compare Rivens →</span>
               </div>
             </Link>
           </div>

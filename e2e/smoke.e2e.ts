@@ -197,6 +197,35 @@ test('slot % DPS is a simulated paired marginal and the Riven shows it too', asy
   await expect(page.locator('.slot-pct-note')).toContainText('not additive across slots');
 });
 
+test('Riven compare page chooses a weapon, compares two Rivens and reports the winner', async ({ page }) => {
+  await page.goto('/riven-compare');
+  await expect(page.getByRole('heading', { name: 'Compare two Rivens', level: 1 })).toBeVisible();
+  await expect(page.locator('#compareBtn')).toBeDisabled();
+  await expect(page.locator('#compareHint')).toContainText('Choose a weapon first');
+  await page.locator('#cmpWeaponSearch').fill('Lex Prime');
+  await page.locator('.listbox:not([hidden]) li').filter({ hasText: 'Lex Prime' }).first().click();
+  await expect(page.locator('#cmpWeaponSearch')).toHaveValue('Lex Prime');
+  await expect(page.locator('#compareBtn')).toBeDisabled();
+  await page.locator('#arvsc').fill('145');
+  await page.locator('#arvms').fill('191');
+  await page.locator('#brvcc').fill('120');
+  await page.locator('#brvcd').fill('80');
+  await expect(page.locator('#compareBtn')).toBeEnabled();
+  await page.locator('#compareBtn').click();
+  await expect(page.locator('.compare-verdict')).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('.compare-verdict')).toContainText('Riven A wins');
+  await expect(page.locator('.compare-verdict')).toContainText(/DPS ±\d/);
+  await expect(page.locator('.compare-target')).toContainText('Grineer · level 60');
+  await expect(page.locator('.compare-card[data-riven="a"]')).toContainText('Winner');
+  await expect(page.locator('.compare-card[data-riven="a"]')).toContainText('Effective DPS vs this enemy');
+  await expect(page.locator('.compare-card[data-riven="a"] .slot-pct')).toContainText(/% DPS ±/);
+  await expect(page.locator('.compare-card[data-riven="b"] .slot-pct')).toContainText(/% DPS ±/);
+  await expect(page.locator('.compare-card[data-riven="a"] .compare-build')).toContainText('Your Riven');
+  await expect(page.locator('.compare-card[data-riven="b"] .compare-build')).toContainText('Your Riven');
+  await expect(page.locator('.compare-method')).toContainText('precision-first autobuild');
+  await expect(page).toHaveURL(/riven-compare\?.*weapon=Lex\+Prime.*arvsc=145.*arvms=191.*brvcc=120.*brvcd=80/);
+});
+
 test('build applies a Riven and a forced mod', async ({ page }) => {
   await page.goto('/build?weapon=Soma%20Prime&slot=Primary&rv=1&rvdmg=150&rvms=80&fm=Hellfire');
   await expect(page.locator('#rvSwitch')).toBeChecked();
@@ -822,8 +851,8 @@ test('header history button opens the changelog', async ({ page }) => {
   await page.getByRole('link', { name: 'Changelog and version history' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(page.getByRole('heading', { name: 'Changelog', level: 1 })).toBeVisible();
-  await expect(page.locator('.changelog-list')).toContainText('Precision-first simulated % DPS per slot, including Your Riven');
-  await expect(page.locator('.changelog-list')).toContainText('2612250245');
+  await expect(page.locator('.changelog-list')).toContainText('New Riven compare page: choose a weapon, enter two Rivens, get the stronger one');
+  await expect(page.locator('.changelog-list')).toContainText('2612250310');
 });
 
 test('changing attack mode waits for the Simular button', async ({ page }) => {

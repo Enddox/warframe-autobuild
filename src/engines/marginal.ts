@@ -51,6 +51,8 @@ export interface MarginalStudyOptions {
   absTol?: number;
   relTol?: number;
   onProgress?: (estimates: Record<string, MarginalEstimate>, info: MarginalProgress) => void;
+  /** Receives the current index-aligned full-build steady samples after each full batch. */
+  onFullSamples?: (samples: Array<number | null>) => void;
   isCancelled?: () => boolean;
   yieldControl?: () => Promise<void>;
   /** Test seam; production uses runFightSim. */
@@ -90,6 +92,23 @@ export function pairedGain(full: Array<number | null>, variant: Array<number | n
     ci = MARGINAL_Z95 * se * 100;
   }
   return { gain: mean * 100, ci, runs: n, valid: ratios.length, missingFull, missingVariant };
+}
+
+export interface SteadySummary {
+  runs: number; valid: number; ttk: number | null; dps: number | null; kpm: number | null;
+}
+
+/** Mean steady inter-kill interval and effective DPS vs an enemy with the given health pool. */
+export function steadySummary(samples: Array<number | null>, pool: number): SteadySummary {
+  const vals: number[] = [];
+  for (const v of samples) if (v != null && Number.isFinite(v) && v > 0) vals.push(v);
+  if (!vals.length) return { runs: samples.length, valid: 0, ttk: null, dps: null, kpm: null };
+  const ttk = vals.reduce((a, b) => a + b, 0) / vals.length;
+  return {
+    runs: samples.length, valid: vals.length, ttk,
+    dps: pool > 0 ? pool / ttk : null,
+    kpm: 60 / ttk,
+  };
 }
 
 export function marginalTolerance(gain: number, absTol = 0.5, relTol = 0.02) {
@@ -135,6 +154,7 @@ export async function runMarginalStudy(o: MarginalStudyOptions): Promise<Record<
   let target = initial;
   while (active.size && target <= maxRuns) {
     if (!(await ensureFull(target))) return null;
+    o.onFullSamples?.(fullSamples.slice());
     for (const v of variants) {
       if (!active.has(v.key)) continue;
       if (cancelled()) return null;

@@ -5,6 +5,7 @@ const NAV = [
   { to: '/weapons', label: 'Weapons' },
   { to: '/detail', label: 'Weapon detail' },
   { to: '/build', label: 'Mod autobuild' },
+  { to: '/riven-compare', label: 'Riven compare' },
 ];
 
 export function Header() {

@@ -6,6 +6,7 @@ const routes: Array<[string, string]> = [
   ['/weapons?slot=Primary&q=strun', 'Weapon table'],
   ['/detail?weapon=Strun%20Wraith&slot=Primary', 'Strun Wraith'],
   ['/build?weapon=Strun%20Wraith&slot=Primary&inc=1,0,0', 'Mod autobuild'],
+  ['/riven-compare', 'Compare two Rivens'],
   ['/info', 'What’s modeled and what isn’t'],
   ['/changelog', 'Changelog'],
 ];
